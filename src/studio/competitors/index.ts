@@ -35,7 +35,14 @@ const NON_COMPETITOR_DOMAINS = new Set([
   "whatsapp.com", "t.me", "telegram.org", "google.com", "goo.gl", "wikipedia.org", "wikimedia.org", "apple.com", "amazon.com",
   "wa.me", "api.whatsapp.com", "m.me", "fb.me", "fb.com", "ig.me", "lnkd.in", "ow.ly", "buff.ly", "paypal.com", "play.google.com", "maps.app.goo.gl",
   "wordpress.org", "wordpress.com", "w3.org", "schema.org", "gravatar.com", "github.com", "bit.ly", "t.co", "reddit.com", "spotify.com",
+  // Messaging / link shorteners / app stores / analytics / tag managers / CDNs.
+  "wa.me", "api.whatsapp.com", "tinyurl.com", "ow.ly", "buff.ly", "lnkd.in", "fb.me", "fb.com", "facebook.net", "fbcdn.net", "twimg.com", "ytimg.com",
+  "googletagmanager.com", "google-analytics.com", "doubleclick.net", "googleapis.com", "gstatic.com", "googleusercontent.com", "hotjar.com",
+  "cloudflare.com", "cloudfront.net", "akamaihd.net", "jsdelivr.net", "unpkg.com", "fastly.net", "wp.com", "gravatar.com", "mzstatic.com",
+  "microsoft.com", "bing.com", "yahoo.com", "paypal.com", "stripe.com", "mailchimp.com", "calendly.com",
 ]);
+const NON_COMPETITOR_LABEL = /^(google|apple|amazon|facebook|bing)$/;
+const INFRASTRUCTURE_HOST = /(^|\.)(cdn|static|assets|analytics|tracking|itunes)\.[a-z0-9-]+\./;
 
 export function registrableHost(value: string): string | null {
   try {
@@ -46,10 +53,19 @@ export function registrableHost(value: string): string | null {
   }
 }
 
-function isCandidateHost(host: string | null, siteHost: string, blocked: Set<string>): host is string {
+export function isCandidateHost(host: string | null, siteHost: string, blocked: Set<string>): host is string {
   if (!host || host === siteHost || host.endsWith(`.${siteHost}`) || blocked.has(host)) return false;
-  const base = host.split(".").slice(-2).join(".");
-  return !NON_COMPETITOR_DOMAINS.has(host) && !NON_COMPETITOR_DOMAINS.has(base);
+  const labels = host.split(".");
+  const base = labels.slice(-2).join(".");
+  // google.es, google.co.uk, ... : the brand label in any public suffix.
+  if (labels.some((label, index) => index < labels.length - 1 && NON_COMPETITOR_LABEL.test(label) && labels.length - index <= 3)) return false;
+  return !NON_COMPETITOR_DOMAINS.has(host) && !NON_COMPETITOR_DOMAINS.has(base) && !INFRASTRUCTURE_HOST.test(host);
+}
+
+/** "Verified" needs measured topical overlap: more than one coincidental topic when the vocabulary is rich. Pure. */
+export function hasMeasuredOverlap(overlapTopics: Array<{ sampledPages: number }>, vocabularySize: number): boolean {
+  const needed = vocabularySize >= 4 ? 2 : 1;
+  return overlapTopics.length >= needed && overlapTopics.reduce((sum, topic) => sum + topic.sampledPages, 0) >= 2;
 }
 
 function evidenceList(value: Prisma.JsonValue | null): EvidenceEntry[] {
@@ -87,6 +103,8 @@ async function outboundHosts(pageUrl: string): Promise<string[]> {
   const response = await fetchSourceHttp(url, { accept: "text/html,application/xhtml+xml", timeoutMs: 8_000, connectTimeoutMs: 4_000, retryAttempts: 1, maxBytes: 2 * 1024 * 1024 });
   const $ = load(response.body);
   const hosts = new Set<string>();
+  // Footer/credit links (web agency, theme vendor, hosting) are vendors, not editorial competitors.
+  $("footer, [role='contentinfo'], [class*='footer'], [id*='footer'], [class*='credit'], [class*='powered']").remove();
   $("a[href]").each((_index, element) => {
     const href = $(element).attr("href") ?? "";
     if (/^https?:\/\//i.test(href)) {
@@ -181,7 +199,7 @@ async function verifyCompetitor(competitor: Competitor, vocabulary: TopicTerm[])
     for (const topic of classifyTopics(item.title ?? "", vocabulary)) topicCounts.set(topic, (topicCounts.get(topic) ?? 0) + 1);
   }
   const overlapTopics = Array.from(topicCounts.entries()).sort((a, b) => b[1] - a[1]).map(([topic, count]) => ({ topic, sampledPages: count }));
-  const verified = Boolean(sample.endpoint) && overlapTopics.length > 0;
+  const verified = Boolean(sample.endpoint) && hasMeasuredOverlap(overlapTopics, vocabulary.length);
   const now = new Date();
   const evidence = sample.endpoint
     ? mergeEvidence(evidenceList(competitor.evidence), [{ kind: sample.kind === "feed" ? "feed_fetched" : "sitemap_fetched", url: sample.endpoint, note: `${sample.items.length} public entries sampled; ${overlapTopics.length} overlapping topic(s)`, observedAt: now.toISOString() }])
