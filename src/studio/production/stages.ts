@@ -15,6 +15,7 @@ import { runVersionQaV2 } from "../qa";
 import { requestImageGenerationForVersion, requestInlineImagesForVersion } from "../orchestration";
 import { buildFactSafetyReport, hasCopyrightWarningCues, type FactSafetyReport } from "../editorial-engine/fact-safety";
 import { decideCreateUpdateOrSkip, type DuplicateCheckResult } from "../editorial-engine/duplicate-check";
+import { writerMaxTokens } from "../../shared/utils/token-budget";
 import { buildWriterPrompt, parseWriterOutput } from "../editorial-engine/writer-prompt";
 import { getArticleWriter } from "../editorial-engine/writer-provider";
 import { bodyWordCount, buildSeoPackage, withTableOfContents } from "../editorial-engine/seo-package";
@@ -105,10 +106,7 @@ async function brief(ctx: StageContext): Promise<BriefArtifact> {
   return buildPlanBrief(ctx.input, factSafety, ctx.now);
 }
 
-/** The writer returns a JSON envelope (HTML body, claims, SEO); too tight a cap truncates it and the write stage fails instead of storing it. */
-export function writerMaxTokens(targetWordMax: number): number {
-  return Math.min(8000, Math.max(3000, Math.round(targetWordMax * 5)));
-}
+export { writerMaxTokens };
 
 /** Per-run editor input (rewrite feedback, prompt preset) on top of the brief's guidance. */
 async function requestGuidance(tenantId: string, options: ProductionRequestOptions): Promise<string[]> {
