@@ -26,6 +26,9 @@ import {
 import {
   addCompetitorManually,
   addOpportunityToPlan,
+  competitorsUnavailableReason,
+  getCoverageComparison,
+  listCompetitors,
   discoverCompetitors,
   extractDomainMentions,
   refreshCompetitorCoverage,
@@ -339,6 +342,18 @@ test("CMP-01: competitor accept/edit/remove keeps evidence; Add to plan creates 
   } finally {
     restoreFetch();
   }
+});
+
+test("a site without a web address lists competitors and coverage as empty with a reason; only discovery refuses", async () => {
+  const { tenant, site } = await seed("nobase");
+  await prisma.site.update({ where: { id: site.id }, data: { baseUrl: null } });
+  assert.deepEqual(await listCompetitors(tenant.id, site.id), []);
+  assert.equal(await competitorsUnavailableReason(tenant.id, site.id), "site_without_base_url");
+  assert.deepEqual((await getCoverageComparison(tenant.id, site.id)).competitors, []);
+  await assert.rejects(() => discoverCompetitors(tenant.id, site.id), /site_without_base_url: this site has no web address yet/);
+  await assert.rejects(() => refreshCompetitorCoverage(tenant.id, site.id), /site_without_base_url/);
+  await prisma.site.update({ where: { id: site.id }, data: { baseUrl: `https://${SITE}` } });
+  assert.equal(await competitorsUnavailableReason(tenant.id, site.id), null);
 });
 
 test("SEC-02: discovery and coverage fetches reject private/loopback targets in production mode", async () => {

@@ -55,7 +55,7 @@ export class CompetitorsApiService {
     return `${this.base}/sites/${siteId}`;
   }
 
-  list(siteId: string): Observable<{ items: Competitor[] }> {
+  list(siteId: string): Observable<{ items: Competitor[]; unavailableReason?: string | null }> {
     return this.http.get<{ items: Competitor[] }>(`${this.site(siteId)}/competitors`);
   }
   discover(siteId: string): Observable<{ operationId: string }> {

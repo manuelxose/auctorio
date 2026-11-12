@@ -117,12 +117,23 @@ async function outboundHosts(pageUrl: string): Promise<string[]> {
 
 type SiteRow = { id: string; name: string; baseUrl: string | null; locale: string };
 
-async function requireSite(tenantId: string, siteId: string): Promise<SiteRow & { host: string }> {
+async function requireSite(tenantId: string, siteId: string, options: { needsHost?: boolean } = {}): Promise<SiteRow & { host: string }> {
   const site = await prisma.site.findFirst({ where: { id: siteId, tenantId }, select: { id: true, name: true, baseUrl: true, locale: true } });
   if (!site) throw new Error("site_not_found");
   const host = site.baseUrl ? registrableHost(site.baseUrl) : null;
-  if (!host) throw new Error("site_without_base_url");
-  return { ...site, host };
+  if (!host && options.needsHost !== false) throw new Error("site_without_base_url: this site has no web address yet; connect it to discover competitors");
+  return { ...site, host: host ?? "" };
+}
+
+/** Strict guard for discovery/coverage refresh (needs a web address). */
+export async function assertSiteCanDiscover(tenantId: string, siteId: string): Promise<void> {
+  await requireSite(tenantId, siteId);
+}
+
+/** Reads stay available without a base URL; the reason is reported so the UI can explain the empty state. */
+export async function competitorsUnavailableReason(tenantId: string, siteId: string): Promise<"site_without_base_url" | null> {
+  const site = await requireSite(tenantId, siteId, { needsHost: false });
+  return site.host ? null : "site_without_base_url";
 }
 
 // ────────────────────────────────────────────────────────────── Verification
@@ -325,7 +336,7 @@ registerOnboardingStep("competitors", async ({ tenantId, siteId }) => {
 // ────────────────────────────────────────────────────────────── Management
 
 export async function listCompetitors(tenantId: string, siteId: string, filters: { status?: string } = {}) {
-  await requireSite(tenantId, siteId);
+  await requireSite(tenantId, siteId, { needsHost: false });
   const rows = await prisma.competitor.findMany({
     where: { tenantId, siteId, ...(filters.status ? { status: filters.status } : { status: { not: "removed" } }) },
     include: { _count: { select: { snapshots: true, opportunities: true } } },
@@ -429,7 +440,7 @@ export async function refreshCompetitorCoverage(tenantId: string, siteId: string
 }
 
 export async function getCoverageComparison(tenantId: string, siteId: string) {
-  await requireSite(tenantId, siteId);
+  await requireSite(tenantId, siteId, { needsHost: false });
   const vocabulary = await loadSiteTopicVocabulary(tenantId, siteId);
   const [pages, snapshots, competitors] = await Promise.all([
     loadSitePages(tenantId, siteId, vocabulary),
@@ -563,7 +574,7 @@ export async function computeOpportunities(tenantId: string, siteId: string): Pr
 }
 
 export async function listOpportunities(tenantId: string, siteId: string, filters: { status?: string; kind?: string } = {}) {
-  await requireSite(tenantId, siteId);
+  await requireSite(tenantId, siteId, { needsHost: false });
   return prisma.contentOpportunity.findMany({
     where: { tenantId, siteId, source: "competitor", ...(filters.status ? { status: filters.status } : {}), ...(filters.kind ? { kind: filters.kind } : {}) },
     include: { competitor: { select: { id: true, domain: true, name: true } } },
