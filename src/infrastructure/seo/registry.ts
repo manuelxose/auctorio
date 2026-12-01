@@ -53,6 +53,10 @@ export function findSeoProvider(id: string | null | undefined, providers: readon
 }
 
 /** Why a provider cannot serve this now; null = it can. */
+/** "disabled" alone hides that the mode may select a provider whose own switch is off (AnyAPI starts off). */
+export const neverEnabled = (reason: string | null, control: SeoControl, providerId: string) =>
+  reason === "provider_disabled" ? ` (its switch in Proveedores is off${control.providers[providerId] ? "" : ", never enabled"})` : "";
+
 export function seoBlockReason(
   provider: SeoProvider,
   capability: SeoCapability,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { SEO_CAPABILITIES, SeoProviderError, seoMarket, type DataCapability, type SeoCapability, type SeoProvider, type SeoRequests } from "../src/infrastructure/seo/contract";
 import { dataForSeoProvider } from "../src/infrastructure/seo/dataforseo";
 import { anyApiProvider } from "../src/infrastructure/seo/anyapi";
-import { DEFAULT_CONTROL, SEO_LOCKS, SEO_PROVIDERS, selectSeoProvider, type SeoControl } from "../src/infrastructure/seo/registry";
+import { DEFAULT_CONTROL, neverEnabled, SEO_LOCKS, SEO_PROVIDERS, selectSeoProvider, type SeoControl } from "../src/infrastructure/seo/registry";
 
 // SEO-V2-01 contract tests: both adapters against equivalent recorded shapes. No network, no database.
 process.env.DATAFORSEO_LOGIN = "test";
@@ -129,8 +129,8 @@ test("AnyAPI sends documented requests with a price ceiling and normalizes defen
   assert.equal(sent[0].headers.Authorization, "Bearer aa_test");
   assert.deepEqual([serp.data.map((r) => r.domain), serp.partial, serp.upstream], [["a.test"], true, "Owl"]);
   assert.deepEqual(serp.notes, ["redirect_links_dropped:1"]);
-  const mexico = await anyApiProvider.run("serp_organic", { market: seoMarket("es-MX")!, keyword: "guia tv" }, fakeFetch(anyFixtures.serp_organic));
-  assert.deepEqual(mexico.notes, ["market_unverified:MX|es"], "only markets a live call confirmed are verified");
+  const france = await anyApiProvider.run("serp_organic", { market: seoMarket("fr-FR")!, keyword: "guia tv" }, fakeFetch(anyFixtures.serp_organic));
+  assert.deepEqual(france.notes, ["market_unverified:FR|fr"], "only markets a live call confirmed are verified");
   const video = await anyApiProvider.run("youtube_search", { market: seoMarket("es-MX")!, keyword: "guia tv" }, fakeFetch(anyFixtures.youtube_search));
   assert.deepEqual(video.notes, [], "youtube.search has no market to verify");
   const serpDeclaration = anyApiProvider.capabilities.serp_organic;
@@ -141,6 +141,13 @@ test("AnyAPI sends documented requests with a price ceiling and normalizes defen
   assert.match(sent[1].url, /seo\.keyword_overview\?max_cost_usd=0\.0147$/);
   const long = await anyApiProvider.run("keyword_metrics", { market, keywords: ["guia tv", "x".repeat(81)] }, fakeFetch(anyFixtures.keyword_metrics, 200, sent));
   assert.deepEqual([(sent[2].body.keywords as string[]).length, long.partial], [1, true], "a keyword that was not sent is not 'no data'");
+
+  const asked = await anyApiProvider.run("keyword_metrics", { market, keywords: ["guia tv", "Que Ponen Hoy"] }, fakeFetch(any({ keywords: [{ keyword: "guia tv", searchVolume: 10 }] })));
+  assert.equal(asked.partial, true, "a keyword sent but absent from the answer was billed: partial, so it is asked again");
+  const volumes = await anyApiProvider.run("search_volume", { market, keywords: ["guia tv", "otra"] }, fakeFetch(any({ keywords: [{ keyword: "guia tv", searchVolume: 10 }] })));
+  assert.equal(volumes.partial, true);
+  const whole = await anyApiProvider.run("search_volume", { market, keywords: ["Guia TV"] }, fakeFetch(any({ keywords: [{ keyword: "guia tv", searchVolume: 10 }] })));
+  assert.equal(whole.partial, false, "matching ignores case");
 
   const page = await run(anyApiProvider, "ranked_keywords", anyFixtures.ranked_keywords);
   assert.equal(page.nextCursor, "2");
@@ -177,6 +184,8 @@ test("registry: modes, disabled providers, capabilities and locks", () => {
   assert.equal(code(() => pick(control({ mode: "disabled" }), { trigger: "authorized_test", locks: NO_LOCKS })), "external_disabled");
   assert.equal(code(() => pick(control({ providers: { dataforseo: { enabled: false, priority: 1 } } }))), "provider_disabled");
   assert.equal(code(() => pick(control({ mode: "anyapi_only" }), { locks: NO_LOCKS })), "provider_disabled", "AnyAPI starts disabled");
+  assert.match(neverEnabled("provider_disabled", control({ mode: "anyapi_only" }), "anyapi"), /switch in Proveedores is off/);
+  assert.equal(neverEnabled("emergency_stop", control(), "anyapi"), "");
   assert.equal(code(() => pick(control({ mode: "anyapi_only", providers: bothOn }))), "paid_automation_locked", "AnyAPI automation waits for SEO-V2-02");
   assert.equal(pick(control({ mode: "anyapi_only", providers: bothOn }), { trigger: "authorized_test" }), "anyapi");
   assert.deepEqual([SEO_LOCKS.automaticRouting, SEO_LOCKS.paidFallback], [true, true]);

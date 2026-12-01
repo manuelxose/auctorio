@@ -11,7 +11,7 @@ import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { SeoProviderError, type SeoCapability, type SeoErrorCode, type SeoProvider, type SeoQuote } from "../infrastructure/seo/contract";
 import { SEO_PRICING_VERSION, effectiveQuote } from "../infrastructure/seo/pricing";
-import { seoBlockReason, SEO_LOCKS, type SeoLocks, type SeoTrigger } from "../infrastructure/seo/registry";
+import { neverEnabled, seoBlockReason, SEO_LOCKS, type SeoLocks, type SeoTrigger } from "../infrastructure/seo/registry";
 import { rolloutAllows, rolloutNeedsCommercialRights } from "../infrastructure/seo/rollout";
 import { structuredEvent } from "../shared/utils/logger";
 import { evaluateAiSpend } from "./cost-budgets";
@@ -202,7 +202,7 @@ async function reserveNow(input: ReserveInput): Promise<ReserveResult> {
 
       const control = await readSeoControl(tx);
       const reason = seoBlockReason(provider, capability, null, control, input.trigger, input.locks ?? SEO_LOCKS);
-      if (reason) throw refuse(reason, `${capability} ${reason}`);
+      if (reason) throw refuse(reason, `${capability} ${reason}${neverEnabled(reason, control, provider.id)}`);
       if (input.trigger !== "authorized_test") {
         if (!rolloutAllows(control.rollout, tenantId)) throw refuse("rollout_closed", "external SEO is not open to this workspace yet");
         if (rolloutNeedsCommercialRights(control.rollout) && commercialUse !== "permitted") throw refuse("commercial_rights_unverified", "its commercial use is not established");

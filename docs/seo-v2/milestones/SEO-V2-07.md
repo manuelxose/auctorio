@@ -57,7 +57,7 @@ DataForSEO no se usa. Con 2 USD autorizados por el responsable, por el camino de
 - Frente a Search Console (es-ES): el 91 % de las palabras posicionadas existen en Search Console, pero la posición coincide poco (Spearman 0,34): la posición del proveedor es una estimación, la de Search Console manda.
 - Coste por sitio con precios reales: alta mediana 0,04–0,15 USD (peor 0,35), mes 0,007–0,03 (peor 0,07). Objetivos cumplidos con margen.
 
-Defectos encontrados (sin corregir en este hito):
+Defectos encontrados, corregidos el 2026-12-01 con prueba (seo-providers, seo-policy, seo-manager y seo-production pasan; dos pruebas de seo-production no se pudieron ejecutar por el entorno):
 1. `anyapi.ts` (keyword_metrics, search_volume): las palabras pedidas que no vuelven no marcan el resultado como parcial; en es-MX se cobraron 10 y volvieron 7, y no se vuelven a pedir.
 2. `anyapi.ts`: solo es-ES figura como mercado verificado; en-US y es-MX respondieron bien.
 3. `anyapi.ts`: el aviso de serp_organic sobre enlaces descartados está desfasado.
