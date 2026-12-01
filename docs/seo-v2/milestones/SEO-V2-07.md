@@ -165,12 +165,13 @@ Ningún hallazgo crítico o alto queda abierto en el código. No se ha inspeccio
 
 - **Hecho en navegador real** (dev, `http://localhost:4420`, parada de emergencia activa): matriz de roles de administrador de workspace, editor, lector y anónimo.
   Las páginas SEO de cliente cargan sin errores de consola, el lector no ve botones de escritura y ninguna respuesta lleva importes. Capturas: [research-customer.png](SEO-V2-07/research-customer.png), [reader.png](SEO-V2-07/reader.png), [unauthorized.png](SEO-V2-07/unauthorized.png).
-- **No hecho**: el recorrido como administrador de plataforma. La contraseña QA de `.env` no es válida en dev y no se cambió una credencial sin permiso. Quedan sin probar en navegador:
-  - la nueva pestaña Activación y salud y la tabla de distribución en Rentabilidad;
-  - el cambio de proveedor y de presupuesto, y la parada;
-  - los anchos de 1440 y 390 px de esas pestañas.
-
-  Sí están probados por API y por prueba de backend. La spec `e2e/specs/seo-operations.spec.ts` ya incluye la pestaña nueva.
+- **Hecho en navegador real como administrador de plataforma** (2026-12-01, con la cuenta QA que dio el responsable, sin llamar a ningún proveedor):
+  - Activación y salud: etapa 1 con el workspace QA y vuelta a 0; base de datos y auditoría `seo.rollout.updated` correctas.
+  - Parada de emergencia activada y levantada; modo de proveedores a *disabled* y de vuelta; límite mensual de plataforma 25 → 26 → 25. Todo persiste y queda auditado.
+  - Rentabilidad, Proveedores y Activación a 1440 y 390 px: sin desbordes ni errores de consola.
+  - `e2e/specs/seo-operations.spec.ts`: 9 de 9.
+  - Estado final igual al inicial; la reserva existente no cambió. Capturas: [rollout-desktop.png](SEO-V2-07/rollout-desktop.png), [rollout-mobile.png](SEO-V2-07/rollout-mobile.png), [economics.png](SEO-V2-07/economics.png), [providers.png](SEO-V2-07/providers.png).
+  - Nota: guardar la etapa 0 desde la interfaz deja `{"stage":0,…}` en vez de NULL; ambos significan cerrado.
 - Pausar, reanudar y cancelar desde la pantalla: con prueba de backend y en SEO-V2-06; no repetido aquí.
 
 ## Fase 9 — Despliegue gradual
