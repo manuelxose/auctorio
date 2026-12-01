@@ -7,10 +7,10 @@ Fecha: 2026-12-01. Rama: `feat/seo-v2-07-final-acceptance`, creada desde `feat/s
 | Preparación | Estado | Motivo |
 |---|---|---|
 | Ingeniería | **Lista** | 808 de 808 pruebas de backend, 88 de 88 de Studio, migraciones sin diferencias, fallos y seguridad cubiertos por prueba |
-| Proveedores en vivo | **Bloqueada** | DataForSEO tiene saldo negativo (−0,079 USD); AnyAPI, 0,006 USD. No hay presupuesto de prueba autorizado. No se ha podido hacer ninguna comparación |
-| Licencias comerciales | **Bloqueada** | Derechos comerciales de DataForSEO, Tavily y Firecrawl sin establecer; almacenamiento y origen de los datos de AnyAPI sin confirmar |
+| Proveedores en vivo | **Pendiente de presupuesto** | Decisión del 2026-12-01: DataForSEO no se usa; el único proveedor es AnyAPI (modo `anyapi_only`). AnyAPI tiene 10,006 USD de saldo (consulta gratuita del 2026-12-01). Falta el importe autorizado para la validación |
+| Licencias comerciales | **Aprobada por el responsable para AnyAPI** | El responsable autoriza el uso de AnyAPI (2026-12-01). Tavily y Firecrawl, solo si se usan para noticias y fuentes |
 | Economía | **Bloqueada** | Solo simulada; la única cifra real es del flujo anterior (8 peticiones) |
-| Autorización de despliegue | **No concedida** | Además faltan `GOOGLE_CLIENT_SECRET` y la verificación de Google |
+| Autorización de despliegue | **No concedida** | |
 
 El código se puede desplegar sin riesgo de gasto: arranca en la etapa 0 y no compra nada hasta que un administrador abre una etapa. Abrirla a clientes (etapa 2 o superior) exige los derechos comerciales que hoy faltan.
 
@@ -231,9 +231,9 @@ Además:
 
 Pasos del responsable, todos externos al código:
 
-1. Recargar DataForSEO o AnyAPI y autorizar un presupuesto de prueba con importe. Con unos 2 USD basta para la comparativa de la Fase 2 en 3 mercados.
-2. Registrar y aprobar, con dos administradores, los derechos comerciales y de almacenamiento del proveedor elegido.
-3. Configurar `GOOGLE_CLIENT_SECRET` y verificar la aplicación en Google.
+1. ~~Recargar~~ AnyAPI tiene saldo. Falta autorizar un importe para la validación real (unos 2 USD: seis operaciones en 3 mercados, contrastadas con Search Console y el histórico).
+2. Registrar en Studio la aprobación de AnyAPI con dos administradores (el responsable ya la ha dado).
+3. ~~Configurar `GOOGLE_CLIENT_SECRET`~~: sustituido por la cuenta de servicio de cada sitio, conectada desde Studio (sin secreto en el servidor ni verificación de la app).
 4. Autorizar el despliegue.
 
 Después:
