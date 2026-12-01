@@ -1,0 +1,619 @@
+{
+ "generatedAt": "2026-12-01T18:15:20.569Z",
+ "provider": "anyapi",
+ "path": "reserveSeoSpend(authorized_test) -> dispatch -> adapter.run (max_cost_usd = quoted max) -> settle",
+ "authorizedCeilingUsd": 2,
+ "plannedMaxUsd": 0.5997,
+ "balance": {
+  "before": 10.00622,
+  "after": 9.48061,
+  "deltaUsd": 0.52561
+ },
+ "ledger": {
+  "anyapiReservations": 47,
+  "settled": 47,
+  "reserved": 0,
+  "dispatched": 0,
+  "uncertain": 0,
+  "released": 0,
+  "settledActualUsd": 0.52561,
+  "heldMaxUsd": 0
+ },
+ "responseBilledTotalUsd": 0.52561,
+ "requests": 47,
+ "errors": 0,
+ "skipped": 0,
+ "operations": [
+  {
+   "market": "es-ES",
+   "capability": "keyword_metrics",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.01598,
+   "maxUsdSum": 0.01598,
+   "rows": 10,
+   "meanRows": 10,
+   "latencyMs": {
+    "median": 1082,
+    "max": 1082
+   },
+   "coverage": {
+    "volume": "10/10",
+    "difficulty": "10/10",
+    "cpc": "6/10",
+    "intent": "10/10",
+    "adsCompetition": "10/10",
+    "asOf": "10/10"
+   },
+   "askedKeywords": 10,
+   "keywordsReturnedPct": 100,
+   "notes": [
+    "hint"
+   ]
+  },
+  {
+   "market": "es-ES",
+   "capability": "search_volume",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.108,
+   "maxUsdSum": 0.108,
+   "rows": 10,
+   "meanRows": 10,
+   "latencyMs": {
+    "median": 543,
+    "max": 543
+   },
+   "coverage": {
+    "volume": "10/10"
+   },
+   "askedKeywords": 10,
+   "keywordsReturnedPct": 100,
+   "notes": []
+  },
+  {
+   "market": "es-ES",
+   "capability": "keyword_suggestions",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.02296,
+   "maxUsdSum": 0.02296,
+   "rows": 50,
+   "meanRows": 50,
+   "latencyMs": {
+    "median": 1327,
+    "max": 1327
+   },
+   "coverage": {
+    "volume": "50/50",
+    "difficulty": "49/50",
+    "cpc": "31/50",
+    "intent": "50/50",
+    "adsCompetition": "50/50",
+    "asOf": "50/50"
+   },
+   "notes": [
+    "hint"
+   ]
+  },
+  {
+   "market": "es-ES",
+   "capability": "ranked_keywords",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.03096,
+   "maxUsdSum": 0.03096,
+   "rows": 100,
+   "meanRows": 100,
+   "latencyMs": {
+    "median": 2520,
+    "max": 2520
+   },
+   "coverage": {
+    "volume": "100/100",
+    "difficulty": "100/100",
+    "cpc": "82/100",
+    "intent": "100/100",
+    "adsCompetition": "100/100",
+    "asOf": "100/100"
+   },
+   "notes": [
+    "hint"
+   ]
+  },
+  {
+   "market": "es-ES",
+   "capability": "serp_organic",
+   "requests": 10,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.0044,
+   "maxUsdSum": 0.02,
+   "rows": 89,
+   "meanRows": 8.9,
+   "latencyMs": {
+    "median": 7158,
+    "max": 9406
+   },
+   "coverage": {},
+   "serpRows": [
+    9,
+    6,
+    9,
+    9,
+    10,
+    9,
+    9,
+    9,
+    9,
+    10
+   ],
+   "notes": []
+  },
+  {
+   "market": "en-US",
+   "capability": "keyword_metrics",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.01598,
+   "maxUsdSum": 0.01598,
+   "rows": 10,
+   "meanRows": 10,
+   "latencyMs": {
+    "median": 1645,
+    "max": 1645
+   },
+   "coverage": {
+    "volume": "10/10",
+    "difficulty": "10/10",
+    "cpc": "10/10",
+    "intent": "10/10",
+    "adsCompetition": "10/10",
+    "asOf": "10/10"
+   },
+   "askedKeywords": 10,
+   "keywordsReturnedPct": 100,
+   "notes": [
+    "hint",
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "en-US",
+   "capability": "search_volume",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.108,
+   "maxUsdSum": 0.108,
+   "rows": 10,
+   "meanRows": 10,
+   "latencyMs": {
+    "median": 594,
+    "max": 594
+   },
+   "coverage": {
+    "volume": "10/10"
+   },
+   "askedKeywords": 10,
+   "keywordsReturnedPct": 100,
+   "notes": [
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "en-US",
+   "capability": "keyword_suggestions",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.02296,
+   "maxUsdSum": 0.02296,
+   "rows": 50,
+   "meanRows": 50,
+   "latencyMs": {
+    "median": 2497,
+    "max": 2497
+   },
+   "coverage": {
+    "volume": "50/50",
+    "difficulty": "44/50",
+    "cpc": "48/50",
+    "intent": "50/50",
+    "adsCompetition": "50/50",
+    "asOf": "50/50"
+   },
+   "notes": [
+    "hint",
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "en-US",
+   "capability": "ranked_keywords",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.0156,
+   "maxUsdSum": 0.03096,
+   "rows": 4,
+   "meanRows": 4,
+   "latencyMs": {
+    "median": 1373,
+    "max": 1373
+   },
+   "coverage": {
+    "volume": "4/4",
+    "difficulty": "4/4",
+    "cpc": "3/4",
+    "intent": "4/4",
+    "adsCompetition": "4/4",
+    "asOf": "4/4"
+   },
+   "notes": [
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "en-US",
+   "capability": "serp_organic",
+   "requests": 10,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.0044,
+   "maxUsdSum": 0.02,
+   "rows": 87,
+   "meanRows": 8.7,
+   "latencyMs": {
+    "median": 9158,
+    "max": 16236
+   },
+   "coverage": {},
+   "serpRows": [
+    8,
+    9,
+    9,
+    8,
+    9,
+    9,
+    9,
+    8,
+    9,
+    9
+   ],
+   "notes": [
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "es-MX",
+   "capability": "keyword_metrics",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.01598,
+   "maxUsdSum": 0.01598,
+   "rows": 7,
+   "meanRows": 7,
+   "latencyMs": {
+    "median": 2739,
+    "max": 2739
+   },
+   "coverage": {
+    "volume": "7/7",
+    "difficulty": "6/7",
+    "cpc": "2/7",
+    "intent": "7/7",
+    "adsCompetition": "7/7",
+    "asOf": "7/7"
+   },
+   "askedKeywords": 10,
+   "keywordsReturnedPct": 70,
+   "notes": [
+    "hint",
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "es-MX",
+   "capability": "search_volume",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.108,
+   "maxUsdSum": 0.108,
+   "rows": 10,
+   "meanRows": 10,
+   "latencyMs": {
+    "median": 7328,
+    "max": 7328
+   },
+   "coverage": {
+    "volume": "10/10"
+   },
+   "askedKeywords": 10,
+   "keywordsReturnedPct": 100,
+   "notes": [
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "es-MX",
+   "capability": "keyword_suggestions",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.02296,
+   "maxUsdSum": 0.02296,
+   "rows": 50,
+   "meanRows": 50,
+   "latencyMs": {
+    "median": 1383,
+    "max": 1383
+   },
+   "coverage": {
+    "volume": "50/50",
+    "difficulty": "50/50",
+    "cpc": "21/50",
+    "intent": "50/50",
+    "adsCompetition": "50/50",
+    "asOf": "50/50"
+   },
+   "notes": [
+    "hint",
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "es-MX",
+   "capability": "ranked_keywords",
+   "requests": 1,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.02408,
+   "maxUsdSum": 0.03096,
+   "rows": 57,
+   "meanRows": 57,
+   "latencyMs": {
+    "median": 3442,
+    "max": 3442
+   },
+   "coverage": {
+    "volume": "57/57",
+    "difficulty": "57/57",
+    "cpc": "16/57",
+    "intent": "57/57",
+    "adsCompetition": "57/57",
+    "asOf": "57/57"
+   },
+   "notes": [
+    "hint",
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "es-MX",
+   "capability": "serp_organic",
+   "requests": 10,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.0044,
+   "maxUsdSum": 0.02,
+   "rows": 89,
+   "meanRows": 8.9,
+   "latencyMs": {
+    "median": 10197,
+    "max": 13795
+   },
+   "coverage": {},
+   "serpRows": [
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    8,
+    9
+   ],
+   "notes": [
+    "market_unverified"
+   ]
+  },
+  {
+   "market": "global",
+   "capability": "youtube_search",
+   "requests": 5,
+   "errors": 0,
+   "skipped": 0,
+   "billedUsd": 0.00095,
+   "maxUsdSum": 0.006,
+   "rows": 94,
+   "meanRows": 18.8,
+   "latencyMs": {
+    "median": 1476,
+    "max": 1910
+   },
+   "coverage": {},
+   "notes": [
+    "hint"
+   ]
+  }
+ ],
+ "keywordMetricsCoverage": {
+  "es-ES": {
+   "asked": 10,
+   "returned": 10,
+   "volumePct": 100,
+   "difficultyPct": 100,
+   "cpcPct": 60,
+   "intentPct": 100,
+   "nonZeroVolume": 10
+  },
+  "en-US": {
+   "asked": 10,
+   "returned": 10,
+   "volumePct": 100,
+   "difficultyPct": 100,
+   "cpcPct": 100,
+   "intentPct": 100,
+   "nonZeroVolume": 10
+  },
+  "es-MX": {
+   "asked": 10,
+   "returned": 7,
+   "volumePct": 70,
+   "difficultyPct": 60,
+   "cpcPct": 20,
+   "intentPct": 70,
+   "nonZeroVolume": 7
+  }
+ },
+ "volumeAgreement_keywordMetrics_vs_searchVolume": {
+  "es-ES": {
+   "paired": 10,
+   "exactEqualPct": 100,
+   "within25pctPct": 100,
+   "spearman": 1
+  },
+  "en-US": {
+   "paired": 10,
+   "exactEqualPct": 100,
+   "within25pctPct": 100,
+   "spearman": 1
+  },
+  "es-MX": {
+   "paired": 7,
+   "exactEqualPct": 100,
+   "within25pctPct": 100,
+   "spearman": 1
+  }
+ },
+ "serp": {
+  "es-ES": {
+   "requests": 10,
+   "meanDirectResults": 8.9,
+   "domainSeen": 0,
+   "redirectDropped": 0
+  },
+  "en-US": {
+   "requests": 10,
+   "meanDirectResults": 8.7,
+   "domainSeen": 0,
+   "redirectDropped": 0
+  },
+  "es-MX": {
+   "requests": 10,
+   "meanDirectResults": 8.9,
+   "domainSeen": 0,
+   "redirectDropped": 0
+  }
+ },
+ "agreementWithSearchConsole_esES": {
+  "keywordMetrics": {
+   "keywordsWithGscData": 6,
+   "volumeVsImpressionsSpearman": 1,
+   "volumeAtLeastImpressionsPct": 100
+  },
+  "rankedKeywords": {
+   "returned": 100,
+   "alsoInGscPct": 91,
+   "gscTop100FoundInRankedPct": 20,
+   "positionSpearman": 0.344,
+   "positionWithin5Pct": 44,
+   "pairs": 91
+  },
+  "suggestions": {
+   "returned": 50,
+   "alsoInGscPct": 38
+  }
+ },
+ "agreementWithDataForSeoHistory_esES": {
+  "overlapKeywords": 5,
+  "volumeCompared": 5,
+  "volumeWithin25pctPct": 100,
+  "volumeSpearman": 1,
+  "difficultyCompared": 5,
+  "difficultyWithin10Pct": 80,
+  "historyRowsTotal": 11
+ },
+ "setup": {
+  "database": "dev content_ai (docker auctorio-postgres-1, port 55433)",
+  "mode": "anyapi_only",
+  "note": "seo_provider_states row for anyapi was absent (provider_disabled); an enabled row was inserted for the run and removed afterwards",
+  "keywords": {
+   "es-ES and es-MX": "10 TV-listings queries",
+   "en-US": "10 English equivalents"
+  },
+  "skipped": "nothing skipped; 47 requests, planned max 0.5997 USD of the 2.00 ceiling; 0 DataForSEO calls"
+ },
+ "freeQuotes": "POST /v1/apis/{sku}/quote for each of the six SKUs matched the adapter prices (serp/youtube are ranges: billed at the low end)",
+ "perRequestBilledUsd": {
+  "keyword_metrics_10kw": 0.01598,
+  "search_volume_10kw": 0.108,
+  "keyword_suggestions_50": 0.02296,
+  "ranked_keywords_100": 0.03096,
+  "serp_organic": 0.00044,
+  "youtube_search": 0.00019
+ },
+ "economics": {
+  "method": "docs economics.json (DataForSEO list-price sim, 18 scenario/intensity cells) rescaled to AnyAPI: base 0.01496/0.01438 vs 0.012 (x1.20-1.25), per row 0.00016 vs 0.00012 (x1.33), search_volume 0.108 vs 0.09 (x1.2); factor 1.33 used as upper bound",
+  "onboardingUsd": {
+   "simMax": 0.2634,
+   "anyapiUpperBound": 0.351,
+   "typicalMedianRange": "0.04-0.15",
+   "target": 0.5
+  },
+  "monthlyUsd": {
+   "simMax": 0.0516,
+   "anyapiUpperBound": 0.069,
+   "typicalMedianRange": "0.007-0.03",
+   "target": 0.25
+  },
+  "bundleFromMeasuredPrices": {
+   "onboardingOneMarket": "3 idea seeds x100 rows 0.093 + own+2 competitor ranked x100 0.093 + 100-keyword metrics 0.030 + 10 SERPs 0.004 = ~0.22",
+   "monthlyOneMarket": "1 seed 0.031 + 1 ranked 0.031 + 100-keyword metrics 0.030 = ~0.092",
+   "extraMarketOnboarding": "~0.12 each"
+  },
+  "verdict": "both targets met with margin; search_volume (0.108 flat) is the only operation dearer than the DataForSEO price"
+ },
+ "defects": [
+  {
+   "id": 1,
+   "where": "src/infrastructure/seo/anyapi.ts:82-86 (keyword_metrics rows) and :123 (search_volume rows)",
+   "what": "keywords asked but absent from the answer are not counted as dropped, so partial=false. Live es-MX keyword_overview returned 7 of 10 and billed 0.01598 (the 10-keyword price), so absent keywords were paid for and also not re-asked as unanswered. Compare asked vs returned."
+  },
+  {
+   "id": 2,
+   "where": "src/infrastructure/seo/anyapi.ts:260 verifiedMarkets: [ES|es]",
+   "what": "en-US and es-MX answered correctly live but still carry market_unverified notes; update verifiedMarkets (es-MX volume coverage is low: keyword_metrics 70%, cpc 20-28%)."
+  },
+  {
+   "id": 3,
+   "where": "src/infrastructure/seo/anyapi.ts:241 degraded text of serp_organic",
+   "what": "says 6 of 10 results are dropped as google redirect links; live: 0 redirect drops, 8.7-8.9 direct results of ~10, so the text is stale."
+  },
+  {
+   "id": 4,
+   "where": "src/infrastructure/seo/pricing.ts anyapi serp_organic/youtube_search",
+   "what": "estimated 0.0005/0.00034 vs real flat 0.00044/0.00019 (max 0.002/0.0012 never reached); harmless but the estimate is not exact."
+  },
+  {
+   "id": 5,
+   "where": "src/studio/seo-manager.ts:548-562 (MAX_TEST_SPEND_USD, testRequest)",
+   "what": "admin live test is one keyword per capability and cannot exercise multi-keyword or multi-market behaviour (defect 1 and 2 went unseen); sendReserved (seo-manager.ts:180) is not exported, so a validation script must re-implement it."
+  },
+  {
+   "id": 6,
+   "where": "seo_provider_states",
+   "what": "no row for anyapi in the dev DB: every request refused as provider_disabled until an admin enables it (expected, but the refusal code does not say the row is missing)."
+  }
+ ]
+}
