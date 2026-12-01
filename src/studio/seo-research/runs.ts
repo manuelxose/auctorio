@@ -19,6 +19,8 @@ import { enrichPlanItemsWithKeywordMetrics, getKeywordMetrics } from "../keyword
 import { analyzeSite } from "../seo-intelligence";
 import { purgeExpiredSeoData } from "../seo-cache";
 import { readSeoControl } from "../seo-control";
+import { recoverSeoReservations } from "../seo-governor";
+import { alertSeoHealth } from "../seo-health";
 import { acquireSeo, seoRoute, type SeoRoute } from "../seo-manager";
 import { sharableNow } from "../seo-licensing";
 import { serpInsight } from "../serp-sources";
@@ -54,7 +56,7 @@ const LATER: ReadonlySet<SeoErrorCode> = new Set(["rate_limited", "quota_wait", 
 /** Not a failure: it may not be bought, or is not worth it. */
 const REFUSED: ReadonlySet<SeoErrorCode> = new Set([
   "external_disabled", "provider_disabled", "not_selected", "not_configured", "unsupported_capability", "unsupported_market", "paid_automation_locked", "automatic_routing_locked", "unknown_price", "spend_limit",
-  "network_blocked", "license_prohibited", "budget_exhausted", "billing_uncertain", "not_worth_cost", "insufficient_balance", "invalid_credentials",
+  "network_blocked", "license_prohibited", "rollout_closed", "rollout_limit_missing", "commercial_rights_unverified", "budget_exhausted", "billing_uncertain", "not_worth_cost", "insufficient_balance", "invalid_credentials",
 ]);
 
 // ---- Requesting ----
@@ -627,14 +629,29 @@ export async function checkSiteResearch(tenantId: string, siteId: string, now = 
   return requestResearch({ tenantId, siteId, ...first });
 }
 
+let supervisedAt = 0;
+/** Every ten minutes: lost requests are recovered without waiting for the next purchase, and administrators are warned. */
+async function superviseSeo(now: Date): Promise<void> {
+  if (Date.now() - supervisedAt < 600_000) return;
+  supervisedAt = Date.now();
+  try {
+    await recoverSeoReservations(undefined, now);
+    await alertSeoHealth(now);
+  } catch (error) {
+    structuredEvent("seo.supervision_failed", { error: error instanceof Error ? error.message : String(error) }, "error");
+  }
+}
+
 /** Continues open runs and looks for justified ones in sites with editorial activity. */
 export async function runResearchTick(options: { fetchImpl?: typeof fetch; now?: Date } = {}): Promise<{ advanced: number; checked: number }> {
   const now = options.now ?? new Date();
   await purgeExpiredSeoData(); // retention does not wait for the next purchase
+  await superviseSeo(now);
   if ((await readSeoControl()).emergencyStop) return { advanced: 0, checked: 0 };
   const due = await prisma.seoResearchRun.findMany({
     where: { tenant: { status: "active" }, OR: [{ status: "queued", AND: [{ OR: [{ nextAt: null }, { nextAt: { lte: now } }] }] }, { status: "running", leaseUntil: { lt: now } }] },
-    orderBy: { createdAt: "asc" }, take: 3, select: { id: true, tenantId: true, siteId: true },
+    // One run per workspace and tick: many runs of one do not make the others wait.
+    orderBy: { createdAt: "asc" }, distinct: ["tenantId"], take: 3, select: { id: true, tenantId: true, siteId: true },
   });
   for (const run of due) {
     try {
@@ -648,7 +665,8 @@ export async function runResearchTick(options: { fetchImpl?: typeof fetch; now?:
       tenant: { status: "active" }, OR: [{ siteResearchProfile: null }, { siteResearchProfile: { OR: [{ nextCheckAt: null }, { nextCheckAt: { lte: now } }] } }],
       editorialPlanItems: { some: { channel: "website", status: { notIn: ["rejected", "canceled"] }, scheduledFor: { gte: new Date(now.getTime() - 30 * DAY_MS) } } },
     },
-    take: 5, select: { id: true, tenantId: true },
+    // Longest waiting first. 50 a minute look at 18,000 sites within CHECK_EVERY_MS.
+    orderBy: { siteResearchProfile: { nextCheckAt: { sort: "asc", nulls: "first" } } }, take: 50, select: { id: true, tenantId: true },
   });
   for (const site of sites) {
     try {

@@ -76,7 +76,7 @@ with an independent source has been made.
 | Status | Contract code | Billed |
 |---|---|---|
 | 400 `invalid_input`, 404, 409, 422 | `bad_request` | `invalid_input`: documented free; others not established |
-| 401, 403 | `invalid_credentials` | No |
+| 401, 403 | `invalid_credentials` | No (403: not established, held) |
 | 402 | `insufficient_balance` | No (spend limits) |
 | 429 `rate_limited` | `rate_limited` (retryable) | No |
 | 429 `provider_rate_limited` | `rate_limited` (retryable) | Not established |
@@ -90,6 +90,18 @@ with an independent source has been made.
 
 Preserved unchanged on the wire: same endpoints, bodies, credentials and parsing. Errors keep their original message
 (`dataforseo_http_402: …`) and gain a typed code. No live call was made in SEO-V2-01.
+
+## Live state (2026-11-25)
+
+Read through the production adapters (`balance`, free): DataForSEO answered in 719 ms, **-0.07884 USD**; AnyAPI in 580 ms, **0.00622 USD**. Credentials of both are valid. With those balances no comparison between them is possible:
+accuracy, markets other than es-ES, coverage and relevance are **not validated**, and no budget was authorized.
+
+| Capability | DataForSEO | AnyAPI |
+|---|---|---|
+| Live through the new path | Account endpoint only | Six operations, es-ES, one call each |
+| Historical use in production form | `keyword_overview` 8 calls, SERP 3 calls (2026-11) | None |
+| Commercial rights | Not established | Permitted (terms §11); storage and upstream not established |
+| Automation | Open within the rollout stage | Locked in code |
 
 ## Degraded modes
 

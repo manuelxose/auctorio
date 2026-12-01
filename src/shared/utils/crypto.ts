@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { getEnv } from "./env";
+import { getEnv, getSecretEnv } from "./env";
 
 // Server-side secret encryption for provider-managed OAuth tokens.
 // Keys are NEVER returned to the browser and ciphertext is the only
@@ -61,6 +61,6 @@ export function pkceChallenge(verifier: string): string {
 }
 
 export function hmacHex(value: string): string {
-  const secret = getEnv("STUDIO_PROXY_SHARED_SECRET", "studio-proxy-dev-secret-change-me");
+  const secret = getSecretEnv("STUDIO_PROXY_SHARED_SECRET", "studio-proxy-dev-secret-change-me");
   return crypto.createHmac("sha256", secret).update(value).digest("hex");
 }

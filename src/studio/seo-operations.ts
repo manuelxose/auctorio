@@ -9,7 +9,7 @@ import { SEO_PRICES, seoPriceStatus } from "../infrastructure/seo/pricing";
 import { SEO_PROVIDERS, findSeoProvider } from "../infrastructure/seo/registry";
 import { getAiSpend, listCostBudgets } from "./cost-budgets";
 import { loadSeoControl, readSeoControl } from "./seo-control";
-import { applicableBudgets, budgetUse, type SeoAllowance } from "./seo-governor";
+import { SEO_SITE_TARGETS_USD, applicableBudgets, budgetUse, type SeoAllowance } from "./seo-governor";
 import { effectiveLicences, sharableNow } from "./seo-licensing";
 import { DEFAULT_RESEARCH_POLICY } from "./seo-research/policy";
 import { getResearchRun, runCost } from "./seo-research/runs";
@@ -353,6 +353,22 @@ export async function governanceView(now = new Date()) {
 
 // ---- Unit economics ----
 
+const percentile = (sorted: number[], p: number) => (sorted.length ? sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)] : null);
+
+/** Settled spending per site, so that expensive sites do not hide behind an average. Sites that spent nothing are not in it. */
+async function siteDistribution(filters: Pick<CostFilters, "from" | "to">) {
+  const rows = await prisma.$queryRaw<Array<{ site_id: string; allowance: string; usd: number; requests: number }>>`
+    SELECT target_site_id::text AS site_id, allowance, SUM(actual_usd)::float8 AS usd, COUNT(*)::int AS requests FROM seo_spend_reservations
+    WHERE state = 'settled' AND target_site_id IS NOT NULL AND allowance IN ('onboarding', 'recurring') AND created_at >= ${sqlTime(filters.from)} AND created_at < ${sqlTime(filters.to)} GROUP BY 1, 2`;
+  const top = [...rows].sort((a, b) => b.usd - a.usd).slice(0, 10);
+  const names = new Map((await readAcrossWorkspaceSites(() => prisma.site.findMany({ where: { id: { in: top.map((row) => row.site_id) } }, select: { id: true, name: true } }))).map((site) => [site.id, site.name]));
+  const of = (allowance: "onboarding" | "recurring") => {
+    const values = rows.filter((row) => row.allowance === allowance).map((row) => row.usd).sort((a, b) => a - b);
+    return { sites: values.length, medianUsd: percentile(values, 0.5), p90Usd: percentile(values, 0.9), p95Usd: percentile(values, 0.95), maxUsd: values.at(-1) ?? null, targetUsd: SEO_SITE_TARGETS_USD[allowance], overTarget: values.filter((usd) => usd > SEO_SITE_TARGETS_USD[allowance]).length };
+  };
+  return { onboarding: of("onboarding"), recurring: of("recurring"), top: top.map((row) => ({ siteId: row.site_id, site: names.get(row.site_id) ?? null, allowance: row.allowance, usd: row.usd, requests: row.requests })) };
+}
+
 /** What each workspace cost. Auctorio stores no subscription revenue, so a margin is never invented. */
 export async function economicsView(filters: Pick<CostFilters, "from" | "to">) {
   const [seo, ai, tenants, sites] = await readAcrossWorkspaceSites(() => Promise.all([
@@ -380,6 +396,7 @@ export async function economicsView(filters: Pick<CostFilters, "from" | "to">) {
   return {
     range: { from: isoDay(filters.from), to: isoDay(new Date(filters.to.getTime() - DAY_MS)) }, rows,
     totals: { seoUsd: rows.reduce((sum, row) => sum + row.seoUsd, 0), aiUsd: rows.reduce((sum, row) => sum + (row.aiUsd ?? 0), 0), imageUsd: rows.reduce((sum, row) => sum + (row.imageUsd ?? 0), 0) },
+    siteCosts: await siteDistribution(filters),
     revenue: { available: false as const, reason: "no_subscription_billing" as const },
   };
 }

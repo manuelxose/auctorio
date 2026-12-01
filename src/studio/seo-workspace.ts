@@ -4,6 +4,7 @@
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { normalizeKeyword, seoMarket } from "../infrastructure/seo/contract";
+import { rolloutAllows } from "../infrastructure/seo/rollout";
 import { addDays, day, getSearchConsoleStatus } from "./search-console";
 import { readSeoControl } from "./seo-control";
 import { applicableBudgets, budgetUse } from "./seo-governor";
@@ -85,7 +86,7 @@ async function allowanceOf(tenantId: string, siteId: string, now = new Date()): 
   const remainingUsd = Math.min(Number.MAX_SAFE_INTEGER, ...own.map((row) => row.remainingUsd));
   const usedPercent = Math.min(100, Math.round((tightest?.used ?? 0) * 100));
   const state: ResearchAllowance["state"] = control.emergencyStop ? "stopped"
-    : control.mode === "disabled" ? "disabled"
+    : control.mode === "disabled" || !rolloutAllows(control.rollout, tenantId) ? "disabled"
       : !provider ? "no_provider"
         : remainingUsd <= 0 ? "exhausted"
           : rows.some((row) => (row.scope === "global" || row.scope === "provider") && row.remainingUsd <= 0) ? "platform_limit"

@@ -67,6 +67,7 @@ export const SEO_BLOCKS: Record<string, string> = {
   external_disabled: 'Datos externos desactivados.', provider_disabled: 'Proveedor desactivado.', not_selected: 'Ningún proveedor elegido.', paid_automation_locked: 'La automatización de ese proveedor está bloqueada.', automatic_routing_locked: 'El enrutado automático está bloqueado.', unsupported_market: 'Mercado no admitido.',
   billing_uncertain: 'Una petición anterior está sin confirmar.', insufficient_balance: 'Sin saldo en el proveedor.', invalid_credentials: 'Credenciales rechazadas.', not_worth_cost: 'No compensa todavía.', timeout: 'El proveedor no respondió.', retry_cooldown: 'En espera tras un fallo.',
   emergency_stop: 'Parada de emergencia de la plataforma.', unexpected_failure: 'Fallo interno de la plataforma.', circuit_open: 'Proveedor en pausa por fallos.', quota_wait: 'Se esperaba turno.', rate_limited: 'El proveedor limitó las consultas.', upstream_error: 'El proveedor falló.', run_stopped: 'La investigación se detuvo.',
+  rollout_closed: 'Los datos externos todavía no están abiertos para este workspace.', rollout_limit_missing: 'Falta fijar el límite de gasto del piloto.', commercial_rights_unverified: 'Los derechos de uso comercial del proveedor no están confirmados.',
   license_prohibited: 'La licencia del proveedor no lo permite.', unsupported_capability: 'No disponible en este proveedor.', spend_limit: 'Superaba el límite autorizado.', acquisition_in_progress: 'Otra consulta igual estaba en curso.',
 };
 

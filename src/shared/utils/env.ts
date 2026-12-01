@@ -22,6 +22,13 @@ export function isProductionEnv(): boolean {
   return getEnv("NODE_ENV", "") === "production" || getEnv("APP_ENV", "") === "production";
 }
 
+/** A secret that has a public default for development; production never runs on it. */
+export function getSecretEnv(key: string, devFallback: string): string {
+  const value = getEnv(key, "");
+  if (!value && isProductionEnv()) throw new Error(`Missing required env var: ${key}`);
+  return value || devFallback;
+}
+
 export function getBooleanEnv(key: string, fallback: boolean): boolean {
   const value = getEnv(key, "");
   if (!value) {

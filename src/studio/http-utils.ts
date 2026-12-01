@@ -3,7 +3,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { tenantRepository } from "../infrastructure/db/repositories";
 import { sha256 } from "../shared/utils/hash";
 import { enterAiTenant } from "../infrastructure/ai/ai-settings";
-import { getEnv } from "../shared/utils/env";
+import { getSecretEnv } from "../shared/utils/env";
 import {
   buildStudioProxySignature,
   hasStudioPermission,
@@ -97,7 +97,7 @@ export function readSingleHeader(
 }
 
 export function getInternalSharedSecret(): string {
-  return getEnv("STUDIO_PROXY_SHARED_SECRET", "studio-proxy-dev-secret-change-me");
+  return getSecretEnv("STUDIO_PROXY_SHARED_SECRET", "studio-proxy-dev-secret-change-me");
 }
 
 export function requireInternalSecret(request: FastifyRequest, reply: FastifyReply): boolean {

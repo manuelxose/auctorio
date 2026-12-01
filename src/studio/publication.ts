@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import type { Publication, PublicationAttemptStatus, PublicationChannel, PublicationState } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
+import { fetchTenantUrl } from "../infrastructure/scraping";
 import { getNumberEnv } from "../shared/utils/env";
 import { getLatestVersion, getProjectById, getSiteById, updateProjectStatus } from "./repository";
 import { writeAudit, type AuditEntryInput } from "./audit";
@@ -630,7 +631,7 @@ export async function verifyWebsitePublication(tenantId: string, publicationId: 
       detail = verdict.detail;
     } else if (publication.externalUrl && hostMatches(publication.site.baseUrl, publication.externalUrl)) {
       // Generic HTTP fallback: only for same-origin external URLs.
-      const response = await fetch(publication.externalUrl, {
+      const response = await fetchTenantUrl(publication.externalUrl, {
         signal: AbortSignal.timeout(Math.max(5_000, getNumberEnv("PUBLISH_VERIFY_TIMEOUT_MS", 10_000))),
       });
       const body = await response.text();

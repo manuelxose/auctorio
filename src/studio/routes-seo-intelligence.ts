@@ -45,6 +45,22 @@ function fail(reply: FastifyReply, error: unknown) {
 
 type Params = { siteId: string; id?: string };
 
+/** Writes per minute of one person or API key: they crawl, compute or start work. */
+const WRITES_PER_MINUTE = 60;
+const writes = new Map<string, { minute: number; count: number }>();
+/** shortcut: counted per API process, move to Redis when there is more than one. */
+function tooManyWrites(key: string, now = Date.now()): boolean {
+  const minute = Math.floor(now / 60_000);
+  if (writes.size > 10_000) for (const [id, entry] of writes) if (entry.minute !== minute) writes.delete(id);
+  const entry = writes.get(key);
+  if (!entry || entry.minute !== minute) {
+    writes.set(key, { minute, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > WRITES_PER_MINUTE;
+}
+
 /** Subjects a person asks to research. */
 function parseFocus(value: unknown): ResearchFocus | null {
   if (value === undefined) return {};
@@ -63,6 +79,7 @@ export function registerSeoIntelligenceRoutes(fastify: FastifyInstance) {
       handler: async (request, reply) => {
         const context = await requireStudioPermission(request, reply, permission);
         if (!context) return;
+        if (method !== "GET" && tooManyWrites(`${context.tenantId}:${context.userId ?? "key"}`)) return reply.code(429).header("retry-after", "60").send(errorBody(reply, "rate_limited", "Too many requests, try again in a minute"));
         const params = request.params as Params;
         if (!isUuid(params.siteId) || (params.id !== undefined && !isUuid(params.id))) return badRequest(reply, "invalid id");
         try {
@@ -159,8 +176,9 @@ export function registerSeoIntelligenceRoutes(fastify: FastifyInstance) {
 
   // Research. Reading never buys; a run buys only through the manager and the governor.
   route("GET", "seo-research", "analytics.read", (context, { siteId }) => researchForWorkspace(context.tenantId, siteId));
-  route("PUT", "seo-research/profile", "projects.manage", async (context, { siteId }, request) => {
+  route("PUT", "seo-research/profile", "projects.manage", async (context, { siteId }, request, reply) => {
     const body = parseBody<{ corrections?: unknown; reviewed?: boolean }>(request);
+    if (body.corrections === undefined && body.reviewed !== true) return badRequest(reply, "corrections or reviewed is required");
     return withoutCosts(await saveResearchProfile(context.tenantId, siteId, { corrections: body.corrections, reviewed: body.reviewed === true }, context.userId));
   });
   // A workspace sets its goals; how much a run may spend is the platform's.

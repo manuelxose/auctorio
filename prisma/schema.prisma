@@ -3194,6 +3194,8 @@ model SeoControlSetting {
   policy          Json?
   /// "provider:capability" -> administrator price ceilings and suspect prices.
   pricing         Json?
+  /// Who may use external SEO data; null = nobody (stage 0).
+  rollout         Json?
   updatedByUserId String?  @map("updated_by_user_id") @db.Uuid
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
@@ -3275,6 +3277,8 @@ model SeoSpendReservation {
   @@index([tenantId, createdAt])
   @@index([state, leaseUntil])
   @@index([providerId, dispatchedAt])
+  @@index([targetSiteId, createdAt])
+  @@index([providerId, createdAt])
   @@index([runId])
   @@map("seo_spend_reservations")
 }

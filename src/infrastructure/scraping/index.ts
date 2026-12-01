@@ -4,7 +4,7 @@ import dnsCallback, { type LookupAddress, type LookupOptions } from "node:dns";
 import dns from "node:dns/promises";
 import net from "node:net";
 import { Agent } from "undici";
-import { getEnv, getNumberEnv } from "../../shared/utils/env";
+import { getBooleanEnv, getEnv, getNumberEnv, isProductionEnv } from "../../shared/utils/env";
 
 export type ScrapeSourceType = "rss" | "html" | "api";
 
@@ -100,6 +100,12 @@ async function fetchGuarded(url: URL, init: RequestInit): Promise<Response> {
     if (hop >= MAX_REDIRECTS) throw new Error("too_many_redirects");
     current = new URL(location, current);
   }
+}
+
+/** Addresses a workspace configures. Like the publishers, local targets only work outside production. */
+export async function fetchTenantUrl(url: string | URL, init: RequestInit = {}): Promise<Response> {
+  if (!isProductionEnv() || getBooleanEnv("PUBLISH_ALLOW_PRIVATE_TARGETS", false)) return fetch(url, init);
+  return fetchGuarded(new URL(url), init);
 }
 
 export async function fetchUrl(url: URL, options: { accept: string; headers?: Record<string, string>; maxBytes?: number }) {

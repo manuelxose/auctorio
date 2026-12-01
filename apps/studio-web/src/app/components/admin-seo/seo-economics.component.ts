@@ -38,6 +38,15 @@ import { AppIconComponent } from '../ui/app-icon.component';
         <div class="au-stat"><dt class="au-stat__label">Imágenes</dt><dd class="au-stat__value">{{ d.totals.imageUsd | number: '1.2-4' }}</dd><dd class="au-stat__note">Cargos registrados</dd></div>
         <div class="au-stat"><dt class="au-stat__label">Ingresos</dt><dd class="au-stat__value">—</dd><dd class="au-stat__note">No disponibles</dd></div>
       </dl>
+      <section class="au-panel au-panel--padded" aria-labelledby="ec-sites">
+        <h2 class="au-panel__title" id="ec-sites">Distribución por sitio</h2>
+        <div class="au-table-wrap au-table-wrap--scrollable" role="region" aria-label="Distribución del gasto por sitio" tabindex="0"><table class="au-table au-table--keep-columns">
+          <thead><tr><th scope="col">Asignación</th><th scope="col" class="au-num">Sitios con gasto</th><th scope="col" class="au-num">Mediana</th><th scope="col" class="au-num">p90</th><th scope="col" class="au-num">p95</th><th scope="col" class="au-num">Máximo</th><th scope="col" class="au-num">Objetivo</th><th scope="col" class="au-num">Por encima</th></tr></thead>
+          <tbody>@for (kind of kinds; track kind.id) { @let s = d.siteCosts[kind.id]; <tr><td>{{ kind.label }}</td><td class="au-num">{{ s.sites }}</td><td class="au-num">{{ money(s.medianUsd) }}</td><td class="au-num">{{ money(s.p90Usd) }}</td><td class="au-num">{{ money(s.p95Usd) }}</td><td class="au-num">{{ money(s.maxUsd) }}</td><td class="au-num">{{ money(s.targetUsd) }}</td><td class="au-num">{{ s.overTarget }}</td></tr> }</tbody>
+        </table></div>
+        @if (d.siteCosts.top.length) { <p class="note au-mt-2">Los más caros: @for (row of d.siteCosts.top; track row.siteId + row.allowance) { {{ row.site ?? 'Sitio borrado' }} ({{ money(row.usd) }}){{ $last ? '.' : ', ' }} }</p> }
+        <p class="note au-mt-2">Gasto SEO liquidado en el periodo. El objetivo es por mes (recurrente) o por alta: compáralo con un mes completo.</p>
+      </section>
       <section class="au-panel au-panel--padded" aria-label="Costes por workspace">
         <div class="au-table-wrap au-table-wrap--scrollable" role="region" aria-label="Costes por workspace" tabindex="0"><table class="au-table au-table--keep-columns">
           <thead><tr><th scope="col">Workspace</th><th scope="col">Plan</th><th scope="col" class="au-num">Sitios</th><th scope="col" class="au-num">Ingresos</th><th scope="col" class="au-num">Datos SEO</th><th scope="col" class="au-num">IA de texto</th><th scope="col" class="au-num">Imágenes</th><th scope="col" class="au-num">Coste conocido</th><th scope="col" class="au-num">Margen de contribución</th></tr></thead>
@@ -54,6 +63,7 @@ export class SeoEconomicsComponent implements OnInit {
   readonly data = signal<Economics | null>(null);
   readonly failed = signal('');
   readonly loading = signal(false);
+  readonly kinds = [{ id: 'onboarding', label: 'Alta' }, { id: 'recurring', label: 'Recurrente' }] as const;
   range = { from: '', to: '' };
 
   ngOnInit(): void {

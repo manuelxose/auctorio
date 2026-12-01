@@ -16,7 +16,7 @@ const CUSTOMER = [
   '/studio/seo-opportunities', '/studio/competitors?tab=shortlist', '/studio/competitors?tab=coverage', '/studio/competitors?tab=opportunities',
   '/studio/seo-research', '/studio/settings/seo?tab=business', '/studio/settings/seo?tab=research', '/studio/settings/seo?tab=data', '/studio/settings/seo?tab=optimization',
 ];
-const ADMIN = ['providers', 'budgets', 'costs', 'research', 'data', 'economics'].map((tab) => `/studio/admin/seo?tab=${tab}`);
+const ADMIN = ['providers', 'budgets', 'costs', 'research', 'data', 'economics', 'rollout'].map((tab) => `/studio/admin/seo?tab=${tab}`);
 // Angular logs a hydration-stability warning while polling; HTTP 4xx/5xx are asserted separately.
 const noise = /NG0506|Failed to load resource/;
 

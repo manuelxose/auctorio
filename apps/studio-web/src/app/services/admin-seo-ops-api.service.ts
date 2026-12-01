@@ -61,7 +61,11 @@ export type Economics = {
   range: { from: string; to: string };
   rows: Array<{ tenantId: string; tenant: string; plan: string | null; status: string; sites: number; revenueUsd: number | null; seoUsd: number; seoHeldUsd: number; aiUsd: number | null; imageUsd: number | null; knownCostUsd: number; contributionMarginUsd: number | null }>;
   totals: { seoUsd: number; aiUsd: number; imageUsd: number };
+  siteCosts: Record<'onboarding' | 'recurring', SiteCostDistribution> & { top: Array<{ siteId: string; site: string | null; allowance: string; usd: number; requests: number }> };
 };
+export type SiteCostDistribution = { sites: number; medianUsd: number | null; p90Usd: number | null; p95Usd: number | null; maxUsd: number | null; targetUsd: number; overTarget: number };
+export type SeoHealth = { status: 'ok' | 'warning' | 'critical'; stage: number | null; at: string; checks: Array<{ code: string; level: 'ok' | 'warning' | 'critical'; subject: string | null; value: number | string | null }> };
+export type SeoRollout = { stage: number; percent: number; tenantIds: string[]; tenants: Array<{ id: string; name: string; status: string }> };
 
 const clean = (query: object) => Object.fromEntries(Object.entries(query).filter(([, value]) => value !== undefined && value !== null && value !== '')) as Record<string, string | number>;
 
@@ -71,6 +75,15 @@ export class AdminSeoOpsApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${inject(STUDIO_ORIGIN)}/studio/api/backend/v2/admin/seo`;
 
+  health(): Observable<SeoHealth> {
+    return this.http.get<SeoHealth>(`${this.base}/health`);
+  }
+  rollout(): Observable<SeoRollout> {
+    return this.http.get<SeoRollout>(`${this.base}/rollout`);
+  }
+  saveRollout(rollout: Pick<SeoRollout, 'stage' | 'percent' | 'tenantIds'>): Observable<SeoRollout> {
+    return this.http.put<SeoRollout>(`${this.base}/rollout`, rollout);
+  }
   costs(filters: CostFilters): Observable<CostAnalytics> {
     return this.http.get<CostAnalytics>(`${this.base}/costs`, { params: clean(filters) });
   }

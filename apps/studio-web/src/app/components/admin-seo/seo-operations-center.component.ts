@@ -9,16 +9,17 @@ import { SeoEconomicsComponent } from './seo-economics.component';
 import { SeoEmergencyStopComponent } from './seo-emergency-stop.component';
 import { SeoGovernanceComponent } from './seo-governance.component';
 import { SeoResearchOperationsComponent } from './seo-research-operations.component';
+import { SeoRolloutComponent } from './seo-rollout.component';
 
 const TABS = [
-  { id: 'providers', label: 'Proveedores' }, { id: 'budgets', label: 'Presupuestos' }, { id: 'costs', label: 'Costes' }, { id: 'research', label: 'Investigación' }, { id: 'data', label: 'Datos y gobierno' }, { id: 'economics', label: 'Rentabilidad' },
+  { id: 'providers', label: 'Proveedores' }, { id: 'rollout', label: 'Activación y salud' }, { id: 'budgets', label: 'Presupuestos' }, { id: 'costs', label: 'Costes' }, { id: 'research', label: 'Investigación' }, { id: 'data', label: 'Datos y gobierno' }, { id: 'economics', label: 'Rentabilidad' },
 ] as const;
 
 /** Administración global → Operaciones SEO: one place for providers, budgets, costs, research, data and the emergency stop. */
 @Component({
   selector: 'app-seo-operations-center',
   standalone: true,
-  imports: [CommonModule, RouterLink, SeoEmergencyStopComponent, SeoProviderSettingsComponent, SeoGovernorSettingsComponent, SeoCostAnalyticsComponent, SeoResearchOperationsComponent, SeoGovernanceComponent, SeoEconomicsComponent],
+  imports: [CommonModule, RouterLink, SeoEmergencyStopComponent, SeoProviderSettingsComponent, SeoGovernorSettingsComponent, SeoCostAnalyticsComponent, SeoResearchOperationsComponent, SeoGovernanceComponent, SeoEconomicsComponent, SeoRolloutComponent],
   styles: [`:host { display: grid; gap: 14px; min-width: 0; } :host > * { min-width: 0; margin-block: 0 !important; } nav { display: flex; overflow-x: auto; } a.au-tab { text-decoration: none; white-space: nowrap; }`],
   template: `
     <app-seo-emergency-stop (forbidden)="forbidden.emit()" (changed)="refresh()" />
@@ -27,6 +28,7 @@ const TABS = [
     </nav>
     @for (key of [version()]; track key) {
       @switch (tab()) {
+        @case ('rollout') { <app-seo-rollout /> }
         @case ('budgets') { <app-seo-governor-settings /> }
         @case ('costs') { <app-seo-cost-analytics /> }
         @case ('research') { <app-seo-research-operations /> }

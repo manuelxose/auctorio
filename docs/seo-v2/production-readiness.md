@@ -1,26 +1,24 @@
 # SEO V2 production readiness
 
-| Gate | State after SEO-V2-06 |
+| Gate (SEO-V2-07) | State |
 |---|---|
-| Provider contract, registry and adapters | Done |
-| Kill switch and per-provider switch, effective on the next call in every process | Done |
-| Encrypted credentials, permissions, audit | Done |
-| DataForSEO live verification through the new path | Pending (paid) |
-| AnyAPI live verification | Done for es-ES, one call per operation; accuracy not compared. Each environment records its own |
-| AnyAPI storage and upstream licensing | Pending (written confirmation) |
-| Hard budgets, reservations, single flight, emergency stop | Done |
-| Maximum price of DataForSEO `serp_organic` | Pending: an administrator must record it (invoice or tariff) |
-| Search Console live authorization | Synchronization checked live on 2026-11-24. Authorization, refresh and revocation pending: `GOOGLE_CLIENT_SECRET`, the API and the consent screen of the Google project |
-| Google verification of the OAuth app | Pending: `webmasters.readonly` is a sensitive scope; until verified, only test users can connect |
-| Research engine with a paid provider | Pending: never run against a real provider (no budget authorized) |
-| Every external SEO call governed, web search included | Done (SEO-V2-05); never run against a real provider in this milestone |
-| Editorial workflows reuse stored intelligence | Done (SEO-V2-05), with simulated providers |
-| Workspace interface without amounts, operations center, export, holds, licence approval | Done (SEO-V2-06), without real provider calls |
-| Revenue and contribution margin | Not available: Auctorio has no billing |
-| Lifting `SEO_LOCKS` | Pending: licensing, DataForSEO live verification and owner approval |
+| 1 Providers: DataForSEO preserved, AnyAPI verified for what it declares | **Blocked**: DataForSEO has no balance (-0.079 USD) and only its account endpoint was called; AnyAPI verified in es-ES, its accuracy not compared, its automation locked |
+| 2 Cost control | Met |
+| 3 Data quality | Met in code and tests; accuracy of provider figures not validated |
+| 4 Research | Met in tests; never run against a paid provider |
+| 5 Editorial integration | Met |
+| 6 Administration | Met |
+| 7 Security | Met in code after fixing the platform-administrator escalation; production configuration not inspected |
+| 8 Economics | **Blocked**: simulated only |
+| 9 Operations | Met in development; alerts outside Studio depend on the server |
+| 10 Production activation | **Blocked**: commercial rights of DataForSEO, Tavily and Firecrawl; storage and upstream of AnyAPI; balance and test budget; `GOOGLE_CLIENT_SECRET` and Google's verification; deployment approval |
+
+Other pending items: maximum price of DataForSEO `serp_organic`; a second administrator in `PLATFORM_ADMIN_EMAILS`; subscription revenue (Auctorio has no billing). `SEO_LOCKS` stays closed.
 
 ## Deploying
 
+- SEO-V2-07 (`20261125230000_seo_rollout`) is additive: one nullable column and two indexes. **On deployment external SEO is closed (stage 0)** until an administrator opens a stage in Operaciones SEO → Activación y salud, news and source discovery included.
+  Production refuses to work without `STUDIO_PROXY_SHARED_SECRET`. Platform administrators that came through a workspace's SSO lose that role. Site limits fall to 0.75 a month and 1.5 for onboarding. Steps, smoke test and rollback: [operations-runbook.md](operations-runbook.md).
 - SEO-V2-06 (`20261125180000_seo_operations`) is additive: three tables and one nullable column. Deploy API, workers and Studio together. Customer responses lose their amounts (`maxUsd`, `cost`, `seoCostUsd`…): any client
   that read them must stop. `PUT …/seo-research/policy` no longer takes `maxUsdPerRun` nor batch limits, `POST …/seo-research/runs` no longer takes `maxUsd`, and `GET …/seo-research/keywords` is now `GET …/seo-keywords`.
   Platforms that want to share market data need two administrators in `PLATFORM_ADMIN_EMAILS`.

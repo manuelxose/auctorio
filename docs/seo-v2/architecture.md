@@ -1,6 +1,6 @@
 # SEO V2 architecture
 
-State after SEO-V2-06.
+State after SEO-V2-07. Operating it: [operations-runbook.md](operations-runbook.md).
 
 ## Layers
 
@@ -245,3 +245,22 @@ Decisions:
 - **Visible text is Spanish in the code**, with the shared vocabulary in `components/seo-labels.ts`: Studio has no translation layer.
 - **Economics without revenue.** There is no billing in Auctorio, so revenue and contribution margin are *not available*. No price per plan is assumed.
 - **Retention runs from the research worker too** (hourly), not only after a purchase.
+
+## Rollout, health and scale (SEO-V2-07)
+
+1. **Rollout** (`rollout.ts`, column `seo_control_settings.rollout`). Nothing stored or unreadable = stage 0: no purchase leaves. Checked in the reservation, the only way to a provider; an administrator's authorized test is exempt. Stage 2 needs a monthly
+   limit of the workspace's own; stages 2 to 4 need established commercial rights. Inside the test runner, where adapters refuse the network, nothing stored means unrestricted.
+2. **Health** (`seo-health.ts`): stored state only. The research worker runs it every ten minutes, recovers lost requests and notifies the administrators.
+3. **Platform administrators** are people with a password or Google; an account that came through a workspace's own identity provider never is, because that provider can claim any address.
+4. **Fairness**: one run per workspace and tick; sites waiting longest are checked first, 50 a tick.
+
+Capacity **simulated** on one developer machine (`scripts/seo-scale-sim.ts`, [scale.json](milestones/SEO-V2-07/scale.json)), not measured in production:
+
+| Sites (reservations that month) | Reservation cycles per second | Latency alone p50 / p95 | Tick of 50 sites |
+|---|---|---|---|
+| 100 (3,000) | 17–27 | 56 / 72 ms | |
+| 1,000 (30,000) | 11–15 | 85 / 109 ms | |
+| 10,000 (300,000) | 3.3–4.4 | 247 / 446 ms | 5.6 s; all sites in 200 min |
+
+More processes do not add throughput: one database lock serializes reservations, on purpose. At 10,000 sites the demand simulated is about 0.004 requests a second on average; 64 simultaneous requests wait 11.5 s. The global monthly sum is a sequential scan (73 ms):
+running counters are the next step if reservations pass about 100,000 a month **and** bursts are frequent. Cost screens take 1–1.6 s at that size.

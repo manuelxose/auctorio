@@ -9,6 +9,7 @@ import { getPrismaClient } from "../infrastructure/db/prisma";
 import { resolveArticleTargets } from "./editorial-engine/structure";
 import { QUEUE_NAMES } from "../infrastructure/queue/queues";
 import { getRedisConnectionOptions } from "../infrastructure/queue/redis";
+import { fetchTenantUrl } from "../infrastructure/scraping";
 import { getEnv, isProductionEnv } from "../shared/utils/env";
 import { getContentTypeFromPath } from "../shared/utils/mime";
 import { writeAudit } from "./audit";
@@ -284,7 +285,7 @@ async function checkDestinationHealth(): Promise<DestinationHealth[]> {
 
       const startedAt = Date.now();
       try {
-        const response = await fetch(baseUrl, {
+        const response = await fetchTenantUrl(baseUrl, {
           signal: AbortSignal.timeout(6_000),
           redirect: "follow",
         });
@@ -1880,7 +1881,7 @@ export function registerStudioRoutes(fastify: FastifyInstance) {
         "/.well-known/openid-configuration",
         candidate.issuer.endsWith("/") ? candidate.issuer : `${candidate.issuer}/`,
       );
-      const response = await fetch(wellKnownUrl, {
+      const response = await fetchTenantUrl(wellKnownUrl, {
         headers: {
           accept: "application/json",
         },
