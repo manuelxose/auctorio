@@ -34,6 +34,12 @@ export async function enqueueScrapingJob(jobId: string, data: Record<string, unk
   await queue.add("scraping", data, { jobId, ...retryOptions() });
 }
 
+/** Full article text for a source item picked for a rewrite; one job per item. */
+export async function enqueueSourceEnrichment(tenantId: string, sourceItemId: string) {
+  const queue = getQueue(QUEUE_NAMES.scraping);
+  await queue.add("enrich_source_item", { kind: "enrich_source_item", tenantId, sourceItemId }, { jobId: `enrich-${sourceItemId}`, ...retryOptions() });
+}
+
 export async function enqueueTextJob(jobId: string, data: Record<string, unknown>) {
   const queue = getQueue(QUEUE_NAMES.text);
   await queue.add("text", data, { jobId, ...retryOptions() });

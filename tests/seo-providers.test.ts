@@ -173,13 +173,13 @@ const code = (fn: () => unknown): string => {
 
 test("registry: modes, disabled providers, capabilities and locks", () => {
   const pick = (state: SeoControl, options: Parameters<typeof selectSeoProvider>[3] = {}, capability: SeoCapability = "keyword_metrics") => selectSeoProvider(capability, market, state, options).id;
-  assert.equal(pick(control()), "dataforseo", "default: what production did before");
+  assert.equal(pick(control()), "anyapi", "default: AnyAPI, in automation too");
   assert.equal(code(() => pick(control({ mode: "disabled" }), { trigger: "authorized_test", locks: NO_LOCKS })), "external_disabled");
-  assert.equal(code(() => pick(control({ providers: { dataforseo: { enabled: false, priority: 1 } } }))), "provider_disabled");
-  assert.equal(code(() => pick(control({ mode: "anyapi_only" }), { locks: NO_LOCKS })), "provider_disabled", "AnyAPI starts disabled");
-  assert.equal(code(() => pick(control({ mode: "anyapi_only", providers: bothOn }))), "paid_automation_locked", "AnyAPI automation waits for SEO-V2-02");
+  assert.equal(code(() => pick(control({ providers: { anyapi: { enabled: false, priority: 1 } } }))), "provider_disabled");
+  assert.equal(pick(control({ mode: "dataforseo_only" })), "dataforseo", "DataForSEO only when an admin selects it");
+  assert.equal(code(() => pick(control({ mode: "anyapi_only", providers: bothOn }), { locks: { ...NO_LOCKS, paidAutomation: ["anyapi"] } })), "paid_automation_locked", "the lock still works when set");
   assert.equal(pick(control({ mode: "anyapi_only", providers: bothOn }), { trigger: "authorized_test" }), "anyapi");
-  assert.deepEqual([SEO_LOCKS.automaticRouting, SEO_LOCKS.paidFallback], [true, true]);
+  assert.deepEqual([SEO_LOCKS.automaticRouting, SEO_LOCKS.paidFallback, SEO_LOCKS.paidAutomation.length], [true, true, 0]);
 
   const manual = control({ mode: "manual", routing: { serp_organic: "anyapi", keyword_metrics: "dataforseo" }, providers: bothOn });
   assert.equal(pick(manual, { locks: NO_LOCKS }), "dataforseo");
@@ -204,7 +204,7 @@ test("cost-optimized routing is locked; unlocked it takes the cheapest known pri
   // DataForSEO's historical_serps has no known maximum: it cannot win automatically.
   assert.equal(dataForSeoProvider.quote("serp_organic", requests.serp_organic).maxUsd, null);
   assert.equal(selectSeoProvider("serp_organic", market, state, options("serp_organic")).id, "anyapi");
-  assert.equal(code(() => selectSeoProvider("serp_organic", market, control({ mode: "cost_optimized" }), options("serp_organic"))), "unknown_price");
+  assert.equal(code(() => selectSeoProvider("serp_organic", market, control({ mode: "cost_optimized", providers: { anyapi: { enabled: false, priority: 10 } } }), options("serp_organic"))), "unknown_price");
 });
 
 test("AnyAPI is selectable without DataForSEO credentials", () => {
@@ -212,9 +212,9 @@ test("AnyAPI is selectable without DataForSEO credentials", () => {
   try {
     assert.equal(dataForSeoProvider.configured(), false);
     assert.equal(selectSeoProvider("keyword_metrics", market, control({ mode: "anyapi_only", providers: bothOn }), { locks: NO_LOCKS }).id, "anyapi");
-    assert.equal(code(() => selectSeoProvider("keyword_metrics", market, control())), "not_configured");
+    assert.equal(code(() => selectSeoProvider("keyword_metrics", market, control({ mode: "dataforseo_only" }))), "not_configured");
   } finally {
     process.env.DATAFORSEO_LOGIN = "test";
   }
-  assert.deepEqual(SEO_PROVIDERS.map(({ id }) => id), ["dataforseo", "anyapi", "tavily", "firecrawl"]);
+  assert.deepEqual(SEO_PROVIDERS.map(({ id }) => id), ["dataforseo", "anyapi", "tavily", "crawl4ai"]);
 });

@@ -27,7 +27,7 @@ import { syncSearchConsole } from "../src/studio/search-console";
 import { dataForSeoProvider } from "../src/infrastructure/seo/dataforseo";
 
 const prisma = getPrismaClient();
-const ENV = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD", "ANYAPI_API_KEY", "PLATFORM_ADMIN_EMAILS", "SOCIAL_TOKEN_ENCRYPTION_KEY", "NODE_ENV", "APP_ENV", "NODE_TEST_CONTEXT", "STUDIO_PROXY_SHARED_SECRET", "PUBLISH_ALLOW_PRIVATE_TARGETS"];
+const ENV = ["DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD", "ANYAPI_API_KEY", "PLATFORM_ADMIN_EMAILS", "SOCIAL_TOKEN_ENCRYPTION_KEY", "NODE_ENV", "APP_ENV", "NODE_TEST_CONTEXT", "STUDIO_PROXY_SHARED_SECRET", "PUBLISH_ALLOW_PRIVATE_TARGETS"];
 const savedEnv = new Map(ENV.map((name) => [name, process.env[name]]));
 const KEYS = ["DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD", "ANYAPI_API_KEY"];
 const NO_LOCKS = { automaticRouting: false, paidFallback: false, paidAutomation: [] };
@@ -44,6 +44,8 @@ async function clearControl() {
   await prisma.seoBudgetAuthorization.deleteMany();
   await prisma.seoLicenseRecord.deleteMany();
   await prisma.aiProviderKey.deleteMany({ where: { envName: { in: KEYS } } });
+  // These suites exercise DataForSEO; the product default is AnyAPI.
+  await prisma.seoControlSetting.create({ data: { id: "global", mode: "dataforseo_only" } });
 }
 test.before(async () => {
   await clearControl();
@@ -53,7 +55,7 @@ test.before(async () => {
   await prisma.seoSpendReservation.deleteMany();
   await prisma.seoResearchRun.deleteMany();
   await prisma.searchConsoleConnection.deleteMany();
-  Object.assign(process.env, { DATAFORSEO_LOGIN: "test", DATAFORSEO_PASSWORD: "test", ANYAPI_API_KEY: "", SOCIAL_TOKEN_ENCRYPTION_KEY: "seo-test-key", PLATFORM_ADMIN_EMAILS: "", GOOGLE_CLIENT_ID: "test-client", GOOGLE_CLIENT_SECRET: "test-secret" });
+  Object.assign(process.env, { DATAFORSEO_LOGIN: "test", DATAFORSEO_PASSWORD: "test", ANYAPI_API_KEY: "", SOCIAL_TOKEN_ENCRYPTION_KEY: "seo-test-key", PLATFORM_ADMIN_EMAILS: "" });
 });
 test.after(async () => {
   await clearControl();
@@ -450,10 +452,11 @@ async function useProvider(kind: Kind) {
   await prisma.seoControlSetting.deleteMany();
   if (kind === "anyapi") {
     process.env.ANYAPI_API_KEY = "aa_test_secret";
-    await prisma.seoControlSetting.create({ data: { mode: "anyapi_only" } });
+    await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "anyapi_only" }, update: { mode: "anyapi_only" } });
     await prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: true, priority: 20 } });
   } else {
     process.env.ANYAPI_API_KEY = "";
+    await prisma.seoControlSetting.create({ data: { id: "global", mode: "dataforseo_only" } });
   }
   return (await seoRoute("keyword_metrics", "es-ES", { locks: NO_LOCKS })) as SeoRoute;
 }

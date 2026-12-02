@@ -4,11 +4,11 @@
 import { anyApiProvider } from "./anyapi";
 import { SeoProviderError, isWebCapability, type SeoCapability, type SeoErrorCode, type SeoMarket, type SeoProvider, type SeoQuote } from "./contract";
 import { dataForSeoProvider } from "./dataforseo";
-import { firecrawlProvider, tavilyProvider, webProviderId } from "./web";
+import { crawl4aiProvider, tavilyProvider, webProviderId } from "./web";
 import { DEFAULT_SEO_POLICY, type SeoPolicy } from "./policy";
 import type { SeoPriceOverrides } from "./pricing";
 
-export const SEO_PROVIDERS: readonly SeoProvider[] = [dataForSeoProvider, anyApiProvider, tavilyProvider, firecrawlProvider];
+export const SEO_PROVIDERS: readonly SeoProvider[] = [dataForSeoProvider, anyApiProvider, tavilyProvider, crawl4aiProvider];
 
 export const SEO_MODES = ["disabled", "dataforseo_only", "anyapi_only", "manual", "cost_optimized"] as const;
 export type SeoMode = (typeof SEO_MODES)[number];
@@ -27,15 +27,15 @@ export type SeoControl = {
   providers: Record<string, SeoProviderControl>;
 };
 
-/** What an installation did before SEO-V2: DataForSEO only. */
+/** AnyAPI is the SEO data provider; DataForSEO stays available only when an admin selects it. */
 export const DEFAULT_CONTROL: SeoControl = {
-  mode: "dataforseo_only",
+  mode: "anyapi_only",
   routing: {},
   paidFallback: false,
   emergencyStop: false,
   policy: DEFAULT_SEO_POLICY,
   pricing: {},
-  providers: { dataforseo: { enabled: true, priority: 10 }, anyapi: { enabled: false, priority: 20 }, tavily: { enabled: true, priority: 30 }, firecrawl: { enabled: true, priority: 40 } },
+  providers: { dataforseo: { enabled: true, priority: 20 }, anyapi: { enabled: true, priority: 10 }, tavily: { enabled: true, priority: 30 }, crawl4ai: { enabled: true, priority: 40 } },
 };
 
 /**
@@ -43,7 +43,8 @@ export const DEFAULT_CONTROL: SeoControl = {
  * (docs/seo-v2/production-readiness.md) are met. They are code, not settings: an admin cannot turn them off.
  */
 export type SeoLocks = { automaticRouting: boolean; paidFallback: boolean; paidAutomation: readonly string[] };
-export const SEO_LOCKS: SeoLocks = { automaticRouting: true, paidFallback: true, paidAutomation: ["anyapi"] };
+// AnyAPI automation is open: every call still reserves its maximum price against the governor budgets first.
+export const SEO_LOCKS: SeoLocks = { automaticRouting: true, paidFallback: true, paidAutomation: [] };
 
 /** automation: any product workflow. authorized_test: an admin's explicit live test with a spending ceiling. */
 export type SeoTrigger = "automation" | "authorized_test";

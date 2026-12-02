@@ -2,7 +2,7 @@ import type { StudioIconName } from '../components/ui/app-icon.component';
 
 /** Plain-language rules behind the Overview: setup checklist, activity labels and topic badges. */
 
-export type SetupStepId = 'website' | 'learn' | 'plan' | 'autopilot' | 'instagram' | 'x' | 'sources';
+export type SetupStepId = 'website' | 'learn' | 'plan' | 'autopilot' | 'instagram' | 'x' | 'search_console' | 'sources';
 export type SetupStep = { id: SetupStepId; label: string; detail: string; done: boolean; required: boolean };
 
 export type SetupFacts = {
@@ -13,6 +13,7 @@ export type SetupFacts = {
   automationEnabled: boolean;
   instagramConnected: boolean;
   xConnected: boolean;
+  searchConsoleConnected: boolean;
   sourceCount: number;
 };
 
@@ -31,6 +32,7 @@ export function setupSteps(f: SetupFacts): SetupStep[] {
     },
     { id: 'instagram', required: false, done: f.instagramConnected, label: 'Connect Instagram', detail: 'Each article can become a post' },
     { id: 'x', required: false, done: f.xConnected, label: 'Connect X', detail: 'Share each article as a post' },
+    { id: 'search_console', required: false, done: f.searchConsoleConnected, label: 'Connect Search Console', detail: 'Real clicks, impressions and positions from Google' },
     { id: 'sources', required: false, done: f.sourceCount > 0, label: 'Add news sources', detail: f.sourceCount > 0 ? `${f.sourceCount} source${f.sourceCount === 1 ? '' : 's'} feeding the inbox` : 'Feeds and sites the inbox watches for stories' },
   ];
 }

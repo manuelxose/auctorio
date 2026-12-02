@@ -12,7 +12,7 @@ import { syncTextResultToStudio } from "../../studio/orchestration";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
 import { bullWorkerOptions, registerBullWorkerShutdown } from "./worker-runtime";
 import { incrementCounter, observeLatencyMs } from "../../studio/metrics";
-import { evaluateAiSpend, recordAiSpend } from "../../studio/cost-budgets";
+import { computeTextCost, evaluateAiSpend, recordAiSpend } from "../../studio/cost-budgets";
 
 type TextJobData = {
   jobId: string;
@@ -23,17 +23,6 @@ type TextJobData = {
   language: "es" | "en";
   options?: Record<string, unknown>;
 };
-
-function computeTextCost(usage?: { promptTokens?: number; completionTokens?: number }): number {
-  const inputRate = getNumberEnv("TEXT_COST_PER_1K_INPUT_USD", 0);
-  const outputRate = getNumberEnv("TEXT_COST_PER_1K_OUTPUT_USD", 0);
-  if (!usage?.promptTokens && !usage?.completionTokens) {
-    return 0;
-  }
-  const promptTokens = usage.promptTokens ?? 0;
-  const completionTokens = usage.completionTokens ?? 0;
-  return (promptTokens / 1000) * inputRate + (completionTokens / 1000) * outputRate;
-}
 
 export async function runTextWorker() {
   const redisUrl = getEnv("REDIS_URL", "");
@@ -125,7 +114,7 @@ export async function runTextWorker() {
       const costUsd = computeTextCost({
         promptTokens: result.usage?.promptTokens,
         completionTokens: result.usage?.completionTokens,
-      });
+      }, result.model);
 
       await recordAiSpend({
         tenantId: data.tenantId,

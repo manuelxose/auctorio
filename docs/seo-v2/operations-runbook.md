@@ -100,7 +100,7 @@ Raising the percentage only adds workspaces. Lowering the stage closes the rest 
 2. Stop API and workers (`content-ai-*`). Deploy API, workers and Studio together: an older worker spends without reserving.
 3. `npx prisma migrate deploy`, start, `npm run seo:smoke`.
 4. Stage is 0 until opened. Workspaces that used news and source discovery (Tavily, Firecrawl) stop buying it until they are listed in stage 1.
-5. Required: `STUDIO_PROXY_SHARED_SECRET` (production refuses to run requests without it), `SOCIAL_TOKEN_ENCRYPTION_KEY`, `PLATFORM_ADMIN_EMAILS`. For Search Console, `GOOGLE_CLIENT_SECRET`.
+5. Required: `STUDIO_PROXY_SHARED_SECRET` (production refuses to run requests without it), `SOCIAL_TOKEN_ENCRYPTION_KEY`, `PLATFORM_ADMIN_EMAILS`. Search Console needs nothing on the server: each site connects its own service account from Studio.
 
 ## Rollback
 

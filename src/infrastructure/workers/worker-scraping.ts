@@ -9,6 +9,8 @@ import { markJobDone, markJobFailed, markJobProcessing } from "../db/jobs";
 import { getPrismaClient } from "../db/prisma";
 import { scrapeSource, type ScrapeSourceType } from "../scraping";
 import { bullWorkerOptions, registerBullWorkerShutdown } from "./worker-runtime";
+import { enrichSourceItem } from "../../studio/source-enrichment";
+import { getWebIntelligenceProvider } from "../../studio/web-intelligence";
 
 type ScrapeJobData = {
   jobId: string;
@@ -31,18 +33,27 @@ export async function runScrapingWorker() {
   const worker = new Worker(
     QUEUE_NAMES.scraping,
     async (job) => {
+      if ((job.data as { kind?: string }).kind === "enrich_source_item") {
+        const { tenantId, sourceItemId } = job.data as { tenantId: string; sourceItemId: string };
+        return { enriched: await enrichSourceItem(tenantId, sourceItemId) };
+      }
       const data = job.data as ScrapeJobData;
       await markJobProcessing(data.jobId);
 
-      const allowedTypes = new Set(["rss", "html", "api"]);
+      const allowedTypes = new Set(["rss", "html", "api", "crawl4ai"]);
       if (!allowedTypes.has(data.sourceType)) {
         throw new Error("invalid_source_type");
       }
 
+      const provider = data.sourceType === "crawl4ai" ? getWebIntelligenceProvider({ tenantId: data.tenantId, siteId: null }) : null;
       const items = await scrapeSource({
         sourceType: data.sourceType as ScrapeSourceType,
         sourceRef: data.sourceRef,
         metadata: data.metadata ?? {},
+        extract: provider ? async (url) => {
+          const page = await provider.scrape(url);
+          return page ? { text: page.articleText, title: page.title } : null;
+        } : undefined,
       });
 
       const nowIso = new Date().toISOString();
@@ -56,7 +67,7 @@ export async function runScrapingWorker() {
           return {
             tenantId: data.tenantId,
             topicId: data.topicId,
-            sourceType: data.sourceType as FactSourceType,
+            sourceType: (data.sourceType === "crawl4ai" ? "html" : data.sourceType) as FactSourceType,
             sourceRef: item.sourceRef ?? data.sourceRef,
             content,
             contentHash: sha256(normalizeText(content)),
@@ -84,14 +95,14 @@ export async function runScrapingWorker() {
   );
 
   worker.on("completed", async (job) => {
-    if (!job?.id) {
+    if (!job?.id || job.name === "enrich_source_item") {
       return;
     }
     await markJobDone(job.id.toString());
   });
 
   worker.on("failed", async (job, err) => {
-    if (!job?.id) {
+    if (!job?.id || job.name === "enrich_source_item") {
       return;
     }
     await markJobFailed(job.id.toString(), err.message);

@@ -58,6 +58,7 @@ export const STUDIO_NAV: StudioNavGroup[] = [
     items: [
       { label: 'Overview', path: '/studio/overview', icon: 'overview', hint: 'See what needs you today and what the next step is.' },
       { label: 'Notifications', path: '/studio/notifications', icon: 'bell', hint: 'Read what happened and jump to the item.' },
+      { label: 'Search Console', path: '/studio/search-console', icon: 'activity', hint: 'Clicks, impressions, CTR and position in Google.' },
       { label: 'Oportunidades', path: '/studio/opportunities', icon: 'message', sections: [...OPPORTUNITY_SECTIONS] },
     ],
   },

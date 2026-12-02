@@ -155,7 +155,7 @@ export async function recordWebUsage(input: {
 }
 
 export function estimateSearchCost(queryCount: number): number {
-  // Firecrawl /search: $1 per 1,000 requests (documented list price). Kept
+  // Crawl4AI /search: $1 per 1,000 requests (documented list price). Kept
   // conservative and configurable.
   return (queryCount * getNumberEnv("WEB_SEARCH_COST_USD_PER_QUERY", 0.001));
 }

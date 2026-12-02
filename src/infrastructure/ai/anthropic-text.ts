@@ -30,6 +30,9 @@ export class AnthropicTextProvider implements TextProvider {
       ...(input.systemPrompt ? { system: input.systemPrompt } : {}),
       messages: [{ role: "user", content: input.prompt }],
       ...(FALLBACK_MODELS.has(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+      // Briefs and articles need no deliberation: hidden reasoning was ~most of the billed output.
+      // Sonnet 5.5 turns thinking off with between_tools; models that cannot (Opus 5.5) think as little as possible.
+      ...(model === "claude-sonnet-5-5" ? { thinking: { type: "between_tools" as const } } : model === "claude-haiku-5-5" ? { thinking: { type: "disabled" as const } } : model === "claude-opus-5-5" ? { output_config: { effort: "low" as const } } : {}),
     });
     if (response.stop_reason === "refusal") {
       throw new Error("text_provider_refused");

@@ -137,7 +137,7 @@ Incidencias: los datos de ejemplo se sembraron en la base de desarrollo con la p
 
 1. CI y fusión en `main`, cuando el responsable lo apruebe.
 2. Primera ejecución real con presupuesto autorizado, incluido el saldo.
-3. Conexión real de Search Console (`GOOGLE_CLIENT_SECRET`).
+3. Conexión real de Search Console (cuenta de servicio del sitio, desde Studio).
 4. Calibrar las intensidades.
 5. Un segundo administrador en `PLATFORM_ADMIN_EMAILS` si se quiere compartir datos.
 6. Ingresos por suscripción, si se quiere medir el margen.

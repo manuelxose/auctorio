@@ -1,31 +1,25 @@
-// Search Console of a site: authorization, property choice and incremental synchronization.
+// Search Console of a site: the site's own service account, property choice and incremental synchronization.
 
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import {
   SEARCH_CONSOLE_PAGE_ROWS,
   SearchConsoleError,
-  exchangeSearchConsoleCode,
   inspectSearchConsoleUrl,
   listSearchConsoleProperties,
+  parseServiceAccountKey,
   querySearchConsole,
-  refreshSearchConsoleToken,
-  revokeSearchConsoleToken,
-  searchConsoleAuthorizeUrl,
-  searchConsoleConfigured,
+  serviceAccountAccessToken,
   type SearchConsoleProperty,
   type SearchDimension,
   type SearchRow,
 } from "../infrastructure/google/search-console";
-import { encryptSecret, generateOAuthState, generatePkceVerifier, sha256Hex, tryDecryptSecret } from "../shared/utils/crypto";
-import { getEnv } from "../shared/utils/env";
+import { encryptSecret, tryDecryptSecret } from "../shared/utils/crypto";
 import { structuredEvent } from "../shared/utils/logger";
 import { writeAudit } from "./audit";
 import { readSeoControl } from "./seo-control";
 
 const prisma = getPrismaClient();
-const PLATFORM = "search_console";
-const SESSION_TTL_MS = 15 * 60_000;
 export const DAY_MS = 86_400_000;
 /** Search Console keeps 16 months. */
 const HISTORY_DAYS = 486;
@@ -78,17 +72,14 @@ async function requireSite(tenantId: string, siteId: string) {
   return site;
 }
 
-export function searchConsoleRedirectUri(): string {
-  return `${getEnv("PUBLIC_BASE_URL", "http://localhost:3000")}${getEnv("STUDIO_BASE_PATH", "/studio").replace(/\/$/, "")}/seo-opportunities`;
-}
-
 export async function getSearchConsoleStatus(tenantId: string, siteId: string, now = new Date()) {
   await requireSite(tenantId, siteId);
   const row = await prisma.searchConsoleConnection.findFirst({ where: { tenantId, siteId } });
   const through = row?.syncedThrough ?? null;
   return {
-    configured: searchConsoleConfigured(),
+    configured: true,
     status: row?.status ?? "not_connected",
+    serviceAccount: row?.serviceAccountEmail ?? null,
     property: row?.property ?? null,
     permissionLevel: row?.permissionLevel ?? null,
     syncedFrom: row?.syncedFrom ? day(row.syncedFrom) : null,
@@ -104,33 +95,18 @@ export async function getSearchConsoleStatus(tenantId: string, siteId: string, n
   };
 }
 
-export async function startSearchConsoleConnection(tenantId: string, siteId: string, userId: string) {
+/**
+ * Connects with the JSON key of a service account the person added as a user of the property in Search Console.
+ * Nothing is stored unless Google lists a property of this site's domain for that account.
+ */
+export async function connectSearchConsole(tenantId: string, siteId: string, userId: string, keyJson: string, fetchImpl: typeof fetch = fetch) {
   const site = await requireSite(tenantId, siteId);
   if (!site.baseUrl) throw new Error("site_base_url_required");
-  if (!searchConsoleConfigured()) throw new Error("search_console_not_configured");
-  const state = generateOAuthState();
-  const pkceVerifier = generatePkceVerifier();
-  const redirectUri = searchConsoleRedirectUri();
-  const url = searchConsoleAuthorizeUrl({ redirectUri, state, pkceVerifier });
-  await prisma.socialConnectionSession.create({
-    data: { tenantId, siteId, studioUserId: userId, platform: PLATFORM, provider: "google", stateHash: sha256Hex(state), redirectUri, expiresAt: new Date(Date.now() + SESSION_TTL_MS), metadata: { pkceVerifier } },
-  });
-  await writeAudit({ tenantId, actorType: "user", actorUserId: userId, action: "search_console.connection_started", entityType: "site", entityId: siteId });
-  return { url };
-}
-
-/** Called by the signed-in person who started it: a link sent to somebody else cannot be completed. */
-export async function completeSearchConsoleConnection(tenantId: string, userId: string, input: { state: string; code: string }, fetchImpl: typeof fetch = fetch) {
-  const session = await prisma.socialConnectionSession.findFirst({ where: { tenantId, studioUserId: userId, platform: PLATFORM, stateHash: sha256Hex(input.state) } });
-  if (!session?.siteId) throw new Error("search_console_unknown_state");
-  const consumed = await prisma.socialConnectionSession.updateMany({ where: { id: session.id, consumedAt: null, expiresAt: { gt: new Date() } }, data: { consumedAt: new Date() } });
-  if (consumed.count !== 1) throw new Error("search_console_state_expired");
-  const site = await requireSite(tenantId, session.siteId);
-  const pkceVerifier = String((session.metadata as { pkceVerifier?: string } | null)?.pkceVerifier ?? "");
-  const tokens = await exchangeSearchConsoleCode({ code: input.code, redirectUri: session.redirectUri ?? "", pkceVerifier }, fetchImpl);
-  const properties = (await listSearchConsoleProperties(tokens.accessToken, fetchImpl)).filter((entry) => propertyMatchesSite(entry.property, site.baseUrl));
-  const refreshTokenCiphertext = encryptSecret(tokens.refreshToken);
-  const data = { refreshTokenCiphertext, connectedByUserId: userId, lastError: null, failureCount: 0, leaseUntil: null };
+  const key = parseServiceAccountKey(keyJson);
+  const accessToken = await serviceAccountAccessToken(key, fetchImpl);
+  const properties = (await listSearchConsoleProperties(accessToken, fetchImpl)).filter((entry) => propertyMatchesSite(entry.property, site.baseUrl));
+  if (properties.length === 0) throw new SearchConsoleError("forbidden", "search_console_no_property_for_site");
+  const data = { refreshTokenCiphertext: encryptSecret(keyJson), serviceAccountEmail: key.clientEmail, connectedByUserId: userId, lastError: null, failureCount: 0, leaseUntil: null };
   // Reconnecting keeps the chosen property and what is already stored, if the new account can still read it.
   const previous = await prisma.searchConsoleConnection.findFirst({ where: { tenantId, siteId: site.id } });
   const kept = properties.find((entry) => entry.property === previous?.property) ?? null;
@@ -138,13 +114,16 @@ export async function completeSearchConsoleConnection(tenantId: string, userId: 
   await prisma.searchConsoleConnection.upsert({ where: { siteId: site.id }, create: { tenantId, siteId: site.id, ...data, ...state }, update: { ...data, ...state } });
   await writeAudit({ tenantId, actorType: "user", actorUserId: userId, action: "search_console.connected", entityType: "site", entityId: site.id, metadata: { properties: properties.length } });
   if (!kept && properties.length === 1) await selectSearchConsoleProperty(tenantId, site.id, properties[0].property, userId, fetchImpl);
-  return { siteId: site.id, properties };
+  return { siteId: site.id, serviceAccount: key.clientEmail, properties };
 }
 
+/** The column keeps its old name: it now holds the encrypted service-account key. */
 async function accessTokenFor(row: { id: string; refreshTokenCiphertext: string | null }, fetchImpl: typeof fetch): Promise<string> {
-  const refreshToken = row.refreshTokenCiphertext ? tryDecryptSecret(row.refreshTokenCiphertext) : null;
-  if (!refreshToken) throw new SearchConsoleError("revoked", "search_console_token_unreadable");
-  return refreshSearchConsoleToken(refreshToken, fetchImpl);
+  const keyJson = row.refreshTokenCiphertext ? tryDecryptSecret(row.refreshTokenCiphertext) : null;
+  // A stored value that is no longer a usable key (an old OAuth token included) means reconnecting.
+  const key = keyJson ? (() => { try { return parseServiceAccountKey(keyJson); } catch { return null; } })() : null;
+  if (!key) throw new SearchConsoleError("revoked", "search_console_token_unreadable");
+  return serviceAccountAccessToken(key, fetchImpl);
 }
 
 /** What a Google failure means for the connection; a revoked token is forgotten at once. */
@@ -201,7 +180,7 @@ export async function selectSearchConsoleProperty(tenantId: string, siteId: stri
   });
 }
 
-export async function disconnectSearchConsole(tenantId: string, siteId: string, userId: string | null, options: { deleteData: boolean }, fetchImpl: typeof fetch = fetch) {
+export async function disconnectSearchConsole(tenantId: string, siteId: string, userId: string | null, options: { deleteData: boolean }) {
   await requireSite(tenantId, siteId);
   const row = await prisma.searchConsoleConnection.findFirst({ where: { tenantId, siteId } });
   if (!row) throw new Error("search_console_not_connected");
@@ -226,11 +205,6 @@ export async function disconnectSearchConsole(tenantId: string, siteId: string, 
     }
     await writeAudit({ tenantId, actorType: userId ? "user" : "system", actorUserId: userId, action: "search_console.disconnected", entityType: "site", entityId: siteId, metadata: { deleteData: options.deleteData } }, tx);
   });
-  // The local token is already gone; Google's side is best effort.
-  const token = row.refreshTokenCiphertext ? tryDecryptSecret(row.refreshTokenCiphertext) : null;
-  const shared = token ? await prisma.searchConsoleConnection.count({ where: { tenantId, refreshTokenCiphertext: { not: null }, connectedByUserId: row.connectedByUserId } }) : 0;
-  // Google revokes the whole grant of the account: other sites of the same person would lose access.
-  if (token && shared === 0) await revokeSearchConsoleToken(token, fetchImpl).catch(() => structuredEvent("search_console.revoke_failed", { tenantId, siteId }, "warn"));
 }
 
 const DATASETS: Array<{ dataset: "site" | "page" | "query"; dimensions: SearchDimension[]; rows: number }> = [
@@ -338,7 +312,7 @@ async function inspectPages(tenantId: string, siteId: string, property: string, 
 
 /** Sites due for synchronization. `afterSync` runs the analysis once the history is complete. */
 export async function runSearchConsoleTick(afterSync: (tenantId: string, siteId: string) => Promise<unknown>, options: { fetchImpl?: typeof fetch } = {}): Promise<number> {
-  if (!searchConsoleConfigured() || (await readSeoControl()).emergencyStop) return 0;
+  if ((await readSeoControl()).emergencyStop) return 0;
   const due = await prisma.searchConsoleConnection.findMany({
     where: { status: "active", nextSyncAt: { lte: new Date() }, tenant: { status: "active" } },
     orderBy: { nextSyncAt: "asc" },

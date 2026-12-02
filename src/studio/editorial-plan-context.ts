@@ -302,7 +302,8 @@ export function renderPlanningContext(context: EditorialPlanningContext, strateg
   untrusted.push(`SITE SOURCES: ${context.sourceTitles.map((source) => source.title).join(" | ") || "none"}`);
   untrusted.push(`ALLOWED EVIDENCE URLS (use ONLY these in sourceEvidence.url):`);
   for (const entry of context.evidence.slice(0, 25)) {
-    untrusted.push(`- [${entry.sourceType}] ${entry.title} ${entry.url ? `(${entry.url})` : ""}`);
+    // The brief schema has no "source_item": a crawled article is cited as its source, or the model copies a value validation rejects (one paid retry per batch).
+    untrusted.push(`- [${entry.sourceType === "source_item" ? "source" : entry.sourceType}] ${entry.title} ${entry.url ? `(${entry.url})` : ""}`);
   }
   if (context.evidence.length === 0) {
     untrusted.push("- none; use sourceType 'site' or 'profile' without url");

@@ -270,7 +270,6 @@ export class SeoOpportunitiesPageComponent {
   private requested = this.route.snapshot.queryParamMap.get('id');
 
   constructor() {
-    void this.finishAuthorization();
     effect(() => {
       const id = this.app.activeSite()?.id ?? null;
       if (id && id !== this.siteId) {
@@ -332,25 +331,6 @@ export class SeoOpportunitiesPageComponent {
   }
   evaluations(value: Record<string, SeoEvaluation> | null): SeoEvaluation[] {
     return Object.values(value ?? {}).sort((a, b) => a.window - b.window);
-  }
-
-  /** Google sends the person back here; the code is exchanged once and leaves the address bar. */
-  private async finishAuthorization(): Promise<void> {
-    const params = this.route.snapshot.queryParamMap;
-    const state = params.get('state');
-    const code = params.get('code');
-    const declined = params.get('error');
-    if (!state) return;
-    await this.router.navigate([], { queryParams: {}, replaceUrl: true });
-    if (declined || !code) {
-      this.toast.error('No se autorizó el acceso a Search Console.');
-      return;
-    }
-    await this.run('connect', async () => {
-      await firstValueFrom(this.api.complete(state, code));
-      this.toast.success('Search Console conectado.');
-      await this.router.navigate(['/studio/settings/seo'], { queryParams: { tab: 'data' } });
-    });
   }
 
   async load(): Promise<void> {

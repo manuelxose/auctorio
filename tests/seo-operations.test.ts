@@ -53,6 +53,8 @@ async function clearControl() {
   await prisma.seoLicenseRecord.deleteMany();
   await prisma.aiProviderKey.deleteMany({ where: { envName: { in: KEYS } } });
   Object.assign(process.env, { DATAFORSEO_LOGIN: "test", DATAFORSEO_PASSWORD: "test", ANYAPI_API_KEY: "", PLATFORM_ADMIN_EMAILS: "" });
+  // These suites exercise DataForSEO; the product default is AnyAPI.
+  await prisma.seoControlSetting.create({ data: { id: "global", mode: "dataforseo_only" } });
 }
 test.before(async () => {
   savedRows = await controlRows();
@@ -63,6 +65,7 @@ test.after(async () => {
   globalThis.fetch = realFetch;
   await clearControl();
   await prisma.seoProviderState.createMany({ data: savedRows.states as never });
+  await prisma.seoControlSetting.deleteMany();
   await prisma.seoControlSetting.createMany({ data: savedRows.settings as never });
   await prisma.seoBudget.createMany({ data: savedRows.budgets });
   await prisma.seoBudgetAuthorization.createMany({ data: savedRows.authorizations });
@@ -466,7 +469,7 @@ test("the allowance is a state and a percentage: exhausted, low, stopped; an est
 
   // The platform stops everything: the workspace's allowance does not matter.
   await prisma.seoBudget.delete({ where: { id: limit.id } });
-  await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", emergencyStop: true } });
+  await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", emergencyStop: true }, update: { mode: "dataforseo_only", emergencyStop: true } });
   assert.equal((await allowance()).state, "stopped");
   await prisma.seoControlSetting.update({ where: { id: "global" }, data: { emergencyStop: false, mode: "disabled" } });
   assert.equal((await allowance()).state, "disabled");
@@ -697,7 +700,7 @@ test("the effective budget names the limit that binds first, and is zero when so
   // Stopped means zero, and the first reason wins.
   await prisma.seoProviderState.create({ data: { providerId: "dataforseo", enabled: false, priority: 10 } });
   assert.deepEqual([(await ask()).body.stopped, (await ask()).body.effectiveUsd], ["provider_disabled", 0]);
-  await prisma.seoControlSetting.create({ data: { mode: "disabled" } });
+  await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "disabled" }, update: { mode: "disabled" } });
   assert.deepEqual([(await ask()).body.stopped, (await ask()).body.effectiveUsd], ["external_disabled", 0]);
   await prisma.seoControlSetting.update({ where: { id: "global" }, data: { emergencyStop: true } });
   const stopped = (await ask()).body;
@@ -785,7 +788,7 @@ test("research operations see every workspace, control its runs and hold or rele
   assert.equal(await prisma.auditLog.count({ where: { tenantId: a.tenantId, action: "seo.research.held" } }), 2);
 
   // What it does: the platform's automation does not start research here, a person still can.
-  await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", policy: { automaticResearch: true } } });
+  await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", policy: { automaticResearch: true } }, update: { mode: "dataforseo_only", policy: { automaticResearch: true } } });
   assert.equal(await checkSiteResearch(b.tenantId, b.siteId), null, "held site");
   assert.deepEqual(await requestPlanningResearch(b.tenantId, b.siteId, 5, null, { unattended: true }).then(({ state, runId: id }) => [state, id]), ["not_authorized", null]);
   assert.equal(await prisma.seoResearchRun.count({ where: { siteId: b.siteId, status: { in: ["queued", "running", "paused"] } } }), 0, "nothing was started");
@@ -808,7 +811,7 @@ test("research operations see every workspace, control its runs and hold or rele
 
 test("an emergency stop moves no run, and a request reserved for a paused or cancelled run is never sent", () => using(async (a, b) => {
   const { runId } = await requestResearch({ tenantId: a.tenantId, siteId: a.siteId, ...manual });
-  await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", emergencyStop: true } });
+  await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", emergencyStop: true }, update: { mode: "dataforseo_only", emergencyStop: true } });
   const calls = fetchGuard();
   const before = await prisma.seoResearchTask.findMany({ where: { runId }, orderBy: { position: "asc" } });
   assert.deepEqual(await runResearchTick({ fetchImpl: globalThis.fetch }), { advanced: 0, checked: 0 });
@@ -965,10 +968,10 @@ test("a balance is read only where the provider publishes it and something may b
     return reply.body.error as string;
   };
   const calls = fetchGuard();
-  assert.deepEqual(await providers(), { dataforseo: { supported: true, value: null }, anyapi: { supported: true, value: null }, tavily: { supported: false, value: null }, firecrawl: { supported: false, value: null } });
+  assert.deepEqual(await providers(), { dataforseo: { supported: true, value: null }, anyapi: { supported: true, value: null }, tavily: { supported: false, value: null }, crawl4ai: { supported: false, value: null } });
 
-  assert.deepEqual([await refuse("tavily"), await refuse("firecrawl")], ["unsupported_capability", "unsupported_capability"]);
-  await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", emergencyStop: true } });
+  assert.deepEqual([await refuse("tavily"), await refuse("crawl4ai")], ["unsupported_capability", "unsupported_capability"]);
+  await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", emergencyStop: true }, update: { mode: "dataforseo_only", emergencyStop: true } });
   assert.equal(await refuse("dataforseo"), "emergency_stop");
   await prisma.seoControlSetting.update({ where: { id: "global" }, data: { emergencyStop: false, mode: "disabled" } });
   assert.equal(await refuse("dataforseo"), "external_disabled");
@@ -979,11 +982,11 @@ test("a balance is read only where the provider publishes it and something may b
   process.env.DATAFORSEO_LOGIN = "";
   assert.equal(await refuse("dataforseo"), "not_configured");
   process.env.DATAFORSEO_LOGIN = "test";
-  assert.equal(await refuse("anyapi"), "provider_disabled", "AnyAPI is off by default");
+  assert.equal(await refuse("anyapi"), "not_configured", "AnyAPI without its key");
   assert.deepEqual(calls, [], "nothing was asked of any provider");
   const refusals = await prisma.auditLog.findMany({ where: { tenantId: a.tenantId, action: "seo.provider.balance_read" }, orderBy: { createdAt: "asc" } });
-  assert.deepEqual(refusals.map((entry) => [(entry.metadata as any).ok, (entry.metadata as any).code]), [[false, "unsupported_capability"], [false, "unsupported_capability"], [false, "emergency_stop"], [false, "external_disabled"], [false, "provider_disabled"], [false, "not_configured"], [false, "provider_disabled"]]);
-  assert.deepEqual(await providers(), { dataforseo: { supported: true, value: null }, anyapi: { supported: true, value: null }, tavily: { supported: false, value: null }, firecrawl: { supported: false, value: null } }, "refusals store nothing");
+  assert.deepEqual(refusals.map((entry) => [(entry.metadata as any).ok, (entry.metadata as any).code]), [[false, "unsupported_capability"], [false, "unsupported_capability"], [false, "emergency_stop"], [false, "external_disabled"], [false, "provider_disabled"], [false, "not_configured"], [false, "not_configured"]]);
+  assert.deepEqual(await providers(), { dataforseo: { supported: true, value: null }, anyapi: { supported: true, value: null }, tavily: { supported: false, value: null }, crawl4ai: { supported: false, value: null } }, "refusals store nothing");
 
   // With a provider that answers.
   const asked: Array<{ url: string; auth: string | null }> = [];
@@ -1005,7 +1008,7 @@ test("a balance is read only where the provider publishes it and something may b
   assert.deepEqual([(await prisma.seoProviderState.findUniqueOrThrow({ where: { providerId: "dataforseo" } })).balance, (await prisma.seoProviderState.findUniqueOrThrow({ where: { providerId: "anyapi" } })).balance], [dfs, any]);
   const shown = await providers();
   assert.deepEqual([shown.dataforseo, shown.anyapi], [{ supported: true, value: dfs }, { supported: true, value: any }]);
-  assert.deepEqual([shown.tavily, shown.firecrawl], [{ supported: false, value: null }, { supported: false, value: null }], "not publishing a balance is not a balance of zero");
+  assert.deepEqual([shown.tavily, shown.crawl4ai], [{ supported: false, value: null }, { supported: false, value: null }], "not publishing a balance is not a balance of zero");
   await assert.rejects(readProviderBalance("tavily", answering({ usd: 5 })), (error: unknown) => error instanceof SeoProviderError && error.code === "unsupported_capability");
   await assert.rejects(readProviderBalance("nobody", answering({})), (error: unknown) => error instanceof SeoProviderError);
 
@@ -1171,7 +1174,7 @@ test("assistant tools read what a workspace may see, ask for research only after
   const limit = await prisma.seoBudget.create({ data: { scope: "tenant", scopeId: a.tenantId, period: "monthly", limitUsd: 0 } });
   await refusal(/la asignación del sitio o del workspace está agotada/);
   await prisma.seoBudget.delete({ where: { id: limit.id } });
-  await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", emergencyStop: true } });
+  await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", emergencyStop: true }, update: { mode: "dataforseo_only", emergencyStop: true } });
   await refusal(/la plataforma ha parado todas las consultas externas/);
   await prisma.seoControlSetting.update({ where: { id: "global" }, data: { emergencyStop: false, mode: "disabled" } });
   await refusal(/la plataforma tiene desactivados los datos externos/);

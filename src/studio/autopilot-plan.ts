@@ -183,6 +183,7 @@ export async function getMonthPlan(tenantId: string, siteId: string, now = new D
       select: {
         id: true, planId: true, title: true, primaryKeyword: true, searchVolume: true, keywordDifficulty: true, keywordMetricsSource: true, opportunityScore: true,
         status: true, scheduledFor: true, projectId: true, contentType: true, metadata: true, plan: { select: { name: true } },
+        sourceItem: { select: { canonicalUrl: true, sourceUrl: true, source: { select: { name: true } } } },
       },
     }),
     prisma.editorialPlan.findFirst({ where: { tenantId, siteId, status: "generating" }, orderBy: { updatedAt: "desc" }, select: { id: true, name: true } }),
@@ -210,7 +211,10 @@ export async function getMonthPlan(tenantId: string, siteId: string, now = new D
       ? { planId: generating.id, planName: generating.name, completed: lastRun?.entityId === generating.id ? lastRun.completedSteps : 0, total: lastRun?.entityId === generating.id ? lastRun.totalSteps : 0 }
       : null,
     lastRun: lastRun ? { status: lastRun.status, at: lastRun.createdAt.toISOString(), error: lastRun.errorSummary } : null,
-    items: items.map(({ metadata, plan, ...item }) => ({ ...item, planName: plan.name, source: readPlanItemSelection(metadata)?.source ?? null })),
+    items: items.map(({ metadata, plan, sourceItem, ...item }) => ({
+      ...item, planName: plan.name, source: readPlanItemSelection(metadata)?.source ?? null,
+      rewriteOf: sourceItem ? { source: sourceItem.source?.name ?? null, url: sourceItem.canonicalUrl ?? sourceItem.sourceUrl ?? null } : null,
+    })),
     plans: plans.map((plan) => {
       const output = (plan.generatedOutput ?? {}) as { keywordResearch?: PlanResearch[]; shortage?: PlanShortage | null };
       const research = output.keywordResearch ?? [];

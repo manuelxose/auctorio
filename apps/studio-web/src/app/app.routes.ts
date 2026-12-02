@@ -128,6 +128,11 @@ export const routes: Routes = [
         data: { studioMeta: { section: 'Operations', title: 'System health' } },
       },
       {
+        path: 'search-console',
+        loadComponent: () => import('./pages/search-console-page.component').then((m) => m.SearchConsolePageComponent),
+        data: { studioMeta: { section: 'Search Console', title: 'Search Console' } },
+      },
+      {
         path: 'notifications',
         loadComponent: () => import('./pages/notifications-page.component').then((m) => m.NotificationsPageComponent),
         data: { studioMeta: { section: 'Notifications', title: 'Notifications' } },

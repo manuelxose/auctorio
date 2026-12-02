@@ -64,6 +64,7 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
         plan: { select: { id: true, name: true } },
         project: { select: { id: true, status: true, publications: { where: { status: { not: "deleted" } }, select: { id: true, channel: true } } } },
         site: { select: { id: true, key: true, name: true, type: true } },
+        sourceItem: { select: { canonicalUrl: true, sourceUrl: true, source: { select: { name: true } } } },
       },
     }),
     filters.channel === "website" || filters.to <= now ? [] : prisma.socialContent.findMany({
@@ -213,6 +214,8 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
       // A number is only shown with the provider that measured it (never estimated).
       searchVolume: item.keywordMetricsSource ? item.searchVolume : null,
       keywordDifficulty: item.keywordMetricsSource ? item.keywordDifficulty : null,
+      // Rewrite slot: the crawled article it rewrites.
+      rewriteOf: item.sourceItem ? { source: item.sourceItem.source?.name ?? null, url: item.sourceItem.canonicalUrl ?? item.sourceItem.sourceUrl ?? null } : null,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
       ...lifecycle({ planItem: item, job: jobByItem.get(item.id) }),

@@ -335,7 +335,7 @@ type SettingsSection = 'sites' | 'team' | 'roles' | 'discovery';
 
             <div class="au-form__actions">
               <button class="au-btn au-btn--primary" type="submit" [disabled]="savingDiscovery">{{ savingDiscovery ? 'Saving…' : 'Save discovery settings' }}</button>
-              <button class="au-btn au-btn--secondary" type="button" (click)="runDiscovery()" [disabled]="runningDiscovery || !discovery?.provider?.configured" [attr.title]="discovery?.provider?.configured ? '' : 'Web search needs a provider key server-side. Configure firecrawl or tavily to enable discovery runs.'">
+              <button class="au-btn au-btn--secondary" type="button" (click)="runDiscovery()" [disabled]="runningDiscovery || !discovery?.provider?.configured" [attr.title]="discovery?.provider?.configured ? '' : 'Web search needs a provider key server-side. Configure crawl4ai or tavily to enable discovery runs.'">
                 {{ runningDiscovery ? 'Running…' : 'Run discovery now' }}
               </button>
               <!-- Findings are reviewed in one place, next to each site's own recommendations. -->

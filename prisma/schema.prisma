@@ -2066,6 +2066,7 @@ model EditorialPlanItem {
   @@index([tenantId, projectId])
   @@index([tenantId, siteId, targetQuery])
   @@index([tenantId, relevanceScore])
+  @@index([tenantId, sourceItemId])
   @@map("editorial_plan_items")
 }
 
@@ -2165,6 +2166,8 @@ model SitePlanningSettings {
   defaultPresetId String?  @map("default_preset_id") @db.Uuid
   /// Guide targets and section switches (structure.ts ArticleTargets override); null = defaults.
   articleTargets  Json?    @map("article_targets")
+  /// Share (0-100) of each plan's slots filled with rewrites of crawled source items instead of SEO keywords.
+  rewriteShare    Int      @default(0) @map("rewrite_share")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
@@ -3379,7 +3382,9 @@ model SearchConsoleConnection {
   /// "sc-domain:example.com" or "https://example.com/"; null until a property is chosen.
   property               String?
   permissionLevel        String?   @map("permission_level")
+  /// Encrypted JSON key of the site's own Google service account (column name kept from the OAuth era).
   refreshTokenCiphertext String?   @map("refresh_token_ciphertext") @db.Text
+  serviceAccountEmail    String?   @map("service_account_email")
   /// pending_property | active | revoked | forbidden | disconnected
   status                 String
   /// Newest and oldest day already stored; days in between are never requested again.

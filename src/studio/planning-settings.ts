@@ -123,6 +123,8 @@ export type PlanningSettingsInput = {
   defaultPresetId?: string | null;
   /** Guide targets override; null clears it. */
   articleTargets?: ArticleTargetsOverride | null;
+  /** 0-100: share of plan slots filled with rewrites of crawled source items. */
+  rewriteShare?: number;
 };
 
 /** Pure validation/normalisation of a settings update; throws a stable error code on bad input. */
@@ -159,6 +161,10 @@ export function normalizePlanningSettings(input: PlanningSettingsInput): Plannin
     if (input.articleTargets !== null && (typeof input.articleTargets !== "object" || Array.isArray(input.articleTargets))) throw new Error("planning_settings_invalid_article_targets");
     out.articleTargets = input.articleTargets === null ? null : readArticleTargetsOverride(input.articleTargets);
   }
+  if (input.rewriteShare !== undefined) {
+    if (!Number.isInteger(input.rewriteShare) || input.rewriteShare < 0 || input.rewriteShare > 100) throw new Error("planning_settings_invalid_rewrite_share");
+    out.rewriteShare = input.rewriteShare;
+  }
   return out;
 }
 
@@ -174,6 +180,7 @@ export async function getSitePlanningSettings(tenantId: string, siteId: string) 
     channels: (stored?.channels as string[] | undefined) ?? ["website"],
     defaultPresetId: stored?.defaultPresetId ?? null,
     articleTargets: (stored?.articleTargets as ArticleTargetsOverride | null | undefined) ?? null,
+    rewriteShare: stored?.rewriteShare ?? 0,
     persisted: Boolean(stored),
   };
 }
@@ -200,6 +207,7 @@ export async function putSitePlanningSettings(tenantId: string, siteId: string, 
         channels: merged.channels as Prisma.InputJsonArray,
         defaultPresetId: merged.defaultPresetId,
         articleTargets: merged.articleTargets ?? Prisma.DbNull,
+        rewriteShare: merged.rewriteShare,
       },
       update: {
         articlesPerDay: next.articlesPerDay,
@@ -208,6 +216,7 @@ export async function putSitePlanningSettings(tenantId: string, siteId: string, 
         channels: next.channels as Prisma.InputJsonArray | undefined,
         defaultPresetId: next.defaultPresetId,
         articleTargets: next.articleTargets === null ? Prisma.DbNull : next.articleTargets,
+        rewriteShare: next.rewriteShare,
       },
     });
     await writeAudit({ tenantId, actorType: userId ? "user" : "system", actorUserId: userId, action: "site.planning_settings_updated", entityType: "site", entityId: siteId, metadata: next as Prisma.InputJsonObject }, tx);

@@ -38,7 +38,7 @@
     @if (reviewCount() > 0) {
       <div class="ov__banner-action">
         <span class="ov__muted">{{ reviewCount() }} {{ reviewCount() === 1 ? 'artículo por revisar' : 'artículos por revisar' }}</span>
-        <button class="au-btn ov__accent" type="button" (click)="focusAttention('approval')">Ver pendientes <app-icon name="chevron-right"></app-icon></button>
+        <a class="au-btn ov__accent" routerLink="/studio/content" [queryParams]="{ status: 'review' }">Ver pendientes <app-icon name="chevron-right"></app-icon></a>
       </div>
     } @else if (overview() && !websiteReady()) {
       <a class="au-btn ov__accent" routerLink="/studio/connections/wizard">Conectar sitio <app-icon name="chevron-right"></app-icon></a>
@@ -60,14 +60,14 @@
         @if (data.today.articlesPlanned > 0) { <progress aria-label="Avance de publicaciones de hoy" [value]="data.today.articlesPublished" [max]="data.today.articlesPlanned"></progress> }
       }
     </a>
-    <button class="ov__kpi" type="button" (click)="focusAttention('approval')">
+    <a class="ov__kpi" routerLink="/studio/content" [queryParams]="{ status: 'review' }">
       <span class="ov__icon" data-tone="violet"><app-icon name="clock"></app-icon></span>
       <span class="ov__kpi-label">Por revisar <app-icon name="chevron-right"></app-icon></span>
       <span class="ov__number">{{ overview()?.pipeline?.review ?? '—' }}
         @if (reviewCount()) { <small class="ov__badge" data-tone="violet">Tu siguiente acción</small> }
       </span>
       @if (overview(); as data) { <span class="ov__muted">{{ data.pipeline.drafts }} en borrador</span> }
-    </button>
+    </a>
     <a class="ov__kpi" routerLink="/studio/results" [queryParams]="{ status: 'scheduled' }">
       <span class="ov__icon" data-tone="blue"><app-icon name="calendar"></app-icon></span>
       <span class="ov__kpi-label">Programadas <app-icon name="chevron-right"></app-icon></span>

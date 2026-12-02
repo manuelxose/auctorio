@@ -10,10 +10,11 @@ import type { DiscoveredSourceItem, DiscoveryContext, SourceAdapter, SourceRef }
 import { resolveAdapterPolicies } from "./policies";
 import { fetchSourceHttp, robotsAllows } from "./http";
 import { compact, deriveExternalId, emptyDiscoveredItem, normalizeCanonicalUrl, parseDate, readConfigObject } from "./normalize";
+import { getWebIntelligenceProvider } from "../web-intelligence";
 
 export type ListingSourceConfig = {
-  /** "http" (default) or "browser" (headless Chromium for WAF-protected sites). */
-  engine?: "http" | "browser";
+  /** "http" (default), "browser" (headless Chromium for WAF-protected sites) or "crawl4ai" (rendered by Crawl4AI; links become items). */
+  engine?: "http" | "browser" | "crawl4ai";
   itemSelector?: string;
   titleSelector?: string;
   linkSelector?: string;
@@ -58,6 +59,30 @@ export function resolveListingConfig(sourceUrl: string, configuration: unknown):
   }
   const configured = readConfigObject(configuration);
   return { ...hostDefaults, ...configured };
+}
+
+/**
+ * Items from the markdown Crawl4AI returns for a listing page: same-site article links with a real title.
+ * Navigation (short labels, the listing itself, root or one-segment section paths) is dropped. Pure — deterministic tests.
+ */
+export function extractMarkdownLinks(markdown: string, sourceUrl: string, maxItems = 24): DiscoveredSourceItem[] {
+  const base = new URL(sourceUrl);
+  const seen = new Set<string>();
+  const items: DiscoveredSourceItem[] = [];
+  for (const match of markdown.matchAll(/(?<!!)\[([^\]]{3,200})\]\((https?:\/\/[^)\s]+|\/[^)\s]*)\)/g)) {
+    const title = compact(match[1].replace(/[*_`#]/g, ""));
+    let url: URL;
+    try { url = new URL(match[2], base); } catch { continue; }
+    if (url.hostname !== base.hostname || title.split(" ").length < 3) continue;
+    const path = url.pathname.replace(/\/+$/, "");
+    if (path === base.pathname.replace(/\/+$/, "") || path.split("/").filter(Boolean).length < 2) continue;
+    const canonical = normalizeCanonicalUrl(url.toString()) ?? url.toString();
+    if (seen.has(canonical)) continue;
+    seen.add(canonical);
+    items.push(emptyDiscoveredItem({ externalId: deriveExternalId(canonical, title), canonicalUrl: canonical, sourceUrl: canonical, title }));
+    if (items.length >= maxItems) break;
+  }
+  return items;
 }
 
 /** Extract listing cards from HTML. Pure — deterministic tests. */
@@ -169,6 +194,12 @@ export class HtmlListingAdapter implements SourceAdapter {
       throw new Error("robots_disallow");
     }
 
+    if (config.engine === "crawl4ai") {
+      const provider = context.tenantId ? getWebIntelligenceProvider({ tenantId: context.tenantId, siteId: null }) : null;
+      if (!provider) throw new Error("web_extract_provider_not_configured");
+      const page = await provider.scrape(url.toString());
+      return extractMarkdownLinks(page?.articleText ?? "", url.toString(), config.maxItems ?? 24);
+    }
     let html: string;
     if (config.engine === "browser") {
       html = await fetchHtmlWithBrowser(url.toString(), { settleMs: config.waitMs });

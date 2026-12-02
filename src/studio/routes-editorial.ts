@@ -58,6 +58,7 @@ import {
 } from "./planning-settings";
 import { MAX_PLAN_KEYWORDS, addPlanKeywords } from "./plan-keywords";
 import { ensureMonthlyPlan, getMonthPlan } from "./autopilot-plan";
+import { enrichPlanItemsWithKeywordMetrics } from "./keyword-metrics";
 import { changePlanItemKeyword, getPlanItemSelection } from "./plan-item-keyword";
 import { seoCapabilityAvailable } from "./seo-manager";
 import { listWorkerHeartbeats } from "./worker-health";
@@ -2048,6 +2049,7 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
             channels: strings(body.channels),
             defaultPresetId: body.defaultPresetId as string | null | undefined,
             articleTargets: body.articleTargets as PlanningSettingsInput["articleTargets"],
+            rewriteShare: body.rewriteShare === undefined ? undefined : Number(body.rewriteShare),
           },
           context.userId,
         ),
@@ -2082,6 +2084,23 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     const site = await prisma.site.findFirst({ where: { id: siteId, tenantId: context.tenantId }, select: { id: true } });
     if (!site) return notFound(reply, "site not found");
     return reply.send(await getMonthPlan(context.tenantId, siteId));
+  });
+
+  // Plan del mes › "Medir palabras": buys volume/KD for the month's items still unmeasured (governor budgets apply).
+  fastify.post("/v2/sites/:id/month-plan/measure", async (request, reply) => {
+    const context = await requireStudioPermission(request, reply, "projects.manage");
+    if (!context) return;
+    const siteId = (request.params as { id: string }).id;
+    if (!isUuid(siteId)) return badRequest(reply, "invalid site id");
+    const site = await prisma.site.findFirst({ where: { id: siteId, tenantId: context.tenantId }, select: { id: true } });
+    if (!site) return notFound(reply, "site not found");
+    const plans = await prisma.editorialPlanItem.findMany({
+      where: { tenantId: context.tenantId, siteId, primaryKeyword: { not: null }, keywordMetricsSource: null, projectId: null, scheduledFor: { gte: new Date() } },
+      distinct: ["planId"], select: { planId: true },
+    });
+    let measured = 0;
+    for (const { planId } of plans) measured += await enrichPlanItemsWithKeywordMetrics(context.tenantId, planId);
+    return reply.send({ plans: plans.length, measured });
   });
 
   fastify.post("/v2/sites/:id/month-plan/generate", async (request, reply) => {

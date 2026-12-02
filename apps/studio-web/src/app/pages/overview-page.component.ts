@@ -12,6 +12,7 @@ import type { AutomationPolicy, CalendarEvent, EditorialPlan, EditorialPlanItem,
 import { AppContextService } from '../services/app-context.service';
 import { ConfirmService } from '../services/confirm.service';
 import { IntelligenceApiService } from '../services/intelligence-api.service';
+import { SeoIntelligenceApiService } from '../services/seo-intelligence-api.service';
 import { StudioApiService } from '../services/studio-api.service';
 import { ToastService } from '../services/toast.service';
 import { activityLabel, difficultyLabel, humanError, setupSteps, type SetupStepId } from '../utils/overview-model';
@@ -31,13 +32,14 @@ const MODES: Record<Mode, { label: string; title: string; description: string }>
 const CONNECTION_STAGES = { unconfigured: 'Sin configurar', stored: 'Sin verificación registrada', not_verified: 'Sin verificar', authenticated: 'Autenticado', read_only: 'Solo lectura', ready: 'Verificado', stale: 'Verificación caducada', error: 'Requiere atención' };
 const SETUP_LABELS: Record<SetupStepId, string> = {
   website: 'Conectar tu sitio web', learn: 'Analizar tu sitio', plan: 'Preparar el plan editorial',
-  autopilot: 'Elegir el modo de trabajo', instagram: 'Conectar Instagram', x: 'Conectar X', sources: 'Añadir fuentes de noticias',
+  autopilot: 'Elegir el modo de trabajo', instagram: 'Conectar Instagram', x: 'Conectar X', search_console: 'Conectar Search Console', sources: 'Añadir fuentes de noticias',
 };
 const SETUP_LINKS: Record<SetupStepId, { url: string; params?: Record<string, string | number> }> = {
   website: { url: '/studio/connections/wizard' }, learn: { url: '/studio/site-intelligence', params: { tab: 'crawl' } },
   plan: { url: '/studio/plan', params: { new: 1 } }, autopilot: { url: '/studio/automation' },
   instagram: { url: '/studio/connections/wizard', params: { target: 'instagram.com' } },
-  x: { url: '/studio/connections/wizard', params: { target: 'x.com' } }, sources: { url: '/studio/sources' },
+  x: { url: '/studio/connections/wizard', params: { target: 'x.com' } },
+  search_console: { url: '/studio/settings/seo', params: { tab: 'data' } }, sources: { url: '/studio/sources' },
 };
 const OPERATION_TITLES: Record<string, string> = {
   text_generation: 'Redacción de artículo', image_generation: 'Creación de imágenes', publish: 'Envío de publicación',
@@ -65,6 +67,7 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
   private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   private readonly intelligenceApi = inject(IntelligenceApiService);
+  private readonly seoApi = inject(SeoIntelligenceApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
 
@@ -88,6 +91,7 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
   readonly overview = signal<StudioOverview | null>(null);
   readonly policy = signal<AutomationPolicy | null>(null);
   readonly intelligence = signal<SiteIntelligenceOverview | null>(null);
+  readonly searchConsole = signal(false);
   readonly strategy = signal<StrategyLayers | null>(null);
   readonly plans = signal<EditorialPlan[]>([]);
   readonly planItems = signal<EditorialPlanItem[]>([]);
@@ -141,6 +145,7 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
       automationEnabled: Boolean(this.policy()?.enabled),
       instagramConnected: connected('instagram'),
       xConnected: connected('x'),
+      searchConsoleConnected: this.searchConsole(),
       sourceCount: this.overview()?.sources.total ?? 0,
     });
   });
@@ -296,6 +301,7 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
     if (siteId) {
       requests.push(
         this.read('perfil del sitio', this.api.getSiteIntelligence(siteId), this.intelligence.set),
+        this.read('Search Console', this.seoApi.connection(siteId), (value) => this.searchConsole.set(value.status === 'active')),
         this.read('estrategia', this.intelligenceApi.getStrategy(siteId), (value) => { if (!this.confirming()) this.strategy.set(value); }),
       );
     }
@@ -313,6 +319,7 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
     this.overview.set(null);
     this.policy.set(null);
     this.intelligence.set(null);
+    this.searchConsole.set(false);
     this.strategy.set(null);
     this.plans.set([]);
     this.planItems.set([]);

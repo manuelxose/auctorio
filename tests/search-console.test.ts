@@ -1,34 +1,34 @@
-import { randomUUID } from "node:crypto";
+import { createVerify, generateKeyPairSync, randomUUID } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import Fastify from "fastify";
 import { getPrismaClient } from "../src/infrastructure/db/prisma";
 import { SEARCH_CONSOLE_SCOPE } from "../src/infrastructure/google/search-console";
-import { encryptSecret, sha256Hex } from "../src/shared/utils/crypto";
+import { encryptSecret } from "../src/shared/utils/crypto";
 import { sha256 } from "../src/shared/utils/hash";
 import { addOpportunityToPlan } from "../src/studio/competitors";
 import { collectKeywordCandidates, emptyKeywordResearch } from "../src/studio/keyword-candidates";
 import { READ_TOOLS } from "../src/studio/copilot/tools";
 import { buildEditorialPlanningContext } from "../src/studio/editorial-plan-context";
 import { registerStudioRoutes } from "../src/studio/routes";
-import { completeSearchConsoleConnection, disconnectSearchConsole, getSearchConsoleStatus, selectSearchConsoleProperty, startSearchConsoleConnection, syncSearchConsole } from "../src/studio/search-console";
+import { connectSearchConsole, disconnectSearchConsole, getSearchConsoleStatus, selectSearchConsoleProperty, syncSearchConsole } from "../src/studio/search-console";
 import { analyzeSite, completeSeoOpportunity, decideSeoOpportunity, listSeoOpportunities, saveSeoProfile } from "../src/studio/seo-intelligence";
 import { evaluateActions, outcomeSummary, type Evaluation } from "../src/studio/seo-intelligence/attribution";
 
 const prisma = getPrismaClient();
-const saved = { id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET, key: process.env.SOCIAL_TOKEN_ENCRYPTION_KEY };
+const saved = process.env.SOCIAL_TOKEN_ENCRYPTION_KEY;
 test.before(() => {
-  process.env.GOOGLE_CLIENT_ID = "test-client";
-  process.env.GOOGLE_CLIENT_SECRET = "test-secret";
   process.env.SOCIAL_TOKEN_ENCRYPTION_KEY ||= "test-key";
 });
 test.after(async () => {
-  for (const [name, value] of [["GOOGLE_CLIENT_ID", saved.id], ["GOOGLE_CLIENT_SECRET", saved.secret], ["SOCIAL_TOKEN_ENCRYPTION_KEY", saved.key]] as const) {
-    if (value === undefined) delete process.env[name];
-    else process.env[name] = value;
-  }
+  if (saved === undefined) delete process.env.SOCIAL_TOKEN_ENCRYPTION_KEY;
+  else process.env.SOCIAL_TOKEN_ENCRYPTION_KEY = saved;
   await prisma.$disconnect();
 });
+
+const KEYS = generateKeyPairSync("rsa", { modulusLength: 2048 });
+const SERVICE_ACCOUNT = "auctorio@project.iam.gserviceaccount.com";
+const KEY_JSON = JSON.stringify({ type: "service_account", client_email: SERVICE_ACCOUNT, private_key: KEYS.privateKey.export({ type: "pkcs8", format: "pem" }) });
 
 const DAY = 86_400_000;
 const iso = (offset: number) => new Date(Date.UTC(2026, 10, 18) + offset * DAY).toISOString().slice(0, 10);
@@ -44,7 +44,7 @@ async function workspace() {
   const site = await prisma.site.create({ data: { tenantId: tenant.id, key: seed, name: "Viajes", type: "generic_rest", locale: "es-ES", baseUrl: "https://example.test" } });
   return {
     seed, tenantId: tenant.id, siteId: site.id, userId: user.id,
-    connect: (over: Record<string, unknown> = {}) => prisma.searchConsoleConnection.create({ data: { tenantId: tenant.id, siteId: site.id, status: "active", property: PROPERTY, refreshTokenCiphertext: encryptSecret("refresh-1"), connectedByUserId: user.id, ...over } as never }),
+    connect: (over: Record<string, unknown> = {}) => prisma.searchConsoleConnection.create({ data: { tenantId: tenant.id, siteId: site.id, status: "active", property: PROPERTY, refreshTokenCiphertext: encryptSecret(KEY_JSON), connectedByUserId: user.id, ...over } as never }),
     async remove() {
       const where = { tenantId: tenant.id };
       await prisma.socialConnectionSession.deleteMany({ where });
@@ -86,29 +86,31 @@ const dailyRows = (days: string[]) => (body: Record<string, unknown>) => {
   return [{ keys: ["esp", "MOBILE"], clicks: 1, impressions: 10, position: 5 }];
 };
 
-test("authorization: read-only scope, bound to the person who started it, single use, own domain only, token encrypted", async () => {
+test("connection: the site's own service account, signed JWT, own domain only, key encrypted and never shown", async () => {
   const ws = await workspace();
   try {
-    const { url } = await startSearchConsoleConnection(ws.tenantId, ws.siteId, ws.userId);
-    const params = new URL(url).searchParams;
-    assert.deepEqual([params.get("scope"), params.get("access_type"), params.get("code_challenge_method")], [SEARCH_CONSOLE_SCOPE, "offline", "S256"]);
-    const state = params.get("state")!;
-    assert.equal(await prisma.socialConnectionSession.count({ where: { stateHash: sha256Hex(state) } }), 1);
     const calls: Call[] = [];
-    await assert.rejects(completeSearchConsoleConnection(ws.tenantId, randomUUID(), { state, code: "c" }, google(calls)), /unknown_state/);
+    await assert.rejects(connectSearchConsole(ws.tenantId, ws.siteId, ws.userId, "{", google(calls)), /not_json/);
+    await assert.rejects(connectSearchConsole(ws.tenantId, ws.siteId, ws.userId, JSON.stringify({ type: "authorized_user" }), google(calls)), /key_invalid/);
     assert.equal(calls.length, 0);
-    const done = await completeSearchConsoleConnection(ws.tenantId, ws.userId, { state, code: "c" }, google(calls));
-    assert.deepEqual(done.properties.map((entry) => entry.property), [PROPERTY], "other domains and unverified properties are not offered");
-    await assert.rejects(completeSearchConsoleConnection(ws.tenantId, ws.userId, { state, code: "c" }, google(calls)), /expired/);
-    const row = await prisma.searchConsoleConnection.findFirstOrThrow({ where: { siteId: ws.siteId } });
-    assert.deepEqual([row.status, row.property], ["active", PROPERTY]);
-    assert.ok(row.refreshTokenCiphertext && !row.refreshTokenCiphertext.includes("refresh-new"));
-    assert.doesNotMatch(JSON.stringify(await getSearchConsoleStatus(ws.tenantId, ws.siteId)), /refresh|ciphertext|v1:/);
-    await assert.rejects(selectSearchConsoleProperty(ws.tenantId, ws.siteId, "sc-domain:other.test", ws.userId, google(calls)), /not_allowed/);
+    await assert.rejects(connectSearchConsole(ws.tenantId, ws.siteId, ws.userId, KEY_JSON, google([], { sites: ["sc-domain:other.test"] })), /no_property_for_site/);
+    assert.equal(await prisma.searchConsoleConnection.count({ where: { siteId: ws.siteId } }), 0, "nothing stored without access to the site's property");
 
-    const again = new URL((await startSearchConsoleConnection(ws.tenantId, ws.siteId, ws.userId)).url).searchParams.get("state")!;
-    const denied = google([], { token: () => new Response(JSON.stringify({ access_token: "a", refresh_token: "r", scope: "openid" })) });
-    await assert.rejects(completeSearchConsoleConnection(ws.tenantId, ws.userId, { state: again, code: "c" }, denied), /scope_not_granted/);
+    const done = await connectSearchConsole(ws.tenantId, ws.siteId, ws.userId, KEY_JSON, google(calls));
+    assert.deepEqual(done.properties.map((entry) => entry.property), [PROPERTY], "other domains and unverified properties are not offered");
+    const grant = calls.find((call) => call.url.endsWith("/token"))!.body;
+    assert.equal(grant.grant_type, "urn:ietf:params:oauth:grant-type:jwt-bearer");
+    const [header, claims, signature] = String(grant.assertion).split(".");
+    assert.ok(createVerify("RSA-SHA256").update(`${header}.${claims}`).verify(KEYS.publicKey, Buffer.from(signature, "base64url")), "signed with the account's key");
+    const payload = JSON.parse(Buffer.from(claims, "base64url").toString()) as Record<string, unknown>;
+    assert.deepEqual([payload.iss, payload.scope, payload.aud], [SERVICE_ACCOUNT, SEARCH_CONSOLE_SCOPE, "https://oauth2.googleapis.com/token"]);
+    const row = await prisma.searchConsoleConnection.findFirstOrThrow({ where: { siteId: ws.siteId } });
+    assert.deepEqual([row.status, row.property, row.serviceAccountEmail], ["active", PROPERTY, SERVICE_ACCOUNT]);
+    assert.ok(row.refreshTokenCiphertext && !row.refreshTokenCiphertext.includes("PRIVATE"));
+    const status = await getSearchConsoleStatus(ws.tenantId, ws.siteId);
+    assert.equal(status.serviceAccount, SERVICE_ACCOUNT);
+    assert.doesNotMatch(JSON.stringify(status), /PRIVATE|ciphertext|v1:/);
+    await assert.rejects(selectSearchConsoleProperty(ws.tenantId, ws.siteId, "sc-domain:other.test", ws.userId, google(calls)), /not_allowed/);
   } finally {
     await ws.remove();
   }
@@ -153,7 +155,7 @@ test("failures: revoked access forgets the token, lost permission stops, quota w
     await syncSearchConsole(ws.siteId, { fetchImpl: google([], { rows: dailyRows(daysWithData(2)) }), now: NOW });
     const answer = (status: number, reason: string) => () => new Response(JSON.stringify({ error: { status: reason, errors: [{ reason }] } }), { status });
     const run = async (over: Parameters<typeof google>[1]) => {
-      await prisma.searchConsoleConnection.updateMany({ where: { siteId: ws.siteId }, data: { status: "active", failureCount: 0, leaseUntil: null, refreshTokenCiphertext: encryptSecret("refresh-1") } });
+      await prisma.searchConsoleConnection.updateMany({ where: { siteId: ws.siteId }, data: { status: "active", failureCount: 0, leaseUntil: null, refreshTokenCiphertext: encryptSecret(KEY_JSON) } });
       const result = await syncSearchConsole(ws.siteId, { fetchImpl: google([], over), now: NOW });
       return { result, row: await prisma.searchConsoleConnection.findFirstOrThrow({ where: { siteId: ws.siteId } }) };
     };
@@ -167,9 +169,9 @@ test("failures: revoked access forgets the token, lost permission stops, quota w
     assert.equal((await syncSearchConsole(ws.siteId, { fetchImpl: google([]), now: NOW })).status, "skipped");
     assert.equal(await prisma.searchPerformance.count({ where: { siteId: ws.siteId } }), 6);
     // Disconnecting keeps the data unless asked otherwise.
-    await disconnectSearchConsole(ws.tenantId, ws.siteId, ws.userId, { deleteData: false }, google([]));
+    await disconnectSearchConsole(ws.tenantId, ws.siteId, ws.userId, { deleteData: false });
     assert.equal(await prisma.searchPerformance.count({ where: { siteId: ws.siteId } }), 6);
-    await disconnectSearchConsole(ws.tenantId, ws.siteId, ws.userId, { deleteData: true }, google([]));
+    await disconnectSearchConsole(ws.tenantId, ws.siteId, ws.userId, { deleteData: true });
     assert.equal(await prisma.searchPerformance.count({ where: { siteId: ws.siteId } }), 0);
   } finally {
     await ws.remove();

@@ -182,7 +182,8 @@ function topicSimilarity(titleTokens: string[], topicTokens: string[]): number {
     return 0;
   }
   const hits = titleTokens.filter((token) => token.length > 3 && topicTokens.some((topic) => topic.startsWith(token) || token.startsWith(topic))).length;
-  return hits / Math.max(1, titleTokens.length);
+  // Show and award names are not site vocabulary: judge on up to 4 meaningful words, not every proper noun.
+  return Math.min(1, hits / Math.max(1, Math.min(4, titleTokens.filter((token) => token.length > 3).length)));
 }
 
 /**
@@ -235,7 +236,9 @@ export function computeSiteRelevanceScore(
   }
 
   // ── Hard guardrail: explicit off-topic domain
-  const offTopicHits = OFF_TOPIC_TERMS.filter((term) => normalizedBlob.includes(normalize(term)));
+  // Whole words only: a substring match read "nominadas" (Goya nominees) as "nómina" (payroll).
+  const wordBlob = ` ${normalizedBlob.replace(/[^a-z0-9]+/g, " ")} `;
+  const offTopicHits = OFF_TOPIC_TERMS.filter((term) => wordBlob.includes(` ${normalize(term).replace(/[^a-z0-9]+/g, " ").trim()} `));
   if (offTopicHits.length > 0) {
     reasons.push(`off-topic guardrail: ${offTopicHits.slice(0, 3).join(", ")}`);
     return { score: 0, reasons, rejected: true };

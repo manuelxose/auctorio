@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { StudioApiService } from '../services/studio-api.service';
 import { AppContextService } from '../services/app-context.service';
@@ -205,6 +205,7 @@ export class ContentListPageComponent implements OnInit, OnDestroy {
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly siteName = this.appContext.activeSite()?.name ?? 'This site';
   quickFilters = CONTENT_FILTERS;
@@ -239,6 +240,8 @@ export class ContentListPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    const status = this.route.snapshot.queryParamMap.get('status');
+    if (CONTENT_FILTERS.some((f) => f.key === status)) this.filters.status = status!;
     this.refresh();
   }
 

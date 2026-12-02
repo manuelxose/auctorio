@@ -11,7 +11,7 @@
 | 7 Security | Met in code after fixing the platform-administrator escalation; production configuration not inspected |
 | 8 Economics | **Blocked**: simulated only |
 | 9 Operations | Met in development; alerts outside Studio depend on the server |
-| 10 Production activation | **Blocked**: commercial rights of DataForSEO, Tavily and Firecrawl; storage and upstream of AnyAPI; balance and test budget; `GOOGLE_CLIENT_SECRET` and Google's verification; deployment approval |
+| 10 Production activation | **Blocked**: commercial rights of DataForSEO, Tavily and Firecrawl; storage and upstream of AnyAPI; balance and test budget; deployment approval |
 
 Other pending items: maximum price of DataForSEO `serp_organic`; a second administrator in `PLATFORM_ADMIN_EMAILS`; subscription revenue (Auctorio has no billing). `SEO_LOCKS` stays closed.
 
@@ -30,7 +30,7 @@ Other pending items: maximum price of DataForSEO `serp_organic`; a second admini
   planning. Workers start research by themselves only once an administrator allows it (Operaciones SEO → Presupuestos → **Dejar que la investigación SEO empiece sola**, policy
   `automaticResearch`, off by default); then, at most 0.25 USD per run within the governor's budgets. Onboarding, a plan with too little knowledge and manual runs do not need it.
 - SEO-V2-04 (`20261124220000_first_party_seo`) is additive: five tables and new nullable or defaulted columns in `content_opportunities`. Set
-  `GOOGLE_CLIENT_SECRET` for the API and the automation worker; without it Search Console is not offered and everything else works.
+  Search Console needs no server secret: each site pastes the JSON key of its own Google service account in Studio (encrypted at rest).
 0. SEO-V2-02 (`20261124180000_seo_cost_governor`) is additive: five tables and new nullable or defaulted columns. Deploy API and workers together: an
    older worker spends without reserving. Review the default budgets and record the `serp_organic` ceiling if guides need SERP sources.
 1. `npx prisma migrate deploy` adds `seo_provider_states` and `seo_control_settings` (additive; nothing existing changes).

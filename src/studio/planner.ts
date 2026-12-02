@@ -244,12 +244,17 @@ async function markClusterSelected(tenantId: string, clusterId: string | null) {
 
 // ────────────────────────────────────────────────────────────── Automatic planning
 
-async function selectCandidates(
+/**
+ * Fresh, scored source items worth a rewrite for the policy's site: its own sources and global ones (no site).
+ * The plan's rewrite slots opt in through rewriteShare, so they pass requireAutoGenerate: false.
+ */
+export async function selectCandidates(
   policy: AutomationPolicy,
   tenantId: string,
   limit: number,
+  options: { requireAutoGenerate?: boolean } = {},
 ): Promise<string[]> {
-  if (limit <= 0 || !policy.autoGenerate || !policy.siteId) {
+  if (limit <= 0 || ((options.requireAutoGenerate ?? true) && !policy.autoGenerate) || !policy.siteId) {
     return [];
   }
 
@@ -258,8 +263,9 @@ async function selectCandidates(
     processingStatus: "candidate",
     score: { gte: policy.minimumStoryScore },
     discoveredAt: { gte: new Date(Date.now() - 72 * 3_600_000) },
-    source: { siteId: policy.siteId, enabled: true, archivedAt: null },
+    source: { OR: [{ siteId: policy.siteId }, { siteId: null }], enabled: true, archivedAt: null },
     projects: { none: {} },
+    editorialPlanItems: { none: {} },
   };
 
   const candidates = await prisma.sourceItem.findMany({
@@ -813,7 +819,9 @@ export async function runAutomationTick(): Promise<AutomationTickResult> {
     result.planItemsStarted += await progressDuePlanItems(policy);
 
     // News sources are an Advanced feature: only sites with active Sources draft from SourceItems.
-    if (policy.autoGenerate && websitePlanned < policy.articlesPerDay && pendingQueue < policy.maximumQueueSize && (await hasActiveSources(tenantId, policy.siteId))) {
+    // A site whose plan reserves rewrite slots gets its rewrites there; drafting them here too would double the quota.
+    const planRewrites = policy.siteId ? ((await prisma.sitePlanningSettings.findUnique({ where: { siteId: policy.siteId }, select: { rewriteShare: true } }))?.rewriteShare ?? 0) > 0 : false;
+    if (!planRewrites && policy.autoGenerate && websitePlanned < policy.articlesPerDay && pendingQueue < policy.maximumQueueSize && (await hasActiveSources(tenantId, policy.siteId))) {
       const needed = Math.min(
         policy.articlesPerDay - websitePlanned,
         policy.maxArticlesPerDay - websitePlanned,

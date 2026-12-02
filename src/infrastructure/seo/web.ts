@@ -1,4 +1,4 @@
-// Open-web search and page reading (Tavily, Firecrawl) as providers of the central manager (SEO-V2-05): same switches,
+// Open-web search and page reading (Tavily, Crawl4AI) as providers of the central manager (SEO-V2-05): same switches,
 // budgets, reservations, cache and ledger as the keyword providers. What they return is discovery metadata, not fact.
 
 import { secretOf } from "../ai/ai-settings";
@@ -93,29 +93,23 @@ const tavily: Backend = {
   },
 };
 
-const firecrawl: Backend = {
-  async search({ keyword, limit, freshnessHours, market }, fetchImpl) {
-    const data = await post("firecrawl", fetchImpl, `${firecrawlBase()}/v1/search`, firecrawlAuth(), {
-      query: keyword, limit: limit ?? 10, lang: market.language, country: market.country.toLowerCase(),
-      ...(freshnessHours ? { tbs: freshnessHours <= 24 ? "qdr:d" : freshnessHours <= 168 ? "qdr:w" : "qdr:m" } : {}),
-    });
-    if (!Array.isArray(data.data)) throw new SeoProviderError("malformed_response", "firecrawl: response without data", "firecrawl");
-    return data.data.map((entry) => searchRow(record(entry), record(entry).description, record(entry).publishedAt ?? record(entry).publishedDate));
+const crawl4ai: Backend = {
+  // shortcut: Crawl4AI search takes no market or freshness; the market words go in the query, dates are not returned.
+  async search({ keyword, limit }, fetchImpl) {
+    const data = await post("crawl4ai", fetchImpl, `${crawl4aiBase()}/tools/search`, crawl4aiAuth(), { q: keyword.slice(0, 512) });
+    if (!Array.isArray(data.rows)) throw new SeoProviderError("malformed_response", "crawl4ai: response without rows", "crawl4ai");
+    return data.rows.slice(0, limit ?? 10).map((entry) => searchRow(record(entry), record(entry).snippet, null));
   },
   async extract(url, fetchImpl) {
-    const payload = await post("firecrawl", fetchImpl, `${firecrawlBase()}/v1/scrape`, firecrawlAuth(), { url, formats: ["markdown", "extract"] });
+    const payload = await post("crawl4ai", fetchImpl, `${crawl4aiBase()}/tools/scrape`, crawl4aiAuth(), { url, format: "md", parse: ["metadata"] });
     const data = record(payload.data);
-    if (!payload.success || !payload.data) return null;
-    const metadata = record(data.metadata);
-    return extraction(url, {
-      title: text(metadata.title), publisher: text(metadata.ogSiteName), author: text(metadata.author), publishedAt: text(metadata.publishedDate), description: text(metadata.description),
-      articleText: text(data.markdown), images: [text(metadata.ogImage)].filter((entry): entry is string => entry !== null), language: text(metadata.language),
-      entities: Array.isArray(metadata.entities) ? metadata.entities.map(String) : [], structuredData: data.extract && typeof data.extract === "object" ? (data.extract as Row) : null,
-    });
+    if (!data.ok || !text(data.markdown)) return null;
+    const metadata = record(record(data.parse).metadata);
+    return extraction(url, { title: text(metadata.title), author: text(metadata.author), description: text(metadata.description), articleText: text(data.markdown) });
   },
 };
-const firecrawlBase = () => getEnv("FIRECRAWL_BASE_URL", "https://api.firecrawl.dev");
-const firecrawlAuth = () => ({ authorization: `Bearer ${secretOf("FIRECRAWL_API_KEY")}` });
+const crawl4aiBase = () => getEnv("CRAWL4AI_BASE_URL", "https://api.crawl4ai.com");
+const crawl4aiAuth = () => ({ authorization: `Bearer ${secretOf("CRAWL4AI_API_KEY")}` });
 
 const capabilities = (id: string, label: string): Record<SeoCapability, CapabilityDeclaration> => ({
   ...(Object.fromEntries(SEO_CAPABILITIES.map((capability) => [capability, { supported: false, reason: `${label} only searches and reads the web`, alternatives: ["dataforseo", "anyapi"] }])) as Record<SeoCapability, CapabilityDeclaration>),
@@ -123,7 +117,7 @@ const capabilities = (id: string, label: string): Record<SeoCapability, Capabili
   web_extract: { supported: true, sourceTag: id, dataKind: "observed", methodology: `${label} page extraction at request time`, engine: "web", devices: [], maxBatch: 1, maxResults: null, pagination: false, degraded: null },
 });
 
-const provider = (id: "tavily" | "firecrawl", label: string, envName: string, termsUrl: string, backend: Backend): SeoProvider => ({
+const provider = (id: "tavily" | "crawl4ai", label: string, envName: string, termsUrl: string, backend: Backend): SeoProvider => ({
   id,
   label,
   credentials: [{ envName, label: "API key" }],
@@ -154,10 +148,10 @@ const provider = (id: "tavily" | "firecrawl", label: string, envName: string, te
 });
 
 export const tavilyProvider = provider("tavily", "Tavily", "TAVILY_API_KEY", "https://www.tavily.com/terms", tavily);
-export const firecrawlProvider = provider("firecrawl", "Firecrawl", "FIRECRAWL_API_KEY", "https://www.firecrawl.dev/terms-of-service", firecrawl);
+export const crawl4aiProvider = provider("crawl4ai", "Crawl4AI", "CRAWL4AI_API_KEY", "https://crawl4ai.com/terms", crawl4ai);
 
 /** The web provider the installation chose; the mode of the SEO data providers does not change it. */
 export const webProviderId = () => {
-  const id = getEnv("WEB_INTELLIGENCE_PROVIDER", "").trim().toLowerCase() || "firecrawl";
-  return id === "tavily" || id === "firecrawl" ? id : null;
+  const id = getEnv("WEB_INTELLIGENCE_PROVIDER", "").trim().toLowerCase() || "crawl4ai";
+  return id === "tavily" || id === "crawl4ai" ? id : null;
 };

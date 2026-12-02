@@ -41,6 +41,9 @@ export class PlanningApiService {
   generateMonthPlan(siteId: string): Observable<MonthPlanStart> {
     return this.http.post<MonthPlanStart>(`${this.base}/sites/${siteId}/month-plan/generate`, {});
   }
+  measureMonthPlan(siteId: string): Observable<{ plans: number; measured: number }> {
+    return this.http.post<{ plans: number; measured: number }>(`${this.base}/sites/${siteId}/month-plan/measure`, {});
+  }
   /** Why the item has its keyword, and the measured alternatives still free. */
   getItemSelection(itemId: string): Observable<PlanItemSelectionView> {
     return this.http.get<PlanItemSelectionView>(`${this.base}/editorial-plan-items/${itemId}/selection`);

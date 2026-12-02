@@ -273,7 +273,10 @@ export async function workspaceKeywordHistory(tenantId: string, siteId: string, 
 
 // ---- Performance ----
 
-export async function workspacePerformance(tenantId: string, siteId: string, days: 28 | 90) {
+/** The ranges Search Console offers: 7 and 28 days, 3 and 16 months. */
+export const PERFORMANCE_DAYS = [7, 28, 90, 480] as const;
+
+export async function workspacePerformance(tenantId: string, siteId: string, days: (typeof PERFORMANCE_DAYS)[number]) {
   await requireSite(tenantId, siteId);
   const connection = await getSearchConsoleStatus(tenantId, siteId);
   const [actions, outcomes, publications] = await Promise.all([
@@ -287,8 +290,8 @@ export async function workspacePerformance(tenantId: string, siteId: string, day
   if (!through) return withoutCosts({ ...base, organic: null, series: [], pages: [], queries: [], newContent: publications.map((row) => ({ ...row, clicks: null, impressions: null })) });
   const from = addDays(through, 1 - days);
   const [series, current, previous, queries, summary] = await Promise.all([
-    prisma.$queryRaw<Array<{ date: string; clicks: number; impressions: number }>>`
-      SELECT to_char(date, 'YYYY-MM-DD') AS date, SUM(clicks)::int AS clicks, SUM(impressions)::int AS impressions FROM search_performance
+    prisma.$queryRaw<Array<{ date: string; clicks: number; impressions: number; position: number | null }>>`
+      SELECT to_char(date, 'YYYY-MM-DD') AS date, SUM(clicks)::int AS clicks, SUM(impressions)::int AS impressions, (SUM(position_sum) / NULLIF(SUM(impressions), 0))::float8 AS position FROM search_performance
       WHERE tenant_id = ${tenantId}::uuid AND site_id = ${siteId}::uuid AND dataset = 'site' AND date BETWEEN ${day(from)}::date AND ${day(through)}::date GROUP BY date ORDER BY date`,
     pageTotals(tenantId, siteId, from, through), pageTotals(tenantId, siteId, addDays(from, -days), addDays(from, -1)),
     prisma.$queryRaw<Array<{ query: string; clicks: number; impressions: number; position: number | null }>>`

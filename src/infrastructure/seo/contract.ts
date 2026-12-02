@@ -186,8 +186,8 @@ export type CapabilityDeclaration =
 
 /** For adapters that serve SEO data only. */
 export const NO_WEB: Record<WebCapability, CapabilityDeclaration> = {
-  web_search: { supported: false, reason: "not a web search provider", alternatives: ["tavily", "firecrawl"] },
-  web_extract: { supported: false, reason: "does not read pages", alternatives: ["tavily", "firecrawl"] },
+  web_search: { supported: false, reason: "not a web search provider", alternatives: ["tavily", "crawl4ai"] },
+  web_extract: { supported: false, reason: "does not read pages", alternatives: ["tavily", "crawl4ai"] },
 };
 
 export type SeoLicensing = {

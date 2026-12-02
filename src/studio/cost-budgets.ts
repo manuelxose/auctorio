@@ -11,6 +11,7 @@
 
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { structuredEvent } from "../shared/utils/logger";
+import { getNumberEnv } from "../shared/utils/env";
 import { notify } from "./notifications";
 
 const prisma = getPrismaClient();
@@ -85,6 +86,44 @@ export function pickMostSpecificBudget(
     .filter((entry): entry is { row: BudgetRow; score: number } => entry !== null)
     .sort((a, b) => b.score - a.score);
   return scored[0]?.row ?? null;
+}
+
+// Published USD per 1K tokens [input, output]; one env rate for every model priced Haiku like Sonnet (20x off).
+const MODEL_RATES: Record<string, [number, number]> = {
+  "claude-haiku-5-5": [0.0001, 0.0005],
+  "claude-sonnet-5-5": [0.002, 0.01],
+  "claude-opus-5-5": [0.004, 0.02],
+};
+
+export function computeTextCost(usage?: { promptTokens?: number; completionTokens?: number }, model?: string): number {
+  const known = model ? MODEL_RATES[model] : undefined;
+  const inputRate = known?.[0] ?? getNumberEnv("TEXT_COST_PER_1K_INPUT_USD", 0);
+  const outputRate = known?.[1] ?? getNumberEnv("TEXT_COST_PER_1K_OUTPUT_USD", 0);
+  if (!usage?.promptTokens && !usage?.completionTokens) {
+    return 0;
+  }
+  const promptTokens = usage.promptTokens ?? 0;
+  const completionTokens = usage.completionTokens ?? 0;
+  return (promptTokens / 1000) * inputRate + (completionTokens / 1000) * outputRate;
+}
+
+/** Every attempt of a structured call was billed, valid or not. */
+export async function recordStructuredSpend(
+  base: { tenantId: string; siteId?: string | null; kind: string },
+  attempts: Array<{ provider: string; model: string; usage?: { promptTokens?: number; completionTokens?: number } }>,
+): Promise<void> {
+  for (const attempt of attempts) {
+    if (!attempt.usage) continue;
+    await recordAiSpend({
+      ...base,
+      contentType: base.kind,
+      provider: attempt.provider,
+      model: attempt.model,
+      costUsd: computeTextCost(attempt.usage, attempt.model),
+      tokensInput: attempt.usage.promptTokens ?? null,
+      tokensOutput: attempt.usage.completionTokens ?? null,
+    });
+  }
 }
 
 export async function recordAiSpend(input: AiSpendInput): Promise<void> {
