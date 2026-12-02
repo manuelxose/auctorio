@@ -15,7 +15,7 @@ const STATUS: Record<string, string> = {
   proposed: 'Propuesto', approved: 'Aprobado', content_pending: 'En cola', generating: 'Redactando', content_ready: 'Borrador listo',
   review_required: 'En revisión', scheduled: 'Programado', published: 'Publicado',
 };
-const REJECTED: Record<KeywordRejectReason, string> = {
+export const REJECTED: Record<KeywordRejectReason, string> = {
   no_volume: 'sin búsquedas medidas', already_ranking: 'tu sitio ya posiciona', off_topic: 'fuera de tema', low_relevance: 'poco relevantes',
   cannibalization: 'compiten con otro contenido tuyo', no_score: 'sin puntuación suficiente', excluded_topic: 'son de temas excluidos',
 };
@@ -98,6 +98,11 @@ export function keywordError(err: unknown): string {
             }
           </p>
         </div>
+        @if (canManage && month?.metricsProvider && unmeasured()) {
+          <button class="au-btn au-btn--secondary" type="button" (click)="measure()" [disabled]="measuring">
+            <app-icon name="search"></app-icon>{{ measuring ? 'Midiendo…' : 'Medir palabras (' + unmeasured() + ')' }}
+          </button>
+        }
         @if (canManage) {
           <button class="au-btn au-btn--primary" type="button" (click)="generate()" [disabled]="!month || starting || !!month.generating || !month.missing.length">
             <app-icon name="sparkles"></app-icon>{{ month?.generating ? 'Generando…' : 'Completar el mes ahora' }}
@@ -175,10 +180,10 @@ export function keywordError(err: unknown): string {
                   <tr>
                     <td data-label="Fecha" class="mp-nowrap">{{ when(item, m.timezone) }}</td>
                     <td data-label="Artículo"><span class="mp-title"><span>{{ item.title }}</span><small class="mp-muted">{{ item.planName }}@if (item.contentType === 'update') { · Mejora de una página, no cuenta como artículo }</small></span></td>
-                    <td data-label="Palabra clave">{{ item.primaryKeyword ?? '—' }}</td>
+                    <td data-label="Palabra clave">@if (item.rewriteOf; as rw) { <span class="au-badge au-badge--info">Reescritura · {{ rw.source ?? 'fuente' }}</span> } @else { {{ item.primaryKeyword ?? '—' }} }</td>
                     <td data-label="Búsq./mes" class="mp-num">{{ item.searchVolume !== null ? (item.searchVolume | number) : '—' }}</td>
                     <td data-label="KD" class="mp-num">{{ item.keywordDifficulty ?? '—' }}</td>
-                    <td data-label="Punt." class="mp-num">{{ item.source && item.source !== 'model' && item.opportunityScore !== null ? (item.opportunityScore | number: '1.0-0') : 'Sin medir' }}</td>
+                    <td data-label="Punt." class="mp-num">{{ item.source && item.source !== 'model' && item.opportunityScore !== null ? (item.opportunityScore | number: '1.0-0') : item.rewriteOf ? '—' : 'Sin medir' }}</td>
                     <td data-label="Estado"><span class="au-badge au-badge--{{ tone(item.status) }}">{{ status(item.status) }}</span></td>
                     <td data-label="">
                       <span class="mp-actions">
@@ -245,6 +250,7 @@ export class MonthPlanComponent implements OnChanges, OnDestroy {
   loading = false;
   error = '';
   starting = false;
+  measuring = false;
   panel: 'why' | 'change' = 'why';
   selected: MonthPlanItem | null = null;
   detail: PlanItemSelectionView | null = null;
@@ -300,6 +306,26 @@ export class MonthPlanComponent implements OnChanges, OnDestroy {
       error: (err) => {
         this.starting = false;
         this.toast.error(apiMessage(err, 'No se pudo generar el plan.'));
+      },
+    });
+  }
+
+  unmeasured(): number {
+    return this.month?.items.filter((item) => item.primaryKeyword && item.searchVolume === null && !item.projectId).length ?? 0;
+  }
+
+  measure(): void {
+    this.measuring = true;
+    this.api.measureMonthPlan(this.siteId).subscribe({
+      next: (result) => {
+        this.measuring = false;
+        if (result.measured) this.toast.success(`${result.measured} palabras medidas.`);
+        else this.toast.error('El proveedor no devolvió datos para estas palabras (o el presupuesto SEO está agotado).');
+        this.load();
+      },
+      error: (err) => {
+        this.measuring = false;
+        this.toast.error(apiMessage(err, 'No se pudieron medir las palabras.'));
       },
     });
   }

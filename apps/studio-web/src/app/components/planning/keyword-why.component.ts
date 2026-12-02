@@ -10,6 +10,7 @@ const ORIGIN: Record<KeywordOrigin['kind'], (value: string) => string> = {
   site_topic: (value) => `sale de "${value}", un tema principal de tu sitio`,
   cluster: (value) => `sale de "${value}", un grupo de temas de tu sitio`,
   search_console: () => 'Search Console ya muestra tu sitio para esa búsqueda y ninguna página la cubre',
+  source: (value) => `es una reescritura de una noticia reciente de ${value}, una fuente activa del sitio`,
 };
 
 const PARTS = [

@@ -39,6 +39,11 @@ const TIMEZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedV
             <input class="au-input" type="number" min="1" max="8" name="apd" [(ngModel)]="settings.articlesPerDay" />
           </label>
           <label class="au-field">
+            <span class="au-field__label">Rewrites from sources (%)</span>
+            <input class="au-input" type="number" min="0" max="100" step="5" name="rws" [(ngModel)]="settings.rewriteShare" aria-describedby="pdc-rws" />
+            <span class="au-field__hint" id="pdc-rws">Share of each plan filled with rewrites of crawled news (premieres, releases); 0 = keywords only</span>
+          </label>
+          <label class="au-field">
             <span class="au-field__label">Publish times</span>
             <input class="au-input" name="times" [(ngModel)]="times" placeholder="09:00, 18:00" aria-describedby="pdc-times" />
             <span class="au-field__hint" id="pdc-times">24 h, comma-separated</span>
@@ -123,6 +128,7 @@ export class PlanningDefaultsCardComponent implements OnChanges {
         publishTimes: this.times.split(',').map((time) => time.trim()).filter(Boolean),
         channels: settings.channels,
         defaultPresetId: settings.defaultPresetId,
+        rewriteShare: Number(settings.rewriteShare ?? 0),
       })
       .subscribe({
         next: (saved) => {

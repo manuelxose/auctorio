@@ -1,0 +1,865 @@
+{
+  "generatedAt": "2026-11-25T21:17:10.400Z",
+  "note": "provider answers are simulated; the database, locks, indexes, governor, manager, research tick and dashboards are real",
+  "opsPerCell": 100,
+  "sizes": {
+    "100": {
+      "seeded": {
+        "sites": 100,
+        "tenants": 50,
+        "ledgerRows": 3000
+      },
+      "seedSeconds": 3.2,
+      "explain": {
+        "siteMonthly": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.172,
+          "plan": [
+            "Aggregate  (cost=92.04..92.05 rows=1 width=64) (actual time=0.109..0.110 rows=1 loops=1)",
+            "  Buffers: shared hit=4",
+            "  ->  Bitmap Heap Scan on seo_spend_reservations  (cost=4.59..91.70 rows=30 width=20) (actual time=0.032..0.050 rows=30 loops=1)",
+            "        Recheck Cond: ((target_site_id = 'a07c20bb-f6fc-4fb8-a101-579f05318669'::uuid) AND (created_at >= '2026-11-01 00:00:00'::timestamp without time zone))",
+            "        Heap Blocks: exact=2",
+            "        Buffers: shared hit=4",
+            "        ->  Bitmap Index Scan on seo_spend_reservations_target_site_id_created_at_idx  (cost=0.00..4.58 rows=30 width=0) (actual time=0.016..0.017 rows=30 loops=1)",
+            "              Index Cond: ((target_site_id = 'a07c20bb-f6fc-4fb8-a101-579f05318669'::uuid) AND (created_at >= '2026-11-01 00:00:00'::timestamp without time zone))",
+            "              Buffers: shared hit=2",
+            "Planning:",
+            "  Buffers: shared hit=101 read=2",
+            "Planning Time: 0.849 ms"
+          ]
+        },
+        "globalMonthly": {
+          "usesIndex": false,
+          "seqScan": true,
+          "executionMs": 2.063,
+          "plan": [
+            "Aggregate  (cost=326.25..326.26 rows=1 width=64) (actual time=2.022..2.023 rows=1 loops=1)",
+            "  Buffers: shared hit=255",
+            "  ->  Seq Scan on seo_spend_reservations  (cost=0.00..292.50 rows=3000 width=20) (actual time=0.007..1.232 rows=3000 loops=1)",
+            "        Filter: (created_at >= '2026-11-01 00:00:00'::timestamp without time zone)",
+            "        Buffers: shared hit=255",
+            "Planning Time: 0.100 ms",
+            "Execution Time: 2.063 ms"
+          ]
+        },
+        "providerPerMinute": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.171,
+          "plan": [
+            "Aggregate  (cost=4.31..4.32 rows=1 width=8) (actual time=0.135..0.136 rows=1 loops=1)",
+            "  Buffers: shared hit=4 read=1",
+            "  ->  Index Scan using seo_spend_reservations_created_at_idx on seo_spend_reservations  (cost=0.28..4.31 rows=1 width=0) (actual time=0.132..0.132 rows=0 loops=1)",
+            "        Index Cond: (created_at >= (now() - '00:01:00'::interval))",
+            "        Filter: ((state <> 'released'::text) AND (provider_id = 'dataforseo'::text))",
+            "        Buffers: shared hit=4 read=1",
+            "Planning:",
+            "  Buffers: shared hit=5",
+            "Planning Time: 0.161 ms",
+            "Execution Time: 0.171 ms"
+          ]
+        },
+        "heldRows": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.292,
+          "plan": [
+            "Aggregate  (cost=14.63..14.64 rows=1 width=8) (actual time=0.258..0.258 rows=1 loops=1)",
+            "  Buffers: shared hit=10 read=3 dirtied=1",
+            "  ->  Index Only Scan using seo_spend_reservations_state_lease_until_idx on seo_spend_reservations  (cost=0.28..14.63 rows=1 width=0) (actual time=0.255..0.255 rows=0 loops=1)",
+            "        Index Cond: ((state = ANY ('{reserved,dispatched,uncertain}'::text[])) AND (lease_until < now()))",
+            "        Heap Fetches: 9",
+            "        Buffers: shared hit=10 read=3 dirtied=1",
+            "Planning:",
+            "  Buffers: shared hit=6",
+            "Planning Time: 0.132 ms",
+            "Execution Time: 0.292 ms"
+          ]
+        }
+      },
+      "inProcess": [
+        {
+          "ops": 80,
+          "concurrency": 1,
+          "seconds": 4.75,
+          "opsPerSecond": 16.85,
+          "ok": 80,
+          "refused": {},
+          "reserveMs": {
+            "n": 80,
+            "p50": 36.59,
+            "p95": 46.19,
+            "max": 85.88
+          },
+          "cycleMs": {
+            "n": 80,
+            "p50": 56.27,
+            "p95": 71.5,
+            "max": 122.01
+          }
+        },
+        {
+          "ops": 100,
+          "concurrency": 16,
+          "seconds": 3.96,
+          "opsPerSecond": 25.27,
+          "ok": 100,
+          "refused": {},
+          "reserveMs": {
+            "n": 100,
+            "p50": 578.54,
+            "p95": 682.74,
+            "max": 732.3
+          },
+          "cycleMs": {
+            "n": 100,
+            "p50": 603.65,
+            "p95": 705.16,
+            "max": 754.43
+          }
+        },
+        {
+          "ops": 100,
+          "concurrency": 64,
+          "seconds": 3.68,
+          "opsPerSecond": 27.18,
+          "ok": 100,
+          "refused": {},
+          "reserveMs": {
+            "n": 100,
+            "p50": 1881.8,
+            "p95": 2341.84,
+            "max": 2369.57
+          },
+          "cycleMs": {
+            "n": 100,
+            "p50": 1901.74,
+            "p95": 2364.42,
+            "max": 2390.26
+          }
+        }
+      ],
+      "fourProcesses": {
+        "workers": 4,
+        "okTotal": 100,
+        "wallSeconds": 3.71,
+        "opsPerSecond": 26.95,
+        "perWorker": [
+          {
+            "ok": 25,
+            "p50": 2035.33,
+            "p95": 2371.81,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 2060.88,
+            "p95": 2329.35,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 2092.74,
+            "p95": 2348.6,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 2111.26,
+            "p95": 2371.5,
+            "refused": {}
+          }
+        ]
+      },
+      "afterLoad": {
+        "openReservations": 0,
+        "heldLeases": 0
+      },
+      "bindingBudget": {
+        "limitUsd": 0.5,
+        "usedUsd": 0.4961,
+        "neverExceeded": true
+      },
+      "dedupe": {
+        "requests": 1000,
+        "providerCalls": 1,
+        "seconds": 3.34,
+        "single": true
+      },
+      "cancelDuringLoad": {
+        "ops": 120,
+        "sentBefore": 30,
+        "stoppedByCancel": 90,
+        "dispatchedMoreThan50msAfterCancel": 0,
+        "stillOpen": 0,
+        "none": true
+      },
+      "workerCrash": {
+        "killedWorkers": 1,
+        "survivorsFinished": 3,
+        "openAtKill": {
+          "dispatched": 7,
+          "reserved": 0
+        },
+        "recovered": {
+          "released": 0,
+          "uncertain": 7
+        },
+        "afterRecovery": {
+          "open": 0,
+          "uncertain": 7,
+          "heldUsd": 0.08484
+        },
+        "nextCallsOk": 20,
+        "recoveredEverything": true,
+        "systemKeepsWorking": true
+      },
+      "tick": {
+        "ticks": 4,
+        "tickMs": {
+          "n": 4,
+          "p50": 1366.58,
+          "p95": 5587.99,
+          "max": 5587.99
+        },
+        "sitesCheckedPerTick": 25,
+        "eligibleSites": 100,
+        "fullPassMinutes": 4,
+        "fullPassNote": "one tick a minute at least (SEO_RESEARCH_INTERVAL_MS 60 s); a pass is eligibleSites / sitesCheckedPerTick ticks; the check interval is 6 h"
+      },
+      "fairness": {
+        "heavyTenantShareOfRuns": "80% (90 of 112)",
+        "ticks": 8,
+        "heavyShareOfServedPerTick": [
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33
+        ],
+        "heavyDone": 8,
+        "smallDone": 16,
+        "distinctTenantsServed": 9,
+        "heavyNeverMoreThanOneSlotPerTick": true
+      },
+      "dashboards": {
+        "costAnalytics": {
+          "n": 12,
+          "p50": 26.47,
+          "p95": 31.14,
+          "max": 31.14
+        },
+        "economicsView": {
+          "n": 12,
+          "p50": 28.81,
+          "p95": 39.33,
+          "max": 39.33
+        },
+        "seoHealth": {
+          "n": 12,
+          "p50": 70.78,
+          "p95": 84.02,
+          "max": 84.02
+        },
+        "workspaceOverview": {
+          "n": 12,
+          "p50": 50.16,
+          "p95": 57.14,
+          "max": 57.14
+        },
+        "workspaceKeywords": {
+          "n": 12,
+          "p50": 9.23,
+          "p95": 15.04,
+          "max": 15.04
+        },
+        "listResearchOperations": {
+          "n": 12,
+          "p50": 12.18,
+          "p95": 20.27,
+          "max": 20.27
+        }
+      },
+      "elapsedMinutes": 2.3
+    },
+    "1000": {
+      "seeded": {
+        "sites": 1000,
+        "tenants": 500,
+        "ledgerRows": 30000
+      },
+      "seedSeconds": 4,
+      "explain": {
+        "siteMonthly": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.181,
+          "plan": [
+            "Aggregate  (cost=110.93..110.94 rows=1 width=64) (actual time=0.140..0.141 rows=1 loops=1)",
+            "  Buffers: shared hit=32",
+            "  ->  Bitmap Heap Scan on seo_spend_reservations  (cost=4.59..110.59 rows=30 width=20) (actual time=0.026..0.119 rows=30 loops=1)",
+            "        Recheck Cond: ((target_site_id = '69bb4a09-1e65-4dd3-8df5-781b7263e70c'::uuid) AND (created_at >= '2026-11-01 00:00:00'::timestamp without time zone))",
+            "        Heap Blocks: exact=30",
+            "        Buffers: shared hit=32",
+            "        ->  Bitmap Index Scan on seo_spend_reservations_target_site_id_created_at_idx  (cost=0.00..4.59 rows=30 width=0) (actual time=0.014..0.014 rows=30 loops=1)",
+            "              Index Cond: ((target_site_id = '69bb4a09-1e65-4dd3-8df5-781b7263e70c'::uuid) AND (created_at >= '2026-11-01 00:00:00'::timestamp without time zone))",
+            "              Buffers: shared hit=2",
+            "Planning:",
+            "  Buffers: shared hit=104",
+            "Planning Time: 0.797 ms"
+          ]
+        },
+        "globalMonthly": {
+          "usesIndex": false,
+          "seqScan": true,
+          "executionMs": 16.439,
+          "plan": [
+            "Aggregate  (cost=1875.51..1875.52 rows=1 width=64) (actual time=16.420..16.421 rows=1 loops=1)",
+            "  Buffers: shared hit=1163",
+            "  ->  Seq Scan on seo_spend_reservations  (cost=0.00..1538.00 rows=30000 width=20) (actual time=0.029..8.828 rows=30000 loops=1)",
+            "        Filter: (created_at >= '2026-11-01 00:00:00'::timestamp without time zone)",
+            "        Buffers: shared hit=1163",
+            "Planning Time: 0.085 ms",
+            "Execution Time: 16.439 ms"
+          ]
+        },
+        "providerPerMinute": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.257,
+          "plan": [
+            "Aggregate  (cost=4.32..4.33 rows=1 width=8) (actual time=0.196..0.197 rows=1 loops=1)",
+            "  Buffers: shared hit=611",
+            "  ->  Index Scan using seo_spend_reservations_created_at_idx on seo_spend_reservations  (cost=0.29..4.31 rows=1 width=0) (actual time=0.194..0.195 rows=0 loops=1)",
+            "        Index Cond: (created_at >= (now() - '00:01:00'::interval))",
+            "        Filter: ((state <> 'released'::text) AND (provider_id = 'dataforseo'::text))",
+            "        Buffers: shared hit=611",
+            "Planning:",
+            "  Buffers: shared hit=6",
+            "Planning Time: 0.159 ms",
+            "Execution Time: 0.257 ms"
+          ]
+        },
+        "heldRows": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.098,
+          "plan": [
+            "Aggregate  (cost=14.66..14.67 rows=1 width=8) (actual time=0.074..0.074 rows=1 loops=1)",
+            "  Buffers: shared hit=14",
+            "  ->  Index Only Scan using seo_spend_reservations_state_lease_until_idx on seo_spend_reservations  (cost=0.29..14.65 rows=1 width=0) (actual time=0.072..0.072 rows=0 loops=1)",
+            "        Index Cond: ((state = ANY ('{reserved,dispatched,uncertain}'::text[])) AND (lease_until < now()))",
+            "        Heap Fetches: 7",
+            "        Buffers: shared hit=14",
+            "Planning:",
+            "  Buffers: shared hit=6",
+            "Planning Time: 0.208 ms",
+            "Execution Time: 0.098 ms"
+          ]
+        }
+      },
+      "inProcess": [
+        {
+          "ops": 80,
+          "concurrency": 1,
+          "seconds": 7.11,
+          "opsPerSecond": 11.26,
+          "ok": 80,
+          "refused": {},
+          "reserveMs": {
+            "n": 80,
+            "p50": 64.63,
+            "p95": 86.92,
+            "max": 100.76
+          },
+          "cycleMs": {
+            "n": 80,
+            "p50": 84.64,
+            "p95": 108.5,
+            "max": 130.5
+          }
+        },
+        {
+          "ops": 100,
+          "concurrency": 16,
+          "seconds": 6.83,
+          "opsPerSecond": 14.64,
+          "ok": 100,
+          "refused": {},
+          "reserveMs": {
+            "n": 100,
+            "p50": 1040.04,
+            "p95": 1137.27,
+            "max": 1253.94
+          },
+          "cycleMs": {
+            "n": 100,
+            "p50": 1062.58,
+            "p95": 1157.74,
+            "max": 1273.52
+          }
+        },
+        {
+          "ops": 100,
+          "concurrency": 64,
+          "seconds": 6.66,
+          "opsPerSecond": 15.02,
+          "ok": 100,
+          "refused": {},
+          "reserveMs": {
+            "n": 100,
+            "p50": 3379.4,
+            "p95": 4307.98,
+            "max": 4319.86
+          },
+          "cycleMs": {
+            "n": 100,
+            "p50": 3399.81,
+            "p95": 4329.35,
+            "max": 4339.17
+          }
+        }
+      ],
+      "fourProcesses": {
+        "workers": 4,
+        "okTotal": 100,
+        "wallSeconds": 7.32,
+        "opsPerSecond": 13.66,
+        "perWorker": [
+          {
+            "ok": 25,
+            "p50": 4123.33,
+            "p95": 4959.6,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 4121.83,
+            "p95": 5006.07,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 4089.49,
+            "p95": 5020.88,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 4060.04,
+            "p95": 5047,
+            "refused": {}
+          }
+        ]
+      },
+      "afterLoad": {
+        "openReservations": 0,
+        "heldLeases": 0
+      },
+      "bindingBudget": {
+        "limitUsd": 0.5,
+        "usedUsd": 0.4961,
+        "neverExceeded": true
+      },
+      "dedupe": {
+        "requests": 1000,
+        "providerCalls": 1,
+        "seconds": 3.2,
+        "single": true
+      },
+      "cancelDuringLoad": {
+        "ops": 120,
+        "sentBefore": 29,
+        "stoppedByCancel": 91,
+        "dispatchedMoreThan50msAfterCancel": 0,
+        "stillOpen": 0,
+        "none": true
+      },
+      "workerCrash": {
+        "killedWorkers": 1,
+        "survivorsFinished": 3,
+        "openAtKill": {
+          "dispatched": 3,
+          "reserved": 0
+        },
+        "recovered": {
+          "released": 0,
+          "uncertain": 3
+        },
+        "afterRecovery": {
+          "open": 0,
+          "uncertain": 3,
+          "heldUsd": 0.03636
+        },
+        "nextCallsOk": 20,
+        "recoveredEverything": true,
+        "systemKeepsWorking": true
+      },
+      "tick": {
+        "ticks": 4,
+        "tickMs": {
+          "n": 4,
+          "p50": 4284.21,
+          "p95": 5493.51,
+          "max": 5493.51
+        },
+        "sitesCheckedPerTick": 50,
+        "eligibleSites": 1000,
+        "fullPassMinutes": 20,
+        "fullPassNote": "one tick a minute at least (SEO_RESEARCH_INTERVAL_MS 60 s); a pass is eligibleSites / sitesCheckedPerTick ticks; the check interval is 6 h"
+      },
+      "fairness": {
+        "heavyTenantShareOfRuns": "80% (90 of 112)",
+        "ticks": 8,
+        "heavyShareOfServedPerTick": [
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33
+        ],
+        "heavyDone": 8,
+        "smallDone": 16,
+        "distinctTenantsServed": 9,
+        "heavyNeverMoreThanOneSlotPerTick": true
+      },
+      "dashboards": {
+        "costAnalytics": {
+          "n": 12,
+          "p50": 133.76,
+          "p95": 143.09,
+          "max": 143.09
+        },
+        "economicsView": {
+          "n": 12,
+          "p50": 95.19,
+          "p95": 180.32,
+          "max": 180.32
+        },
+        "seoHealth": {
+          "n": 12,
+          "p50": 248.52,
+          "p95": 273.4,
+          "max": 273.4
+        },
+        "workspaceOverview": {
+          "n": 12,
+          "p50": 85.22,
+          "p95": 95.3,
+          "max": 95.3
+        },
+        "workspaceKeywords": {
+          "n": 12,
+          "p50": 8.49,
+          "p95": 9.94,
+          "max": 9.94
+        },
+        "listResearchOperations": {
+          "n": 12,
+          "p50": 17.8,
+          "p95": 33,
+          "max": 33
+        }
+      },
+      "elapsedMinutes": 3.1
+    },
+    "10000": {
+      "seeded": {
+        "sites": 10000,
+        "tenants": 5000,
+        "ledgerRows": 300000
+      },
+      "seedSeconds": 14.4,
+      "explain": {
+        "siteMonthly": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.087,
+          "plan": [
+            "Aggregate  (cost=120.84..120.85 rows=1 width=64) (actual time=0.048..0.049 rows=1 loops=1)",
+            "  Buffers: shared hit=3 read=1 written=1",
+            "  ->  Bitmap Heap Scan on seo_spend_reservations  (cost=4.73..120.49 rows=30 width=20) (actual time=0.025..0.028 rows=30 loops=1)",
+            "        Recheck Cond: ((target_site_id = '5d73789e-9ae5-4e7f-81f7-f69d2ce41f83'::uuid) AND (created_at >= '2026-11-01 00:00:00'::timestamp without time zone))",
+            "        Heap Blocks: exact=1",
+            "        Buffers: shared hit=3 read=1 written=1",
+            "        ->  Bitmap Index Scan on seo_spend_reservations_target_site_id_created_at_idx  (cost=0.00..4.72 rows=30 width=0) (actual time=0.009..0.009 rows=30 loops=1)",
+            "              Index Cond: ((target_site_id = '5d73789e-9ae5-4e7f-81f7-f69d2ce41f83'::uuid) AND (created_at >= '2026-11-01 00:00:00'::timestamp without time zone))",
+            "              Buffers: shared hit=3",
+            "Planning:",
+            "  Buffers: shared hit=109 read=8 written=8",
+            "Planning Time: 1.057 ms"
+          ]
+        },
+        "globalMonthly": {
+          "usesIndex": false,
+          "seqScan": true,
+          "executionMs": 73.116,
+          "plan": [
+            "Finalize Aggregate  (cost=15035.99..15036.00 rows=1 width=64) (actual time=68.229..73.058 rows=1 loops=1)",
+            "  Buffers: shared hit=8296 read=2771 dirtied=1112 written=1101",
+            "  ->  Gather  (cost=15035.75..15035.97 rows=2 width=64) (actual time=68.088..73.044 rows=3 loops=1)",
+            "        Workers Planned: 2",
+            "        Workers Launched: 2",
+            "        Buffers: shared hit=8296 read=2771 dirtied=1112 written=1101",
+            "        ->  Partial Aggregate  (cost=14035.75..14035.76 rows=1 width=64) (actual time=64.383..64.385 rows=1 loops=3)",
+            "              Buffers: shared hit=8296 read=2771 dirtied=1112 written=1101",
+            "              ->  Parallel Seq Scan on seo_spend_reservations  (cost=0.00..12629.50 rows=125000 width=20) (actual time=2.114..36.965 rows=100000 loops=3)",
+            "                    Filter: (created_at >= '2026-11-01 00:00:00'::timestamp without time zone)",
+            "                    Buffers: shared hit=8296 read=2771 dirtied=1112 written=1101",
+            "Planning Time: 0.161 ms"
+          ]
+        },
+        "providerPerMinute": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.123,
+          "plan": [
+            "Aggregate  (cost=4.33..4.34 rows=1 width=8) (actual time=0.094..0.095 rows=1 loops=1)",
+            "  Buffers: shared hit=77 read=1 dirtied=1 written=1",
+            "  ->  Index Scan using seo_spend_reservations_created_at_idx on seo_spend_reservations  (cost=0.30..4.33 rows=1 width=0) (actual time=0.092..0.092 rows=0 loops=1)",
+            "        Index Cond: (created_at >= (now() - '00:01:00'::interval))",
+            "        Filter: ((state <> 'released'::text) AND (provider_id = 'dataforseo'::text))",
+            "        Buffers: shared hit=77 read=1 dirtied=1 written=1",
+            "Planning:",
+            "  Buffers: shared hit=10 read=1 written=1",
+            "Planning Time: 0.313 ms",
+            "Execution Time: 0.123 ms"
+          ]
+        },
+        "heldRows": {
+          "usesIndex": true,
+          "seqScan": false,
+          "executionMs": 0.243,
+          "plan": [
+            "Aggregate  (cost=15.06..15.07 rows=1 width=8) (actual time=0.212..0.213 rows=1 loops=1)",
+            "  Buffers: shared hit=12 read=4 dirtied=1 written=4",
+            "  ->  Index Only Scan using seo_spend_reservations_state_lease_until_idx on seo_spend_reservations  (cost=0.42..15.06 rows=1 width=0) (actual time=0.184..0.184 rows=0 loops=1)",
+            "        Index Cond: ((state = ANY ('{reserved,dispatched,uncertain}'::text[])) AND (lease_until < now()))",
+            "        Heap Fetches: 3",
+            "        Buffers: shared hit=12 read=4 dirtied=1 written=4",
+            "Planning:",
+            "  Buffers: shared hit=6",
+            "Planning Time: 0.160 ms",
+            "Execution Time: 0.243 ms"
+          ]
+        }
+      },
+      "inProcess": [
+        {
+          "ops": 80,
+          "concurrency": 1,
+          "seconds": 20.98,
+          "opsPerSecond": 3.81,
+          "ok": 80,
+          "refused": {},
+          "reserveMs": {
+            "n": 80,
+            "p50": 227.19,
+            "p95": 424.85,
+            "max": 460.96
+          },
+          "cycleMs": {
+            "n": 80,
+            "p50": 247.14,
+            "p95": 445.77,
+            "max": 490.8
+          }
+        },
+        {
+          "ops": 100,
+          "concurrency": 16,
+          "seconds": 23.92,
+          "opsPerSecond": 4.18,
+          "ok": 100,
+          "refused": {},
+          "reserveMs": {
+            "n": 100,
+            "p50": 3634.07,
+            "p95": 4269.83,
+            "max": 4700.94
+          },
+          "cycleMs": {
+            "n": 100,
+            "p50": 3654.52,
+            "p95": 4289.65,
+            "max": 4721.15
+          }
+        },
+        {
+          "ops": 100,
+          "concurrency": 64,
+          "seconds": 22.89,
+          "opsPerSecond": 4.37,
+          "ok": 100,
+          "refused": {},
+          "reserveMs": {
+            "n": 100,
+            "p50": 11435.54,
+            "p95": 14633.89,
+            "max": 14653.06
+          },
+          "cycleMs": {
+            "n": 100,
+            "p50": 11457.61,
+            "p95": 14653.22,
+            "max": 14671.97
+          }
+        }
+      ],
+      "fourProcesses": {
+        "workers": 4,
+        "okTotal": 100,
+        "wallSeconds": 30.46,
+        "opsPerSecond": 3.28,
+        "perWorker": [
+          {
+            "ok": 25,
+            "p50": 17072.55,
+            "p95": 21885.06,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 17002.36,
+            "p95": 21997.51,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 16792.31,
+            "p95": 21773.35,
+            "refused": {}
+          },
+          {
+            "ok": 25,
+            "p50": 16823.7,
+            "p95": 21636.59,
+            "refused": {}
+          }
+        ]
+      },
+      "afterLoad": {
+        "openReservations": 0,
+        "heldLeases": 0
+      },
+      "bindingBudget": {
+        "limitUsd": 0.5,
+        "usedUsd": 0.4961,
+        "neverExceeded": true
+      },
+      "dedupe": {
+        "requests": 1000,
+        "providerCalls": 1,
+        "seconds": 3.77,
+        "single": true
+      },
+      "cancelDuringLoad": {
+        "ops": 120,
+        "sentBefore": 29,
+        "stoppedByCancel": 91,
+        "dispatchedMoreThan50msAfterCancel": 0,
+        "stillOpen": 0,
+        "none": true
+      },
+      "workerCrash": {
+        "killedWorkers": 1,
+        "survivorsFinished": 3,
+        "openAtKill": {
+          "dispatched": 0,
+          "reserved": 0
+        },
+        "recovered": {
+          "released": 0,
+          "uncertain": 0
+        },
+        "afterRecovery": {
+          "open": 0,
+          "uncertain": 0,
+          "heldUsd": 0
+        },
+        "nextCallsOk": 20,
+        "recoveredEverything": true,
+        "systemKeepsWorking": true
+      },
+      "tick": {
+        "ticks": 4,
+        "tickMs": {
+          "n": 4,
+          "p50": 5597.13,
+          "p95": 8209.57,
+          "max": 8209.57
+        },
+        "sitesCheckedPerTick": 50,
+        "eligibleSites": 10000,
+        "fullPassMinutes": 200,
+        "fullPassNote": "one tick a minute at least (SEO_RESEARCH_INTERVAL_MS 60 s); a pass is eligibleSites / sitesCheckedPerTick ticks; the check interval is 6 h"
+      },
+      "fairness": {
+        "heavyTenantShareOfRuns": "80% (90 of 112)",
+        "ticks": 8,
+        "heavyShareOfServedPerTick": [
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33,
+          0.33
+        ],
+        "heavyDone": 8,
+        "smallDone": 16,
+        "distinctTenantsServed": 9,
+        "heavyNeverMoreThanOneSlotPerTick": true
+      },
+      "dashboards": {
+        "costAnalytics": {
+          "n": 12,
+          "p50": 1588.11,
+          "p95": 1646.96,
+          "max": 1646.96
+        },
+        "economicsView": {
+          "n": 12,
+          "p50": 851.78,
+          "p95": 1172.75,
+          "max": 1172.75
+        },
+        "seoHealth": {
+          "n": 12,
+          "p50": 987.14,
+          "p95": 1063.57,
+          "max": 1063.57
+        },
+        "workspaceOverview": {
+          "n": 12,
+          "p50": 426.22,
+          "p95": 459.56,
+          "max": 459.56
+        },
+        "workspaceKeywords": {
+          "n": 12,
+          "p50": 7.88,
+          "p95": 9.9,
+          "max": 9.9
+        },
+        "listResearchOperations": {
+          "n": 12,
+          "p50": 110.36,
+          "p95": 136.87,
+          "max": 136.87
+        }
+      },
+      "elapsedMinutes": 9.9
+    }
+  },
+  "totalMinutes": 15.4
+}

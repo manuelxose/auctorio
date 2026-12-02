@@ -80,6 +80,8 @@ export type SitePlanningSettings = {
   defaultPresetId: string | null;
   /** Site override of the guide template (src/studio/editorial-engine/structure.ts); null = defaults. */
   articleTargets?: ArticleTargetsOverride | null;
+  /** 0-100: share of plan slots filled with rewrites of crawled source items. */
+  rewriteShare?: number;
   persisted: boolean;
 };
 
@@ -136,7 +138,7 @@ export type PlanningInventory = {
 
 // ── Plan del mes (mirrors keyword-candidates.ts KeywordResearch, autopilot-plan.ts getMonthPlan, plan-item-keyword.ts) ──
 
-export type KeywordOrigin = { kind: 'opportunity' | 'site_topic' | 'cluster' | 'competitor' | 'search_console'; value: string };
+export type KeywordOrigin = { kind: 'opportunity' | 'site_topic' | 'cluster' | 'competitor' | 'search_console' | 'source'; value: string };
 export type KeywordScoreParts = { demand: number | null; winnability: number | null; relevance: number | null; intentFit: number | null };
 export type KeywordRejectReason = 'no_volume' | 'already_ranking' | 'off_topic' | 'low_relevance' | 'cannibalization' | 'no_score' | 'excluded_topic';
 export type KeywordCandidate = { keyword: string; volume: number | null; difficulty: number | null; intent: string | null; score: number; variants: string[]; origin: KeywordOrigin | null; parts: KeywordScoreParts | null; rank: number };
@@ -176,6 +178,8 @@ export type MonthPlanItem = {
   projectId: string | null;
   contentType?: string | null;
   source: PlanItemSelection['source'] | null;
+  /** Rewrite slot: the crawled article it rewrites. */
+  rewriteOf?: { source: string | null; url: string | null } | null;
 };
 export type MonthPlan = {
   horizonDays: number;

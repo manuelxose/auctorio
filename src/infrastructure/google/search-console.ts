@@ -1,15 +1,14 @@
 // Google Search Console over HTTP: official endpoints, read-only scope, no SDK.
 // First-party data the site's owner authorizes; it is free, so it never passes through the cost governor.
 
-import { getEnv } from "../../shared/utils/env";
-import { pkceChallenge } from "../../shared/utils/crypto";
+import { createSign } from "node:crypto";
 
 export const SEARCH_CONSOLE_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
 /** Rows per request allowed by the API. */
 export const SEARCH_CONSOLE_PAGE_ROWS = 25_000;
 const TIMEOUT_MS = 30_000;
 
-export type SearchConsoleErrorKind = "not_configured" | "revoked" | "forbidden" | "quota" | "transient" | "invalid";
+export type SearchConsoleErrorKind = "revoked" | "forbidden" | "quota" | "transient" | "invalid";
 export class SearchConsoleError extends Error {
   constructor(readonly kind: SearchConsoleErrorKind, message: string) {
     super(message);
@@ -29,33 +28,6 @@ export type IndexInspection = {
   userCanonical: string | null;
   lastCrawlAt: Date | null;
 };
-
-function credentials(): { clientId: string; clientSecret: string } {
-  const clientId = getEnv("GOOGLE_CLIENT_ID", "").trim();
-  const clientSecret = getEnv("GOOGLE_CLIENT_SECRET", "").trim();
-  if (!clientId || !clientSecret) throw new SearchConsoleError("not_configured", "search_console_not_configured");
-  return { clientId, clientSecret };
-}
-
-export function searchConsoleConfigured(): boolean {
-  return Boolean(getEnv("GOOGLE_CLIENT_ID", "").trim() && getEnv("GOOGLE_CLIENT_SECRET", "").trim());
-}
-
-export function searchConsoleAuthorizeUrl(input: { redirectUri: string; state: string; pkceVerifier: string }): string {
-  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  url.search = new URLSearchParams({
-    client_id: credentials().clientId,
-    redirect_uri: input.redirectUri,
-    response_type: "code",
-    scope: SEARCH_CONSOLE_SCOPE,
-    access_type: "offline",
-    prompt: "consent", // without it Google omits the refresh token on reconnections
-    state: input.state,
-    code_challenge: pkceChallenge(input.pkceVerifier),
-    code_challenge_method: "S256",
-  }).toString();
-  return url.toString();
-}
 
 /** Never carries tokens, codes or response bodies into the message. */
 async function failure(response: Response): Promise<SearchConsoleError> {
@@ -94,32 +66,37 @@ const bearer = (accessToken: string, body?: unknown): RequestInit => ({
 const str = (value: unknown): string | null => (typeof value === "string" && value ? value : null);
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0);
 
-export async function exchangeSearchConsoleCode(
-  input: { code: string; redirectUri: string; pkceVerifier: string },
-  fetchImpl: typeof fetch = fetch,
-): Promise<{ accessToken: string; refreshToken: string }> {
-  const { clientId, clientSecret } = credentials();
-  const token = await call(fetchImpl, "https://oauth2.googleapis.com/token", form({
-    client_id: clientId, client_secret: clientSecret, code: input.code, code_verifier: input.pkceVerifier, redirect_uri: input.redirectUri, grant_type: "authorization_code",
-  }));
-  // The user can untick the permission on Google's screen.
-  if (!String(token.scope ?? "").split(" ").includes(SEARCH_CONSOLE_SCOPE)) throw new SearchConsoleError("forbidden", "search_console_scope_not_granted");
-  const accessToken = str(token.access_token);
-  const refreshToken = str(token.refresh_token);
-  if (!accessToken || !refreshToken) throw new SearchConsoleError("invalid", "search_console_token_missing");
-  return { accessToken, refreshToken };
+export type ServiceAccountKey = { clientEmail: string; privateKey: string };
+
+/** The JSON key of a Google service account, as Google Cloud downloads it. */
+export function parseServiceAccountKey(json: string): ServiceAccountKey {
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    throw new SearchConsoleError("invalid", "search_console_key_not_json");
+  }
+  const clientEmail = str(data.client_email);
+  const privateKey = str(data.private_key);
+  if (data.type !== "service_account" || !clientEmail || !privateKey?.includes("PRIVATE KEY")) throw new SearchConsoleError("invalid", "search_console_key_invalid");
+  return { clientEmail, privateKey };
 }
 
-export async function refreshSearchConsoleToken(refreshToken: string, fetchImpl: typeof fetch = fetch): Promise<string> {
-  const { clientId, clientSecret } = credentials();
-  const token = await call(fetchImpl, "https://oauth2.googleapis.com/token", form({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" }));
+/** JWT bearer grant: the key of the site's own account signs it, so the server holds no Google secret. */
+export async function serviceAccountAccessToken(key: ServiceAccountKey, fetchImpl: typeof fetch = fetch, now = Date.now()): Promise<string> {
+  const b64 = (value: string | Buffer) => Buffer.from(value).toString("base64url");
+  const iat = Math.floor(now / 1000);
+  const unsigned = `${b64(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64(JSON.stringify({ iss: key.clientEmail, scope: SEARCH_CONSOLE_SCOPE, aud: "https://oauth2.googleapis.com/token", iat, exp: iat + 3600 }))}`;
+  let signature: string;
+  try {
+    signature = b64(createSign("RSA-SHA256").update(unsigned).sign(key.privateKey));
+  } catch {
+    throw new SearchConsoleError("invalid", "search_console_key_invalid");
+  }
+  const token = await call(fetchImpl, "https://oauth2.googleapis.com/token", form({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${unsigned}.${signature}` }));
   const accessToken = str(token.access_token);
   if (!accessToken) throw new SearchConsoleError("invalid", "search_console_token_missing");
   return accessToken;
-}
-
-export async function revokeSearchConsoleToken(refreshToken: string, fetchImpl: typeof fetch = fetch): Promise<void> {
-  await call(fetchImpl, "https://oauth2.googleapis.com/revoke", form({ token: refreshToken }));
 }
 
 /** Only properties the account can read: an unverified one gives no data. */

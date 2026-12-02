@@ -128,7 +128,7 @@ test("discovery run refuses when no web intelligence provider is configured (409
   const fixture = await createFixture();
   const server = buildServer(fixture.tenantId);
   try {
-    // Tests run without FIRECRAWL_API_KEY/TAVILY_API_KEY; the endpoint must
+    // Tests run without CRAWL4AI_API_KEY/TAVILY_API_KEY; the endpoint must
     // fail fast with an actionable 409 instead of silently queueing.
     const run = await server.inject({ method: "POST", url: "/v2/discovery/run" });
     assert.equal(run.statusCode, 409);

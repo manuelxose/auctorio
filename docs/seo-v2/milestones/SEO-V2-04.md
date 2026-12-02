@@ -130,7 +130,7 @@ Peticiones a Google: **1.484** (1.470 de rendimiento, 10 de indexación, 3 de pr
 
 ## Pendiente
 
-1. `GOOGLE_CLIENT_SECRET`, API activada, URI de redirección y verificación de la aplicación; después, probar en vivo conexión, renovación y retirada.
+1. Resuelto sin OAuth: cada sitio conecta desde Studio la clave JSON de su propia cuenta de servicio de Google, añadida como usuario de la propiedad. Falta la prueba en vivo con la propiedad real.
 2. Que el plan sepa actualizar un artículo publicado: hoy «actualizar» (también en Competidores) redacta uno nuevo.
 3. Los umbrales y pesos son supuestos razonados, sin calibrar con datos reales.
 4. El detalle por consulta guarda las 5.000 filas con más clics al día.

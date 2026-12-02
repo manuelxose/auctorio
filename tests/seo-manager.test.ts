@@ -45,6 +45,8 @@ const ENV = ["DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD", "ANYAPI_API_KEY", "PLATF
 const savedEnv = new Map(ENV.map((name) => [name, process.env[name]]));
 const KEYS = ["DATAFORSEO_LOGIN", "DATAFORSEO_PASSWORD", "ANYAPI_API_KEY"];
 const NO_LOCKS = { automaticRouting: false, paidFallback: false, paidAutomation: [] };
+// The AnyAPI automation lock is open in the product; these assertions check it still works when set.
+const ANYAPI_LOCKED = { automaticRouting: true, paidFallback: true, paidAutomation: ["anyapi"] };
 
 const controlRows = async () => ({
   states: await prisma.seoProviderState.findMany(),
@@ -61,6 +63,8 @@ async function clearControl() {
   await prisma.seoBudget.deleteMany();
   await prisma.seoBudgetAuthorization.deleteMany();
   await prisma.aiProviderKey.deleteMany({ where: { envName: { in: KEYS } } });
+  // These suites exercise DataForSEO; the product default is AnyAPI.
+  await prisma.seoControlSetting.create({ data: { id: "global", mode: "dataforseo_only" } });
 }
 test.before(async () => {
   savedRows = await controlRows();
@@ -70,6 +74,7 @@ test.before(async () => {
 test.after(async () => {
   await clearControl();
   await prisma.seoProviderState.createMany({ data: savedRows.states as never });
+  await prisma.seoControlSetting.deleteMany();
   await prisma.seoControlSetting.createMany({ data: savedRows.settings as never });
   await prisma.seoBudget.createMany({ data: savedRows.budgets });
   await prisma.seoBudgetAuthorization.createMany({ data: savedRows.authorizations });
@@ -145,7 +150,7 @@ test("plan items get measured metrics once, cached per keyword; no credentials â
     assert.equal(await enrichPlanItemsWithKeywordMetrics(ws.tenantId, plan.id, fetchImpl), 1);
     assert.equal(overviewCalls(), 1);
     // Checked and no data anywhere: source recorded, numbers stay null (never invented).
-    await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", policy: { minVolumeBatch: 1 } } });
+    await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", policy: { minVolumeBatch: 1 } }, update: { mode: "dataforseo_only", policy: { minVolumeBatch: 1 } } });
     assert.equal(await enrichPlanItemsWithKeywordMetrics(ws.tenantId, plan.id, fetchImpl), 1);
     const checked = await prisma.editorialPlanItem.findUniqueOrThrow({ where: { id: unknown.id } });
     assert.deepEqual([checked.searchVolume, checked.keywordMetricsSource, overviewCalls(), calls.length], [null, "dataforseo", 1, 2]);
@@ -186,7 +191,7 @@ test("a disabled provider or the kill switch stops calls at once, even for a rou
     assert.equal(await acquire(route), "provider_disabled");
     assert.deepEqual(await seoRoute("keyword_metrics", "es-ES"), { provider: null, reason: "provider_disabled" });
     await prisma.seoProviderState.update({ where: { providerId: "dataforseo" }, data: { enabled: true } });
-    await prisma.seoControlSetting.create({ data: { mode: "disabled" } });
+    await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "disabled" }, update: { mode: "disabled" } });
     assert.equal(await acquire(route), "external_disabled");
     await prisma.seoControlSetting.update({ where: { id: "global" }, data: { mode: "something-else" } });
     assert.equal(await acquire(route), "external_disabled", "an unreadable mode does not spend");
@@ -212,7 +217,7 @@ test("keyword research records its provider, or why there was none", async () =>
     assert.equal(await skipped("es-ES"), "not_configured");
     process.env.DATAFORSEO_LOGIN = "test";
     assert.equal(await skipped("ja-JP"), "unsupported_market");
-    await prisma.seoControlSetting.create({ data: { mode: "disabled" } });
+    await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "disabled" }, update: { mode: "disabled" } });
     assert.equal(await skipped("es-ES"), "disabled");
     await clearControl();
     assert.equal(calls.length, 0);
@@ -239,12 +244,12 @@ test("AnyAPI serves the same operation when selected; its automation is locked a
   const ok = answering(calls, () => ({ output: { found: true, data: { keywords: [{ keyword: "guia tv", searchVolume: 1600 }] } }, costUsd: 0.01454, replayed: false, source: { name: "Owl" } }));
   const scope = { tenantId: ws.tenantId, siteId: ws.siteId, kind: "keyword_metrics", fetchImpl: ok };
   try {
-    await prisma.seoControlSetting.create({ data: { mode: "anyapi_only" } });
+    await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "anyapi_only" }, update: { mode: "anyapi_only" } });
     await prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: true, priority: 20 } });
-    assert.deepEqual(await seoRoute("keyword_metrics", "es-ES"), { provider: null, reason: "paid_automation_locked" });
+    assert.deepEqual(await seoRoute("keyword_metrics", "es-ES", { locks: ANYAPI_LOCKED }), { provider: null, reason: "paid_automation_locked" });
     const route = (await seoRoute("keyword_metrics", "es-ES", { locks: NO_LOCKS })) as SeoRoute;
     assert.equal(route.provider.id, "anyapi");
-    assert.equal(await codeOf(acquireSeo(route, "keyword_metrics", { keywords: ["guia tv"] }, scope)), "paid_automation_locked");
+    assert.equal(await codeOf(acquireSeo(route, "keyword_metrics", { keywords: ["guia tv"] }, { ...scope, locks: ANYAPI_LOCKED })), "paid_automation_locked");
     assert.equal(calls.length, 0);
 
     const unlocked = { ...scope, locks: NO_LOCKS };
@@ -281,8 +286,9 @@ test("a live test needs a known maximum price within the authorized ceiling", as
   const fetchImpl = answering(calls, () => ({ output: { found: true, data: { keywords: [{ keyword: "weather", searchVolume: 10 }] } }, costUsd: 0.01454, replayed: false }));
   const verify = (patch: Partial<Parameters<typeof verifySeoProvider>[0]> = {}) => verifySeoProvider({ providerId: "anyapi", capability: "keyword_metrics", locale: "es-ES", maxSpendUsd: 0.05, tenantId: ws.tenantId, fetchImpl, ...patch });
   try {
+    await prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: false, priority: 20 } });
     assert.equal(await codeOf(verify()), "provider_disabled");
-    await prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: true, priority: 20 } });
+    await prisma.seoProviderState.update({ where: { providerId: "anyapi" }, data: { enabled: true } });
     assert.equal(await codeOf(verify({ maxSpendUsd: 0.001 })), "spend_limit");
     assert.equal(await codeOf(verify({ maxSpendUsd: 100 })), "spend_limit");
     assert.equal(await codeOf(verify({ providerId: "dataforseo", capability: "serp_organic" })), "unknown_price");
@@ -291,7 +297,7 @@ test("a live test needs a known maximum price within the authorized ceiling", as
     const state = await prisma.seoProviderState.findUniqueOrThrow({ where: { providerId: "anyapi" } });
     assert.ok((state.verifications as Record<string, unknown>).keyword_metrics);
     assert.deepEqual((await ws.spend()).map((row) => [row.kind, row.costUsd]), [["seo_live_test", 0.01454]]);
-    await prisma.seoControlSetting.create({ data: { mode: "disabled" } });
+    await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "disabled" }, update: { mode: "disabled" } });
     assert.equal(await codeOf(verify()), "external_disabled", "the kill switch also stops tests");
     assert.equal(calls.length, 1);
   } finally {
@@ -329,7 +335,7 @@ test("admin control plane: platform admins only, audited, secrets go in and neve
     }
     process.env.PLATFORM_ADMIN_EMAILS = email;
     const first = await call("GET", "/v2/admin/seo");
-    assert.deepEqual([first.status, first.body.mode, first.body.providers.map((p: { id: string; enabled: boolean }) => [p.id, p.enabled])], [200, "dataforseo_only", [["dataforseo", true], ["anyapi", false], ["tavily", true], ["firecrawl", true]]]);
+    assert.deepEqual([first.status, first.body.mode, first.body.providers.map((p: { id: string; enabled: boolean }) => [p.id, p.enabled])], [200, "dataforseo_only", [["dataforseo", true], ["anyapi", true], ["tavily", true], ["crawl4ai", true]]]);
     assert.ok(first.body.providers.every((p: { liveVerification: string }) => p.liveVerification === "pending"));
 
     assert.equal((await call("PUT", "/v2/admin/seo/providers/anyapi/credentials", { envName: "DATABASE_URL", value: "x" })).status, 400);
@@ -347,7 +353,7 @@ test("admin control plane: platform admins only, audited, secrets go in and neve
     assert.equal((await call("PUT", "/v2/admin/seo/control", { mode: "manual", routing: { serp_organic: "anyapi", keyword_metrics: "dataforseo" } })).status, 200);
     const after = await call("GET", "/v2/admin/seo");
     const serving = Object.fromEntries(after.body.capabilities.map((c: { id: string; provider: string | null; reason: string | null }) => [c.id, c.provider ?? c.reason]));
-    assert.deepEqual([serving.keyword_metrics, serving.serp_organic, serving.youtube_search], ["dataforseo", "paid_automation_locked", "not_selected"]);
+    assert.deepEqual([serving.keyword_metrics, serving.serp_organic, serving.youtube_search], ["dataforseo", "anyapi", "not_selected"]);
     assert.deepEqual([after.body.providers[1].enabled, after.body.providers[1].priority, after.body.providers[1].configured], [true, 5, true]);
 
     assert.equal((await call("POST", "/v2/admin/seo/providers/anyapi/verify", { capability: "keyword_metrics", maxSpendUsd: 0.05 })).status, 400, "not authorized");
@@ -647,7 +653,7 @@ test("the emergency stop and the provider switch win over a reservation already 
   const route = await metricsRoute();
   const one = (await reserveSeoSpend(reserveInput(ws, ["one"]))).reservation!.id;
   const two = (await reserveSeoSpend(reserveInput(ws, ["two"]))).reservation!.id;
-  await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", emergencyStop: true } });
+  await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", emergencyStop: true }, update: { mode: "dataforseo_only", emergencyStop: true } });
   assert.equal(await dispatchSeoReservation(one, "dataforseo"), false);
   assert.equal(await codeOf(reserveSeoSpend(reserveInput(ws, ["three"]))), "emergency_stop");
   assert.equal(await codeOf(acquireSeo(route, "keyword_metrics", { keywords: ["x"] }, scopeOf(ws, labsFetch(calls)))), "emergency_stop");
@@ -665,10 +671,11 @@ test("a disabled provider is not reached as fallback; an enabled one only when f
     const calls: string[] = [];
     const fetchImpl = answering(calls, (url) => (url.includes("getanyapi") ? { output: { found: true, data: { keywords: [{ keyword: "guia tv", searchVolume: 5 }] } }, costUsd: 0.0145 } : labs([labsRow("guia tv")])));
     const resolve = () => seoRoute("keyword_metrics", "es-ES", { locks: NO_LOCKS });
-    const setting = await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", paidFallback: true } });
+    const setting = await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", paidFallback: true }, update: { mode: "dataforseo_only", paidFallback: true } });
     await prisma.seoProviderState.create({ data: { providerId: "dataforseo", enabled: false, priority: 10 } });
-    assert.deepEqual(await resolve(), { provider: null, reason: "provider_disabled" }, "AnyAPI is off by default");
-    await prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: true, priority: 20 } });
+    await prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: false, priority: 20 } });
+    assert.deepEqual(await resolve(), { provider: null, reason: "provider_disabled" }, "a disabled AnyAPI is not a fallback");
+    await prisma.seoProviderState.update({ where: { providerId: "anyapi" }, data: { enabled: true } });
     await prisma.seoControlSetting.update({ where: { id: setting.id }, data: { paidFallback: false } });
     assert.deepEqual(await resolve(), { provider: null, reason: "provider_disabled" });
     await prisma.seoControlSetting.update({ where: { id: setting.id }, data: { paidFallback: true } });
@@ -693,7 +700,7 @@ test("an unknown price spends nothing until an administrator records a ceiling; 
   const ask = (keyword: string, cost: number) => acquireSeo(route, "serp_organic", { keyword }, scopeOf(ws, serp(cost)));
   assert.equal(await codeOf(ask("a", 0.001)), "unknown_price");
   assert.deepEqual([calls.length, (await ws.reservations()).length], [0, 0]);
-  await prisma.seoControlSetting.create({ data: { mode: "dataforseo_only", pricing: { "dataforseo:serp_organic": { maxRequestUsd: 0.05, source: "invoice", verifiedAt: new Date().toISOString() } } } });
+  await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "dataforseo_only", pricing: { "dataforseo:serp_organic": { maxRequestUsd: 0.05, source: "invoice", verifiedAt: new Date().toISOString() } } }, update: { mode: "dataforseo_only", pricing: { "dataforseo:serp_organic": { maxRequestUsd: 0.05, source: "invoice", verifiedAt: new Date().toISOString() } } } });
   assert.equal(await codeOf(ask("a", 0.001)), "none");
   const { meta } = await ask("b", 0.2);
   assert.ok(meta.notes.includes("billed_over_quote"));
@@ -706,7 +713,7 @@ test("what a partial answer leaves out is unknown, and is not bought again at on
   process.env.ANYAPI_API_KEY = "aa_test";
   try {
     const calls: string[] = [];
-    await prisma.seoControlSetting.create({ data: { mode: "anyapi_only" } });
+    await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: "anyapi_only" }, update: { mode: "anyapi_only" } });
     await prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: true, priority: 20 } });
     const fetchImpl = answering(calls, () => ({ output: { found: true, data: { keywords: [{ keyword: "guia tv", searchVolume: 5 }, { broken: true }] } }, costUsd: 0.0145 }));
     const route = (await seoRoute("keyword_metrics", "es-ES", { locks: NO_LOCKS })) as SeoRoute;
@@ -1211,7 +1218,6 @@ test("every configuration writes its article, and says what it lacked", async ()
     { name: "service business", site: { type: "talkaris" }, state: "acquired", calls: 1 },
     { name: "disconnected credentials", env: { DATAFORSEO_LOGIN: "", DATAFORSEO_PASSWORD: "" }, state: "unavailable", code: "not_configured", calls: 0 },
     { name: "exhausted SEO budget", prepare: (ws) => limitTo("site", ws.siteId, "daily", 0), state: "unavailable", code: "budget_exhausted", calls: 0 },
-    { name: "AnyAPI only (automation locked)", control: { mode: "anyapi_only" }, env: { ANYAPI_API_KEY: "aa_test" }, prepare: () => prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: true, priority: 1 } }), state: "unavailable", code: "paid_automation_locked", calls: 0 },
     { name: "external providers disabled", control: { mode: "disabled" }, state: "unavailable", code: "external_disabled", calls: 0 },
     { name: "emergency stop", control: { emergencyStop: true }, state: "unavailable", code: "emergency_stop", calls: 0 },
     { name: "outage while preparing", prepare: async (_ws, outside) => { outside.serpStatus = 500; }, state: "unavailable", calls: 1 },

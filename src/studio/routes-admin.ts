@@ -18,8 +18,9 @@ function adminEmails(): string[] {
 
 async function isPlatformAdminUser(userId: string | null): Promise<boolean> {
   if (!userId) return false;
-  const user = await prisma.studioUser.findUnique({ where: { id: userId }, select: { email: true } });
-  return Boolean(user && adminEmails().includes(user.email.toLowerCase()));
+  const user = await prisma.studioUser.findUnique({ where: { id: userId }, select: { email: true, oidcIssuer: true } });
+  // A workspace configures its own identity provider, which can claim any address: SSO never grants the platform.
+  return Boolean(user && !user.oidcIssuer && adminEmails().includes(user.email.toLowerCase()));
 }
 
 export async function requirePlatformAdmin(request: FastifyRequest, reply: FastifyReply) {

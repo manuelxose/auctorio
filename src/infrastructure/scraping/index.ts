@@ -4,14 +4,18 @@ import dnsCallback, { type LookupAddress, type LookupOptions } from "node:dns";
 import dns from "node:dns/promises";
 import net from "node:net";
 import { Agent } from "undici";
-import { getEnv, getNumberEnv } from "../../shared/utils/env";
+import { getBooleanEnv, getEnv, getNumberEnv, isProductionEnv } from "../../shared/utils/env";
 
-export type ScrapeSourceType = "rss" | "html" | "api";
+export type ScrapeSourceType = "rss" | "html" | "api" | "crawl4ai";
+
+/** Reads one page through a governed provider (Crawl4AI); injected so infrastructure does not depend on studio. */
+export type PageExtractor = (url: string) => Promise<{ text: string | null; title?: string | null } | null>;
 
 export type ScrapeInput = {
   sourceType: ScrapeSourceType;
   sourceRef: string;
   metadata?: Record<string, unknown>;
+  extract?: PageExtractor;
 };
 
 export type ScrapeItem = {
@@ -30,6 +34,11 @@ const robotsCache = new Map<string, { fetchedAt: number; rules: RobotsRules }>()
 export async function scrapeSource(input: ScrapeInput): Promise<ScrapeItem[]> {
   const url = new URL(input.sourceRef);
   await validateScrapeUrl(url);
+  if (input.sourceType === "crawl4ai") {
+    // Rendered, cleaned article text; without a provider (or when it returns nothing) the plain HTML parse below runs.
+    const page = input.extract ? await input.extract(url.toString()).catch(() => null) : null;
+    if (page?.text?.trim()) return [{ content: page.text.trim(), sourceRef: input.sourceRef, metadata: { ...(input.metadata ?? {}), title: page.title ?? null, extractor: "crawl4ai" } }];
+  }
   await enforceRateLimit(url.hostname);
   await ensureRobotsAllowed(url);
 
@@ -41,7 +50,7 @@ export async function scrapeSource(input: ScrapeInput): Promise<ScrapeItem[]> {
     return parseRss(response.body, input.sourceRef, input.metadata);
   }
 
-  if (input.sourceType === "html") {
+  if (input.sourceType === "html" || input.sourceType === "crawl4ai") {
     return parseHtml(response.body, input.sourceRef, input.metadata);
   }
 
@@ -100,6 +109,12 @@ async function fetchGuarded(url: URL, init: RequestInit): Promise<Response> {
     if (hop >= MAX_REDIRECTS) throw new Error("too_many_redirects");
     current = new URL(location, current);
   }
+}
+
+/** Addresses a workspace configures. Like the publishers, local targets only work outside production. */
+export async function fetchTenantUrl(url: string | URL, init: RequestInit = {}): Promise<Response> {
+  if (!isProductionEnv() || getBooleanEnv("PUBLISH_ALLOW_PRIVATE_TARGETS", false)) return fetch(url, init);
+  return fetchGuarded(new URL(url), init);
 }
 
 export async function fetchUrl(url: URL, options: { accept: string; headers?: Record<string, string>; maxBytes?: number }) {

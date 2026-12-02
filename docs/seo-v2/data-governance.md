@@ -31,7 +31,7 @@
 - Audited actions: `seo.control.updated`, `seo.provider.updated`, `seo.credential.set`, `seo.credential.cleared`, `seo.provider.live_test`,
   `seo.budget.updated`, `seo.budget.authorized`, `seo.budget.authorization_revoked`, `seo.reservation.resolved`, `seo.pricing.updated`, `seo.policy.updated`,
   `seo.emergency_stop.activated`, `seo.emergency_stop.lifted`,
-  `seo.costs.exported`, `seo.provider.balance_read`, `seo.research.{pause,resume,cancel,retry}`, `seo.research.held`, `seo.research.hold_lifted`, `seo.license.{recorded,approved,revoked}`, `seo.retention.purged`,
+  `seo.costs.exported`, `seo.provider.balance_read`, `seo.research.{pause,resume,cancel,retry}`, `seo.research.held`, `seo.research.hold_lifted`, `seo.license.{recorded,approved,revoked}`, `seo.retention.purged`, `seo.rollout.updated`,
   `search_console.connection_started`, `search_console.connected`, `search_console.property_selected`, `search_console.disconnected`,
   `seo_research.requested`, `seo_research.pause`, `seo_research.resume`, `seo_research.cancel`, `seo_research.retry`, `seo_research.profile_updated`,
   `seo_opportunity.approved`, `seo_opportunity.dismissed`, `seo_opportunity.deferred`, `seo_opportunity.open`, `seo_opportunity.completed`, `seo_opportunity.revision_started`, `seo_profile.updated`.
@@ -52,6 +52,9 @@
 1. Written confirmation from AnyAPI Labs about storing results, and about the rights of the SEO upstream.
 2. Live verification of each capability in each market in use (es-ES done), and a comparison of its numbers with a known source.
 3. Hard budgets: done in SEO-V2-02.
+
+Since SEO-V2-07 the code enforces it: beyond internal workspaces (stage 2 or later) a provider whose commercial use is not `permitted`, by the code or by an approved record, is not called (`commercial_rights_unverified`).
+Today that closes DataForSEO, Tavily and Firecrawl for customers until their terms are recorded and approved.
 
 Until then AnyAPI stays disabled by default and its automation locked. DataForSEO's terms must be reviewed too before any data is shared
 between tenants or stored in a global dataset.

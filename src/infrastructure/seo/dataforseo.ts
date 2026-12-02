@@ -99,6 +99,8 @@ export function parseKeywordOverview(body: unknown): { items: KeywordMetrics[]; 
       estimatedTraffic: num(serp?.etv),
     });
   }
+  // Rows in another shape are not "no data": they were billed and must not be remembered as no demand.
+  if (raws.length && !items.length) throw new DataForSeoFailure("dataforseo_error: no row matches the documented schema", costUsd);
   return { items, costUsd };
 }
 

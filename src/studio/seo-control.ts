@@ -5,12 +5,13 @@ import { loadProviderKeys } from "../infrastructure/ai/ai-settings";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { readSeoPolicy } from "../infrastructure/seo/policy";
 import type { SeoPriceOverrides } from "../infrastructure/seo/pricing";
+import { readSeoRollout, type SeoRollout } from "../infrastructure/seo/rollout";
 import { DEFAULT_CONTROL, SEO_MODES, type SeoControl, type SeoMode } from "../infrastructure/seo/registry";
 
 const prisma = getPrismaClient();
 
 /** `circuits`: providers whose circuit breaker is open, and until when. */
-export type SeoControlState = SeoControl & { circuits: Record<string, { until: Date; reason: string | null }> };
+export type SeoControlState = SeoControl & { circuits: Record<string, { until: Date; reason: string | null }>; /** null: not restricted (test runner only). */ rollout: SeoRollout | null };
 
 export async function readSeoControl(client: Prisma.TransactionClient | typeof prisma = prisma): Promise<SeoControlState> {
   const setting = await client.seoControlSetting.findUnique({ where: { id: "global" } });
@@ -30,6 +31,7 @@ export async function readSeoControl(client: Prisma.TransactionClient | typeof p
     emergencyStop: setting?.emergencyStop ?? false,
     policy: readSeoPolicy(setting?.policy),
     pricing: (setting?.pricing ?? {}) as SeoPriceOverrides,
+    rollout: readSeoRollout(setting?.rollout),
     providers,
     circuits,
   };

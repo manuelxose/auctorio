@@ -6,12 +6,14 @@ import assert from "node:assert/strict";
 import { getPrismaClient } from "../src/infrastructure/db/prisma";
 import { sha256 } from "../src/shared/utils/hash";
 import {
+  computeTextCost,
   deleteCostBudget,
   evaluateAiSpend,
   getAiSpend,
   listCostBudgets,
   pickMostSpecificBudget,
   recordAiSpend,
+  recordStructuredSpend,
   upsertCostBudget,
   type BudgetRow,
 } from "../src/studio/cost-budgets";
@@ -142,4 +144,25 @@ test("budget CRUD and validation", async () => {
     await prisma.costBudget.deleteMany({ where: { tenantId } });
     await prisma.tenant.deleteMany({ where: { id: tenantId } });
   }
+});
+
+test("recordStructuredSpend: every attempt with usage is a spend row, priced by the text rates", async () => {
+  const tenantId = await createTenant();
+  const saved = [process.env.TEXT_COST_PER_1K_INPUT_USD, process.env.TEXT_COST_PER_1K_OUTPUT_USD];
+  Object.assign(process.env, { TEXT_COST_PER_1K_INPUT_USD: "1", TEXT_COST_PER_1K_OUTPUT_USD: "2" });
+  try {
+    await recordStructuredSpend({ tenantId, kind: "editorial_plan" }, [
+      { provider: "deepseek", model: "deepseek-chat", usage: { promptTokens: 1000, completionTokens: 500 } },
+      { provider: "deepseek", model: "deepseek-chat" },
+    ]);
+    const rows = await prisma.aiSpendEvent.findMany({ where: { tenantId } });
+    assert.deepEqual(rows.map((r) => [r.kind, r.contentType, r.provider, Number(r.costUsd), r.tokensInput]), [["editorial_plan", "editorial_plan", "deepseek", 2, 1000]]);
+  } finally {
+    process.env.TEXT_COST_PER_1K_INPUT_USD = saved[0];
+    process.env.TEXT_COST_PER_1K_OUTPUT_USD = saved[1];
+  }
+});
+test("computeTextCost: known models use their own published rates, others the env rates", () => {
+  assert.equal(Math.round(computeTextCost({ promptTokens: 10_000, completionTokens: 2_000 }, "claude-haiku-5-5") * 1e6) / 1e6, 0.002);
+  assert.equal(Math.round(computeTextCost({ promptTokens: 10_000, completionTokens: 2_000 }, "claude-sonnet-5-5") * 1e6) / 1e6, 0.04);
 });

@@ -1,3 +1,6 @@
+import { KeywordWhyComponent } from '../components/planning/keyword-why.component';
+import { PlanDecisionGuideComponent } from '../components/planning/plan-decision-guide.component';
+import type { PlanItemSelectionView } from '../models/planning.models';
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,7 +28,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 @Component({
   selector: 'app-calendar-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
+  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, KeywordWhyComponent, PlanDecisionGuideComponent],
   template: `
     <section class="cal">
       <header class="cal-head">
@@ -236,7 +239,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
     </ng-template>
 
     <!-- Peek: everything about one article, with its actions -->
-    <dialog #peekDialog class="cal-sheet" aria-labelledby="peek-title" (close)="peek = null; cancelMove(); topicId = ''" (click)="onSheetBackdrop($event)">
+    <dialog #peekDialog class="cal-sheet" aria-labelledby="peek-title" (close)="peek = null; why = null; whyError = ''; cancelMove(); topicId = ''" (click)="onSheetBackdrop($event)">
       @if (peek; as event) {
         <div class="cal-sheet__inner">
           <header class="cal-sheet__head">
@@ -247,6 +250,9 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
           <dl class="cal-facts">
             <div><dt>{{ event.kind === 'social_draft' ? 'Suggested slot' : 'When' }}</dt><dd>{{ peekWhen(event) }}</dd></div>
             <div><dt>Where</dt><dd>{{ channelLabel(event.channel) }} · {{ event.destination }}</dd></div>
+            @if (event.rewriteOf; as rw) {
+              <div><dt>Reescritura de</dt><dd>@if (rw.url) { <a [href]="rw.url" target="_blank" rel="noopener">{{ rw.source ?? rw.url }}</a> } @else { {{ rw.source ?? 'fuente' }} }</dd></div>
+            }
             @if (event.contentType) { <div><dt>Type</dt><dd>{{ typeLabel(event.contentType) }}</dd></div> }
             @if (event.primaryKeyword) {
               <div><dt>Keyword</dt><dd>{{ event.primaryKeyword }}</dd></div>
@@ -275,6 +281,19 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
               </a>
             }
           </div>
+
+          @if (event.kind === 'plan_item') {
+            <details class="cal-why" (toggle)="loadWhy($event, event)">
+              <summary><app-icon name="info"></app-icon>Por qué está en el plan y cómo decide Auctorio</summary>
+              @if (why?.item?.id === event.id) {
+                <app-keyword-why [view]="why"></app-keyword-why>
+                <app-plan-decision-guide [view]="why"></app-plan-decision-guide>
+              } @else if (whyError) {
+                <p class="cal-sheet__error">{{ whyError }}</p>
+                <app-plan-decision-guide></app-plan-decision-guide>
+              } @else { <p>Cargando…</p> }
+            </details>
+          }
 
           <div class="cal-sheet__list" role="group" aria-label="Article actions">
             @if (isQueuedBrief(event)) {
@@ -454,6 +473,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
     .cal-sheet__error app-icon, .cal-sheet__link app-icon { width: 16px; height: 16px; flex: none; }
     .cal-sheet__link { display: flex; gap: 8px; font-size: 13px; color: var(--au-brand); overflow-wrap: anywhere; }
     .cal-sheet__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cal-why { border-top: 1px solid var(--cal-line); padding: 12px 0; display: grid; gap: 12px; } .cal-why > summary { display: flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 600; }
     .cal-sheet__list { display: flex; flex-direction: column; border-top: 1px solid var(--cal-line); }
     .cal-action { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; border: 0; border-bottom: 1px solid var(--cal-line); background: none; color: var(--au-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; transition: background-color .15s ease; }
     .cal-action:hover { background: var(--au-surface-2); }
@@ -815,6 +835,18 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
     this.topicId = '';
     const dialog = this.peekDialog?.nativeElement;
     if (dialog && !dialog.open) dialog.showModal();
+  }
+
+  why: PlanItemSelectionView | null = null;
+  whyError = '';
+
+  loadWhy(toggle: Event, event: CalendarEvent): void {
+    if (!(toggle.target as HTMLDetailsElement).open || this.why?.item?.id === event.id) return;
+    this.whyError = '';
+    this.planning.getItemSelection(event.id).subscribe({
+      next: (view) => { if (this.peek?.id === event.id) this.why = view; },
+      error: () => { if (this.peek?.id === event.id) this.whyError = 'No se pudo cargar la decisión de este artículo.'; },
+    });
   }
 
   closePeek(): void {

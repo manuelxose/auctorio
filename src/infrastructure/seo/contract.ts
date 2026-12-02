@@ -186,8 +186,8 @@ export type CapabilityDeclaration =
 
 /** For adapters that serve SEO data only. */
 export const NO_WEB: Record<WebCapability, CapabilityDeclaration> = {
-  web_search: { supported: false, reason: "not a web search provider", alternatives: ["tavily", "firecrawl"] },
-  web_extract: { supported: false, reason: "does not read pages", alternatives: ["tavily", "firecrawl"] },
+  web_search: { supported: false, reason: "not a web search provider", alternatives: ["tavily", "crawl4ai"] },
+  web_extract: { supported: false, reason: "does not read pages", alternatives: ["tavily", "crawl4ai"] },
 };
 
 export type SeoLicensing = {
@@ -224,6 +224,7 @@ export type SeoErrorCode =
   | "external_disabled" | "provider_disabled" | "not_selected" | "not_configured" | "unsupported_capability" | "unsupported_market"
   | "paid_automation_locked" | "automatic_routing_locked" | "unknown_price" | "spend_limit" | "network_blocked" | "bad_request"
   | "emergency_stop" | "license_prohibited" | "budget_exhausted" | "circuit_open" | "quota_wait" | "acquisition_in_progress"
+  | "rollout_closed" | "rollout_limit_missing" | "commercial_rights_unverified"
   | "billing_uncertain" | "retry_cooldown" | "duplicate_request" | "reuse_only" | "not_worth_cost" | "run_stopped"
   | "invalid_credentials" | "insufficient_balance" | "rate_limited" | "timeout" | "malformed_response" | "upstream_error";
 

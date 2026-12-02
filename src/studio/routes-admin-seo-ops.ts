@@ -3,11 +3,14 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { getPrismaClient, readAcrossWorkspaceSites } from "../infrastructure/db/prisma";
 import { SEO_CAPABILITIES, SeoProviderError } from "../infrastructure/seo/contract";
-import { findSeoProvider } from "../infrastructure/seo/registry";
+import { DEFAULT_CONTROL, findSeoProvider } from "../infrastructure/seo/registry";
+import { ROLLOUT_STAGES, type SeoRollout } from "../infrastructure/seo/rollout";
 import { writeAudit } from "./audit";
 import { badRequest, isUuid, notFound, parseBody, type StudioRequestContext } from "./http-utils";
 import { requirePlatformAdmin } from "./routes-admin";
 import { purgeExpiredSeoData } from "./seo-cache";
+import { readSeoControl } from "./seo-control";
+import { seoHealth } from "./seo-health";
 import { LICENSE_TERMS } from "./seo-licensing";
 import { RUN_STATUSES, costAnalytics, costCsv, economicsView, effectiveBudget, exhaustionHistory, governanceView, listResearchOperations, parseCostFilters, providerHistory, readProviderBalance, researchOperation } from "./seo-operations";
 import { RUN_CONTROLS, controlResearchRun } from "./seo-research/runs";
@@ -30,6 +33,32 @@ export function registerAdminSeoOperationsRoutes(fastify: FastifyInstance) {
     writeAudit({ tenantId: context.tenantId, action, entityType, entityId, actorType: "user", actorUserId: context.userId, metadata });
   const queryOf = (request: FastifyRequest) => request.query as Record<string, string | undefined>;
   const idOf = (request: FastifyRequest) => (request.params as { id: string }).id;
+
+  // ---- Health and rollout ----
+
+  route("GET", "health", () => seoHealth());
+  const rolloutView = async () => {
+    const rollout = (await readSeoControl()).rollout ?? { stage: 4, tenantIds: [], percent: 0 };
+    const tenants = await prisma.tenant.findMany({ select: { id: true, name: true, status: true }, orderBy: { name: "asc" } });
+    return { ...rollout, tenants };
+  };
+  route("GET", "rollout", rolloutView);
+  route("PUT", "rollout", async (context, request, reply) => {
+    const body = parseBody<Partial<Record<keyof SeoRollout, unknown>>>(request);
+    const stage = ROLLOUT_STAGES.find((entry) => entry === body.stage);
+    const percent = body.percent ?? 0;
+    const tenantIds = body.tenantIds ?? [];
+    if (stage === undefined) return badRequest(reply, "unknown stage");
+    if (typeof percent !== "number" || !(percent >= 0 && percent <= 100)) return badRequest(reply, "percent must be between 0 and 100");
+    if (!Array.isArray(tenantIds) || tenantIds.length > 1000 || tenantIds.some((id) => typeof id !== "string" || !isUuid(id))) return badRequest(reply, "invalid tenantIds");
+    const known = await prisma.tenant.count({ where: { id: { in: tenantIds } } });
+    if (known !== new Set(tenantIds).size) return badRequest(reply, "unknown workspace");
+    const before = (await readSeoControl()).rollout;
+    const rollout = { stage, percent, tenantIds: [...new Set(tenantIds as string[])] };
+    await prisma.seoControlSetting.upsert({ where: { id: "global" }, create: { id: "global", mode: DEFAULT_CONTROL.mode, rollout }, update: { rollout, updatedByUserId: context.userId } });
+    await audit(context, "seo.rollout.updated", "seo_control", null, { from: before, to: rollout });
+    return rolloutView();
+  });
 
   // ---- Costs ----
 

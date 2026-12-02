@@ -5,12 +5,11 @@ import { SearchConsoleError } from "../infrastructure/google/search-console";
 import { errorBody, isOneOf, isUuid, badRequest, parseBody, parseOptionalString, requireStudioPermission, type StudioRequestContext } from "./http-utils";
 import { hasStudioPermission, type StudioPermission } from "./security";
 import {
-  completeSearchConsoleConnection,
+  connectSearchConsole,
   disconnectSearchConsole,
   getSearchConsoleStatus,
   listSiteSearchConsoleProperties,
   selectSearchConsoleProperty,
-  startSearchConsoleConnection,
   syncSearchConsole,
 } from "./search-console";
 import { readSeoControl } from "./seo-control";
@@ -21,21 +20,21 @@ import { intensityOf, workspaceResearchPolicy } from "./seo-research/policy";
 import { RUN_CONTROLS, controlResearchRun, getResearchRun, requestResearch } from "./seo-research/runs";
 import type { ResearchFocus } from "./seo-research/triggers";
 import { getPrismaClient } from "../infrastructure/db/prisma";
-import { previewResearch, researchAllowance, researchForWorkspace, runForWorkspace, withoutCosts, workspaceKeywordHistory, workspaceKeywords, workspaceOverview, workspacePerformance } from "./seo-workspace";
+import { previewResearch, researchAllowance, researchForWorkspace, runForWorkspace, withoutCosts, workspaceKeywordHistory, workspaceKeywords, workspaceOverview, workspacePerformance, PERFORMANCE_DAYS } from "./seo-workspace";
 
 const prisma = getPrismaClient();
 
 const STATUS: Record<string, number> = {
-  site_not_found: 404, opportunity_not_found: 404, keyword_not_found: 404, search_console_not_connected: 409, search_console_not_configured: 503, opportunity_already_acted: 409, opportunity_conflicts_with_approved: 409, opportunity_changed: 409,
+  site_not_found: 404, opportunity_not_found: 404, keyword_not_found: 404, search_console_not_connected: 409, opportunity_already_acted: 409, opportunity_conflicts_with_approved: 409, opportunity_changed: 409,
   opportunity_not_revisable: 409, opportunity_not_approved: 409, optimization_page_not_managed: 409, generation_in_flight: 409,
-  search_console_syncing: 409, external_seo_stopped: 409, site_base_url_required: 400, search_console_unknown_state: 400, search_console_state_expired: 400, search_console_property_not_allowed: 400, invalid_profile: 400, invalid_weights: 400,
+  search_console_syncing: 409, external_seo_stopped: 409, site_base_url_required: 400, search_console_property_not_allowed: 400, invalid_profile: 400, invalid_weights: 400,
   research_run_not_found: 404, research_run_not_controllable: 409, research_already_running: 409, research_disabled: 409, research_manual_only: 409, invalid_corrections: 400, invalid_policy: 400,
   invalid_priority_topics: 400, invalid_holdout_percent: 400, url_required: 400, url_not_of_this_site: 400,
 };
 
 function fail(reply: FastifyReply, error: unknown) {
   if (error instanceof SearchConsoleError) {
-    const status = error.kind === "not_configured" ? 503 : error.kind === "quota" ? 429 : error.kind === "transient" ? 502 : 409;
+    const status = error.kind === "invalid" ? 400 : error.kind === "quota" ? 429 : error.kind === "transient" ? 502 : 409;
     return reply.code(status).send(errorBody(reply, `search_console_${error.kind}`, error.message));
   }
   const code = error instanceof Error ? error.message : String(error);
@@ -44,6 +43,22 @@ function fail(reply: FastifyReply, error: unknown) {
 }
 
 type Params = { siteId: string; id?: string };
+
+/** Writes per minute of one person or API key: they crawl, compute or start work. */
+const WRITES_PER_MINUTE = 60;
+const writes = new Map<string, { minute: number; count: number }>();
+/** shortcut: counted per API process, move to Redis when there is more than one. */
+function tooManyWrites(key: string, now = Date.now()): boolean {
+  const minute = Math.floor(now / 60_000);
+  if (writes.size > 10_000) for (const [id, entry] of writes) if (entry.minute !== minute) writes.delete(id);
+  const entry = writes.get(key);
+  if (!entry || entry.minute !== minute) {
+    writes.set(key, { minute, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > WRITES_PER_MINUTE;
+}
 
 /** Subjects a person asks to research. */
 function parseFocus(value: unknown): ResearchFocus | null {
@@ -63,6 +78,7 @@ export function registerSeoIntelligenceRoutes(fastify: FastifyInstance) {
       handler: async (request, reply) => {
         const context = await requireStudioPermission(request, reply, permission);
         if (!context) return;
+        if (method !== "GET" && tooManyWrites(`${context.tenantId}:${context.userId ?? "key"}`)) return reply.code(429).header("retry-after", "60").send(errorBody(reply, "rate_limited", "Too many requests, try again in a minute"));
         const params = request.params as Params;
         if (!isUuid(params.siteId) || (params.id !== undefined && !isUuid(params.id))) return badRequest(reply, "invalid id");
         try {
@@ -76,24 +92,13 @@ export function registerSeoIntelligenceRoutes(fastify: FastifyInstance) {
 
   route("GET", "search-console", "analytics.read", (context, { siteId }) => getSearchConsoleStatus(context.tenantId, siteId));
 
-  // The flow is tied to the person who starts it, so an API key cannot.
-  route("POST", "search-console/connect", "integrations.manage", async (context, { siteId }, _request, reply) => {
+  // The key is write-only: it is encrypted at once and never returned.
+  route("POST", "search-console/connect", "integrations.manage", async (context, { siteId }, request, reply) => {
     if (!context.userId) return reply.code(403).send(errorBody(reply, "user_required", "Search Console is connected by a signed-in user"));
-    return startSearchConsoleConnection(context.tenantId, siteId, context.userId);
-  });
-
-  fastify.post("/v2/search-console/complete", async (request, reply) => {
-    const context = await requireStudioPermission(request, reply, "integrations.manage");
-    if (!context) return;
-    const body = parseBody<{ state?: string; code?: string }>(request);
-    const state = parseOptionalString(body.state);
-    const code = parseOptionalString(body.code);
-    if (!state || !code || !context.userId) return badRequest(reply, "state and code are required");
-    try {
-      return reply.send(await completeSearchConsoleConnection(context.tenantId, context.userId, { state, code }));
-    } catch (error) {
-      return fail(reply, error);
-    }
+    const key = parseOptionalString(parseBody<{ serviceAccountKey?: string }>(request).serviceAccountKey);
+    if (!key || key.length > 10_000) return badRequest(reply, "serviceAccountKey is required");
+    await connectSearchConsole(context.tenantId, siteId, context.userId, key);
+    return getSearchConsoleStatus(context.tenantId, siteId);
   });
 
   route("GET", "search-console/properties", "integrations.manage", async (context, { siteId }) => ({ items: await listSiteSearchConsoleProperties(context.tenantId, siteId) }));
@@ -155,12 +160,13 @@ export function registerSeoIntelligenceRoutes(fastify: FastifyInstance) {
     return workspaceKeywords(context.tenantId, siteId, { search: text("search"), view: text("view"), cluster: text("cluster"), intent: text("intent"), sort: text("sort"), page: Math.trunc(Number(query.page)) || 1 });
   });
   route("GET", "seo-keywords/:id/history", "analytics.read", (context, { siteId, id }) => workspaceKeywordHistory(context.tenantId, siteId, id!));
-  route("GET", "seo-performance", "analytics.read", (context, { siteId }, request) => workspacePerformance(context.tenantId, siteId, (request.query as { days?: string }).days === "90" ? 90 : 28));
+  route("GET", "seo-performance", "analytics.read", (context, { siteId }, request) => workspacePerformance(context.tenantId, siteId, PERFORMANCE_DAYS.find((option) => String(option) === (request.query as { days?: string }).days) ?? 28));
 
   // Research. Reading never buys; a run buys only through the manager and the governor.
   route("GET", "seo-research", "analytics.read", (context, { siteId }) => researchForWorkspace(context.tenantId, siteId));
-  route("PUT", "seo-research/profile", "projects.manage", async (context, { siteId }, request) => {
+  route("PUT", "seo-research/profile", "projects.manage", async (context, { siteId }, request, reply) => {
     const body = parseBody<{ corrections?: unknown; reviewed?: boolean }>(request);
+    if (body.corrections === undefined && body.reviewed !== true) return badRequest(reply, "corrections or reviewed is required");
     return withoutCosts(await saveResearchProfile(context.tenantId, siteId, { corrections: body.corrections, reviewed: body.reviewed === true }, context.userId));
   });
   // A workspace sets its goals; how much a run may spend is the platform's.

@@ -133,6 +133,16 @@ export function isKeywordVariant(a: string, b: string): boolean {
   return [...small].every((token) => large.has(token));
 }
 
+const ENGLISH_MARKERS = new Set(["the", "of", "how", "what", "where", "which", "why", "best", "about", "with", "article", "articles", "magazine", "magazines", "newspaper", "read", "behind", "paywall", "feature", "opinion", "watch", "free"]);
+const SPANISH_MARKERS = new Set(["de", "del", "la", "el", "los", "las", "en", "y", "para", "por", "con", "ver", "donde", "que", "como", "cual", "hoy", "mejores", "pelicula", "peliculas", "programacion", "canal", "canales", "cuando", "estreno", "estrenos"]);
+
+/** English query in a Spanish market ("vogue articles"): Google answers seeds with them, but a Spanish site cannot write them. Titles like "dónde ver the walking dead" keep a Spanish word and pass. */
+export function isForeignKeyword(keyword: string, language: string | undefined): boolean {
+  if (language !== "es") return false;
+  const words = keyword.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return words.some((word) => ENGLISH_MARKERS.has(word)) && !words.some((word) => SPANISH_MARKERS.has(word));
+}
+
 /** Pure ranking: drop off-topic, cannibalizing and no-demand keywords, score, fold variants into the strongest. */
 export function rankKeywordCandidates(
   metrics: Array<KeywordMetrics & { origin?: KeywordOrigin | null; firstParty?: FirstPartyEvidence }>,
@@ -158,6 +168,10 @@ export function rankKeywordCandidates(
     seen.add(key);
     if (ranking.has(key)) {
       reject("already_ranking");
+      continue;
+    }
+    if (isForeignKeyword(keyword, seoMarket(context.site.locale)?.language)) {
+      reject("off_topic");
       continue;
     }
     const brief = { topic: keyword, primaryKeyword: keyword, targetQuery: keyword, topicCluster: null, contentType: "guide", primaryIntent: "informational" } as never;
@@ -256,9 +270,12 @@ function seedOrigin(seed: string, context: Pick<EditorialPlanningContext, "profi
   return (context.profile?.mainTopics ?? []).some((topic) => normalizeKeyword(topic) === seed) ? "site_topic" : "cluster";
 }
 
+// URL-path clusters ("article", "blog") are not topics: as seeds they pull English queries like "vogue article".
+const GENERIC_CLUSTERS = /^(articles?|blog|posts?|news|noticias|page|pages|category|tag|tags)$/;
+
 /** Seeds: open content-gap opportunities first (topics competitors cover and the site does not), then the site's own topics. */
 export function keywordSeeds(context: Pick<EditorialPlanningContext, "profile" | "clusters">, opportunityTopics: string[] = []): string[] {
-  const raw = [...opportunityTopics.slice(0, 2), ...(context.profile?.mainTopics ?? []), ...context.clusters.map((cluster) => cluster.name)];
+  const raw = [...opportunityTopics.slice(0, 2), ...(context.profile?.mainTopics ?? []), ...context.clusters.map((cluster) => cluster.name).filter((name) => !GENERIC_CLUSTERS.test(normalizeKeyword(name)))];
   const out: string[] = [];
   for (const seed of raw.map(normalizeKeyword)) if (seed && !out.includes(seed)) out.push(seed);
   return out.slice(0, MAX_SEEDS);

@@ -4,7 +4,7 @@
 // candidates derived from the site's detected topics (curated source packs and,
 // when configured, the web search provider). Every candidate is fetched and
 // parsed through the SSRF-guarded source HTTP client before it is called
-// "verified". Nothing is subscribed automatically: recommendations are
+// "verified". Onboarding then accepts the best verified ones in the site's language (site-source-setup.ts); the rest are
 // reviewed by an operator, and accepting one creates a ContentSource that
 // keeps the recommendation's provenance.
 
@@ -401,9 +401,12 @@ export async function discoverSourceRecommendations(tenantId: string, siteId: st
 registerOnboardingStep("sources", async ({ tenantId, siteId }) => {
   const result = await discoverSourceRecommendations(tenantId, siteId);
   const skipped = result.skipped.length ? ` Skipped: ${result.skipped.join(", ")}.` : "";
+  // Lazy: site-source-setup imports this module.
+  const { setupSiteSources } = await import("./site-source-setup");
+  const setup = await setupSiteSources(tenantId, siteId);
   return {
-    summary: `Found ${result.candidates} source candidate(s): ${result.firstParty} first-party, ${result.external} external; ${result.verified} verified, ${result.failed} failed verification. Review them in Sources.${skipped}`,
-    counts: { candidates: result.candidates, verified: result.verified, failed: result.failed, firstParty: result.firstParty, external: result.external, created: result.created },
+    summary: `Found ${result.candidates} source candidate(s): ${result.firstParty} first-party, ${result.external} external; ${result.verified} verified, ${result.failed} failed verification. Accepted ${setup.accepted} for rewrites${setup.rewriteShare !== null ? ` (${setup.rewriteShare}% of each plan)` : ""}.${skipped}`,
+    counts: { candidates: result.candidates, verified: result.verified, failed: result.failed, firstParty: result.firstParty, external: result.external, created: result.created, accepted: setup.accepted },
   };
 });
 

@@ -4,6 +4,7 @@
 import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { normalizeKeyword, seoMarket } from "../infrastructure/seo/contract";
+import { rolloutAllows } from "../infrastructure/seo/rollout";
 import { addDays, day, getSearchConsoleStatus } from "./search-console";
 import { readSeoControl } from "./seo-control";
 import { applicableBudgets, budgetUse } from "./seo-governor";
@@ -85,7 +86,7 @@ async function allowanceOf(tenantId: string, siteId: string, now = new Date()): 
   const remainingUsd = Math.min(Number.MAX_SAFE_INTEGER, ...own.map((row) => row.remainingUsd));
   const usedPercent = Math.min(100, Math.round((tightest?.used ?? 0) * 100));
   const state: ResearchAllowance["state"] = control.emergencyStop ? "stopped"
-    : control.mode === "disabled" ? "disabled"
+    : control.mode === "disabled" || !rolloutAllows(control.rollout, tenantId) ? "disabled"
       : !provider ? "no_provider"
         : remainingUsd <= 0 ? "exhausted"
           : rows.some((row) => (row.scope === "global" || row.scope === "provider") && row.remainingUsd <= 0) ? "platform_limit"
@@ -272,7 +273,10 @@ export async function workspaceKeywordHistory(tenantId: string, siteId: string, 
 
 // ---- Performance ----
 
-export async function workspacePerformance(tenantId: string, siteId: string, days: 28 | 90) {
+/** The ranges Search Console offers: 7 and 28 days, 3 and 16 months. */
+export const PERFORMANCE_DAYS = [7, 28, 90, 480] as const;
+
+export async function workspacePerformance(tenantId: string, siteId: string, days: (typeof PERFORMANCE_DAYS)[number]) {
   await requireSite(tenantId, siteId);
   const connection = await getSearchConsoleStatus(tenantId, siteId);
   const [actions, outcomes, publications] = await Promise.all([
@@ -286,8 +290,8 @@ export async function workspacePerformance(tenantId: string, siteId: string, day
   if (!through) return withoutCosts({ ...base, organic: null, series: [], pages: [], queries: [], newContent: publications.map((row) => ({ ...row, clicks: null, impressions: null })) });
   const from = addDays(through, 1 - days);
   const [series, current, previous, queries, summary] = await Promise.all([
-    prisma.$queryRaw<Array<{ date: string; clicks: number; impressions: number }>>`
-      SELECT to_char(date, 'YYYY-MM-DD') AS date, SUM(clicks)::int AS clicks, SUM(impressions)::int AS impressions FROM search_performance
+    prisma.$queryRaw<Array<{ date: string; clicks: number; impressions: number; position: number | null }>>`
+      SELECT to_char(date, 'YYYY-MM-DD') AS date, SUM(clicks)::int AS clicks, SUM(impressions)::int AS impressions, (SUM(position_sum) / NULLIF(SUM(impressions), 0))::float8 AS position FROM search_performance
       WHERE tenant_id = ${tenantId}::uuid AND site_id = ${siteId}::uuid AND dataset = 'site' AND date BETWEEN ${day(from)}::date AND ${day(through)}::date GROUP BY date ORDER BY date`,
     pageTotals(tenantId, siteId, from, through), pageTotals(tenantId, siteId, addDays(from, -days), addDays(from, -1)),
     prisma.$queryRaw<Array<{ query: string; clicks: number; impressions: number; position: number | null }>>`

@@ -1,6 +1,6 @@
 import { activityLabel, humanError, autopilotHeadline, difficultyLabel, planChip, setupSteps } from './overview-model';
 
-const facts = { websiteConnected: false, siteAnalyzed: false, planReady: false, autopilotMode: null, automationEnabled: false, instagramConnected: false, xConnected: false, sourceCount: 0 } as const;
+const facts = { websiteConnected: false, siteAnalyzed: false, planReady: false, autopilotMode: null, automationEnabled: false, instagramConnected: false, xConnected: false, searchConsoleConnected: false, sourceCount: 0 } as const;
 
 describe('overview model', () => {
   it('requires only connecting the website; the rest can be skipped', () => {

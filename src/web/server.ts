@@ -42,6 +42,13 @@ export function buildServer() {
     bodyLimit: 1_048_576,
   });
 
+  // A bodyless DELETE/POST that still says application/json is not an error; anything else keeps the default (safe) parser.
+  const defaultJson = server.getDefaultJsonParser("error", "error");
+  server.removeContentTypeParser("application/json");
+  server.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) =>
+    body === "" ? done(null, undefined) : defaultJson(request, body as string, done),
+  );
+
   // Per-request context so model calls use the workspace's AI choice (Settings → AI).
   server.addHook("onRequest", aiRequestContextHook);
   server.addHook("onRequest", siteRequestContextHook);

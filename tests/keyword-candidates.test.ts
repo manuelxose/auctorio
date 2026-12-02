@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseKeywordOverview, type KeywordMetrics } from "../src/infrastructure/seo/dataforseo";
-import { isKeywordVariant, keywordOpportunityScore, keywordScoreParts, rankKeywordCandidates, type KeywordCandidate } from "../src/studio/keyword-candidates";
+import { isForeignKeyword, isKeywordVariant, keywordOpportunityScore, keywordScoreParts, rankKeywordCandidates, type KeywordCandidate } from "../src/studio/keyword-candidates";
 import { resolveWeights } from "../src/studio/seo-intelligence/scoring";
 import { applyMeasuredKeywords, keywordAssignmentBlock } from "../src/studio/editorial-plan";
 import { screenKeywords } from "../src/studio/plan-keywords";
@@ -106,4 +106,12 @@ test("Add keywords folds a variant into the first keyword instead of a second ar
   const screen = screenKeywords(["programacion la 2", "programación la 2 hoy"], context);
   assert.deepEqual(screen.kept, ["programacion la 2"]);
   assert.deepEqual(screen.dropped, [{ keyword: "programación la 2 hoy", reason: "variant" }]);
+});
+
+test("isForeignKeyword: English queries are dropped for Spanish sites, Spanish ones with English titles are kept", () => {
+  assert.equal(isForeignKeyword("new york times articles", "es"), true);
+  assert.equal(isForeignKeyword("the guardian articles", "es"), true);
+  assert.equal(isForeignKeyword("dónde ver the walking dead", "es"), false);
+  assert.equal(isForeignKeyword("programación la 2 hoy", "es"), false);
+  assert.equal(isForeignKeyword("new york times articles", "en"), false);
 });

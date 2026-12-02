@@ -5,6 +5,8 @@ import { getPrismaClient } from "../infrastructure/db/prisma";
 import { normalizeKeyword, type KeywordMetrics } from "../infrastructure/seo/contract";
 import { acquireSeo, seoRoute, type SeoRoute, type SeoScope } from "./seo-manager";
 import { structuredEvent } from "../shared/utils/logger";
+import { keywordOpportunityScore, keywordScoreParts, keywordScoringFor, REACHABLE_DIFFICULTY } from "./keyword-candidates";
+import type { Prisma } from "@prisma/client";
 
 const prisma = getPrismaClient();
 
@@ -43,7 +45,7 @@ export async function enrichPlanItemsWithKeywordMetrics(
 ): Promise<number> {
   const items = await prisma.editorialPlanItem.findMany({
     where: { tenantId, planId, primaryKeyword: { not: null }, keywordMetricsSource: null },
-    select: { id: true, siteId: true, primaryKeyword: true, site: { select: { locale: true, type: true } } },
+    select: { id: true, siteId: true, primaryKeyword: true, relevanceScore: true, searchIntent: true, metadata: true, site: { select: { id: true, locale: true, type: true } } },
   });
   if (items.length === 0) return 0;
   try {
@@ -63,6 +65,7 @@ export async function enrichPlanItemsWithKeywordMetrics(
         })
       : new Map<string, number | null>();
     const now = new Date();
+    const scoring = items[0].site ? await keywordScoringFor(tenantId, items[0].site, null) : undefined;
     let checked = 0;
     for (const item of items) {
       const key = normalizeKeyword(item.primaryKeyword!);
@@ -72,12 +75,26 @@ export async function enrichPlanItemsWithKeywordMetrics(
       // The fallback was not answered either (not worth its price yet, or failed): no volume is known, which is not "no demand".
       if (found?.volume == null && volumeRoute.provider && !ads.has(key) && found?.difficulty == null) continue;
       checked += 1;
+      const byAds = adsVolume !== null && !!volumeRoute.provider;
+      const volume = byAds ? adsVolume : found?.volume ?? null;
+      const difficulty = byAds ? null : found?.difficulty ?? null;
+      const source = byAds ? volumeRoute.sourceTag : route.sourceTag;
+      // Same deterministic score the planner gives measured keywords, so the item reads as measured everywhere.
+      const scoreInput = { volume, difficulty, relevance: item.relevanceScore ?? null, intent: found?.intent ?? item.searchIntent ?? null };
+      const parts = keywordScoreParts(scoreInput, REACHABLE_DIFFICULTY, scoring);
+      const score = parts ? keywordOpportunityScore(scoreInput, REACHABLE_DIFFICULTY, scoring) : null;
+      const metadata = (item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata) ? item.metadata : {}) as Record<string, unknown>;
+      const previous = (metadata.selection ?? {}) as Record<string, unknown>;
+      const selection = parts
+        ? { researchId: null, rank: null, origin: null, ...previous, source, score, parts, intent: scoreInput.intent, metrics: "measured", metricsAt: now.toISOString() }
+        : previous;
       await prisma.editorialPlanItem.update({
         where: { id: item.id },
         // Source is set even when the provider has no data: "checked, unknown" is not "never checked".
-        data: adsVolume !== null && volumeRoute.provider
-          ? { searchVolume: adsVolume, keywordDifficulty: null, keywordMetricsSource: volumeRoute.sourceTag, keywordMetricsAt: now }
-          : { searchVolume: found?.volume ?? null, keywordDifficulty: found?.difficulty ?? null, keywordMetricsSource: route.sourceTag, keywordMetricsAt: now },
+        data: {
+          searchVolume: volume, keywordDifficulty: difficulty, keywordMetricsSource: source, keywordMetricsAt: now,
+          ...(parts ? { opportunityScore: score, metadata: { ...metadata, selection } as Prisma.InputJsonValue } : {}),
+        },
       });
     }
     structuredEvent("keyword_metrics.enriched", { tenantId, planId, items: checked });

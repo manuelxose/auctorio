@@ -8,7 +8,7 @@ import { fetchUrl, guardedLookup, isPrivateIp, readCapped, validateScrapeUrl } f
 import { SEO_CAPABILITIES, SeoProviderError, isWebCapability, seoMarket } from "../src/infrastructure/seo/contract";
 import { seoCacheKey } from "../src/infrastructure/seo/policy";
 import { DEFAULT_CONTROL, selectSeoProvider, type SeoControl } from "../src/infrastructure/seo/registry";
-import { firecrawlProvider, tavilyProvider } from "../src/infrastructure/seo/web";
+import { crawl4aiProvider, tavilyProvider } from "../src/infrastructure/seo/web";
 import { licenseFact } from "../src/studio/editorial-engine/fact-safety";
 import type { LedgerFact } from "../src/studio/editorial-engine/types";
 import { videoNeeded } from "../src/studio/editorial-engine/visuals";
@@ -150,9 +150,9 @@ test("a draft that changes a public page is marked for approval", () => {
 
 // ---- Web providers ----
 
-test("Tavily and Firecrawl answer through the contract, never leak the key and are chosen whatever the mode of the SEO providers", async () => {
-  const saved = { key: process.env.TAVILY_API_KEY, fire: process.env.FIRECRAWL_API_KEY, provider: process.env.WEB_INTELLIGENCE_PROVIDER };
-  Object.assign(process.env, { TAVILY_API_KEY: "tv_secret", FIRECRAWL_API_KEY: "fc_secret" });
+test("Tavily and Crawl4AI answer through the contract, never leak the key and are chosen whatever the mode of the SEO providers", async () => {
+  const saved = { key: process.env.TAVILY_API_KEY, fire: process.env.CRAWL4AI_API_KEY, provider: process.env.WEB_INTELLIGENCE_PROVIDER };
+  Object.assign(process.env, { TAVILY_API_KEY: "tv_secret", CRAWL4AI_API_KEY: "c4_secret" });
   const sent: Array<{ url: string; body: any; headers: any }> = [];
   const answer = (body: unknown, status = 200) => (async (url: string, init: RequestInit) => {
     sent.push({ url: String(url), body: JSON.parse(String(init.body)), headers: init.headers });
@@ -164,8 +164,10 @@ test("Tavily and Firecrawl answer through the contract, never leak the key and a
     assert.deepEqual([tavily.data.map((row) => row.domain), tavily.partial, tavily.billedUsd], [["a.test"], true, null]);
     const page = await tavilyProvider.run("web_extract", { market, url: "https://a.test/x" }, answer({ results: [{ raw_content: "text", title: "T" }] }));
     assert.deepEqual([page.data[0].articleText, page.data[0].title], ["text", "T"]);
-    const fire = await firecrawlProvider.run("web_search", { market, keyword: "x", freshnessHours: 24 }, answer({ data: [{ url: "https://b.test", title: "B", description: "d" }] }));
-    assert.deepEqual([fire.data[0].domain, sent[2].body.country, sent[2].body.tbs], ["b.test", "es", "qdr:d"]);
+    const fire = await crawl4aiProvider.run("web_search", { market, keyword: "x", freshnessHours: 24 }, answer({ rows: [{ url: "https://b.test", title: "B", snippet: "d" }] }));
+    assert.deepEqual([fire.data[0].domain, fire.data[0].description, sent[2].body, sent[2].url], ["b.test", "d", { q: "x" }, "https://api.crawl4ai.com/tools/search"]);
+    const read = await crawl4aiProvider.run("web_extract", { market, url: "https://b.test/a" }, answer({ data: { ok: true, markdown: "# Hola", parse: { metadata: { title: "T" } } } }));
+    assert.deepEqual([read.data[0].articleText, read.data[0].title], ["# Hola", "T"]);
     for (const [status, code, billed] of [[401, "invalid_credentials", 0], [432, "insufficient_balance", 0], [429, "rate_limited", 0], [500, "upstream_error", null]] as const) {
       const error: SeoProviderError = await tavilyProvider.run("web_search", { market, keyword: "x" }, answer({}, status)).then(() => assert.fail(), (failure) => failure);
       assert.deepEqual([error.code, error.billedUsd, error.message.includes("secret")], [code, billed, false]);
@@ -180,10 +182,10 @@ test("Tavily and Firecrawl answer through the contract, never leak the key and a
     assert.equal(code({ mode: "disabled" }), "external_disabled");
     assert.equal(code({ emergencyStop: true }), "emergency_stop");
     assert.equal(code({ providers: { ...DEFAULT_CONTROL.providers, tavily: { enabled: false, priority: 1 } } }), "provider_disabled");
-    for (const capability of SEO_CAPABILITIES.filter(isWebCapability)) assert.ok(tavilyProvider.quote(capability, {} as never).maxUsd! > 0 && firecrawlProvider.quote(capability, {} as never).maxUsd! > 0);
+    for (const capability of SEO_CAPABILITIES.filter(isWebCapability)) assert.ok(tavilyProvider.quote(capability, {} as never).maxUsd! > 0 && crawl4aiProvider.quote(capability, {} as never).maxUsd! > 0);
     assert.notEqual(seoCacheKey(tavilyProvider, "web_search", market, "x", { freshnessHours: 24 }), seoCacheKey(tavilyProvider, "web_search", market, "x"), "what happened today is another question");
   } finally {
-    for (const [name, value] of [["TAVILY_API_KEY", saved.key], ["FIRECRAWL_API_KEY", saved.fire], ["WEB_INTELLIGENCE_PROVIDER", saved.provider]] as const) {
+    for (const [name, value] of [["TAVILY_API_KEY", saved.key], ["CRAWL4AI_API_KEY", saved.fire], ["WEB_INTELLIGENCE_PROVIDER", saved.provider]] as const) {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
     }

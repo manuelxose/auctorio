@@ -184,6 +184,13 @@ test("approved pillar alias scores like a known cluster and records why", () => 
   assert.ok(verdict.reasons.some((r) => r.includes('approved strategy pillar "Programación TV"')), JSON.stringify(verdict));
 });
 
+test("relevance guardrail: off-topic terms match whole words only (nominadas is not nómina)", () => {
+  const profile = { mainTopics: ["cine"], categories: [], commercialTopics: [], evergreenTopics: [], newsTopics: [], sportsTopics: [], topicClusters: [], contentTypes: [], detectedSiteType: "media" } as unknown as Parameters<typeof computeSiteRelevanceScore>[1];
+  const brief = (t: string) => ({ topic: t, contentType: "guide", primaryIntent: "informational", targetQuery: t, primaryKeyword: t }) as never;
+  assert.ok(!computeSiteRelevanceScore(brief("goya"), profile, "Premios Goya: películas nominadas").reasons.some((r) => r.includes("off-topic")));
+  assert.ok(computeSiteRelevanceScore(brief("nómina"), profile, "Cómo calcular tu nómina").rejected);
+});
+
 // ────────────────────────────────────────────────────────────── SEO signals and opportunities
 
 const page = (over: Partial<import("../src/studio/site-intelligence/signals").SignalPage> = {}) => ({

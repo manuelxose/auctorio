@@ -14,12 +14,14 @@ import { buildStoryBrief } from "../editorial-engine/brief-builder";
 import { LENGTH_BY_TYPE } from "../editorial-engine/classifier";
 import { formatInternalUrl, LENGTH_MODES, readArticleTargetsOverride, renderWritingGuidance, resolveArticleTargets, resolveBrandSettings, resolveVisualSettings, resolveWritingSettings, wordTargetRange } from "../editorial-engine/structure";
 import { youtubeVideoFor } from "../youtube-videos";
-import { hasContactCard, hasMapCard, readBrandSettings, renderBrandGuidance, resolveBrand, type ResolvedBrand } from "../editorial-engine/brand";
+import { hasContactCard, hasMapCard, readBrandSettings, renderBrandGuidance, resolveBrand, type ResolvedBrand } from "../editorial-engine/brand";
+
 import { crawlBrand, withCrawledBrand } from "../brand-colors";
 import type { FactSafetyReport } from "../editorial-engine/fact-safety";
 import { isArticleType, type ArticleType, type EngineEntity, type EngineInternalLink, type LedgerFact, type SearchIntent } from "../editorial-engine/types";
 import { videoNeeded, type VisualSettings } from "../editorial-engine/visuals";
 import type { BriefArtifact, PreparedInput, PreparedResearch, ProductionRequestOptions } from "./types";
+import { enrichSourceItem } from "../source-enrichment";
 
 const prisma = getPrismaClient();
 
@@ -170,6 +172,33 @@ export function planEvidenceToLedger(sourceEvidence: unknown): { facts: LedgerFa
   return { facts, groups: groups.size };
 }
 
+/** Paragraphs of a long text as at most `max` statements of up to 400 characters. Pure. */
+export function textStatements(text: string, max = 12): string[] {
+  const out: string[] = [];
+  for (const paragraph of text.split(/\n{2,}|(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/)) {
+    const clean = paragraph.replace(/[#*_>`]|\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim();
+    if (clean.length < 40) continue;
+    out.push(clean.slice(0, 400));
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** Rewrite slot: the crawled article (full text read by Crawl4AI or the HTML fetch) as page facts of its publisher. */
+async function sourceItemLedger(tenantId: string, sourceItemId: string): Promise<{ facts: LedgerFact[]; groups: number }> {
+  await enrichSourceItem(tenantId, sourceItemId);
+  const item = await prisma.sourceItem.findFirst({ where: { id: sourceItemId, tenantId }, select: { id: true, sourceId: true, canonicalUrl: true, sourceUrl: true, cleanedText: true, description: true, source: { select: { trustScore: true } } } });
+  if (!item) return { facts: [], groups: 0 };
+  const url = item.canonicalUrl ?? item.sourceUrl ?? null;
+  const host = hostOf(url);
+  const trust = Math.max(0, Math.min(1, item.source?.trustScore ?? 0.5));
+  const facts = textStatements(item.cleanedText ?? item.description ?? "").map((statement, index): LedgerFact => ({
+    factKey: `source_${index + 1}`, statement, publisher: host, publisherGroup: host ?? "source", sourceUrl: url, confidence: trust,
+    verificationStatus: "unverified", conflictingStatements: [], supportingGroups: 1, evidenceKind: "page", origin: { sourceId: item.sourceId, itemId: item.id },
+  }));
+  return { facts, groups: facts.length ? 1 : 0 };
+}
+
 // ────────────────────────────────────────────────────────────── Prepare
 
 /** Source facts already stored on the project's topic (source-item projects), as ledger entries. */
@@ -315,7 +344,9 @@ export async function preparePlanItemInput(
   const headline = item.finalSuggestedTitle || item.workingTitle || item.title;
   const keyword = item.primaryKeyword || item.targetQuery || headline;
   const isGuide = mapArticleType(item as unknown as Record<string, unknown>, generation) === "guide";
-  const planEvidence = planEvidenceToLedger(item.sourceEvidence);
+  const planned = planEvidenceToLedger(item.sourceEvidence);
+  const rewrite = item.sourceItemId ? await sourceItemLedger(tenantId, item.sourceItemId) : { facts: [], groups: 0 };
+  const planEvidence = { facts: [...rewrite.facts, ...planned.facts], groups: planned.groups + rewrite.groups };
   // Links are primary (BLG parity M4): enough internal candidates for the target, and the pages Google ranks
   // for the keyword as citable external sources (own site and accepted competitors excluded).
   const targets = resolveArticleTargets(planningSettings?.articleTargets, generation.articleTargets);

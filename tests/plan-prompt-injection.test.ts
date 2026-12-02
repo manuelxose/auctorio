@@ -29,3 +29,14 @@ test("replacing a proposal drops its stored brief from the plan output", () => {
   const kept = withoutReplacedBriefs([{ workingTitle: "Old" }, { workingTitle: "Keep" }], ["Old"]);
   assert.deepEqual(kept, [{ workingTitle: "Keep" }]);
 });
+
+test("planning context cites crawled articles with a sourceType the brief schema accepts", () => {
+  const context = {
+    site: { name: "S", type: "generic_rest", locale: "es", baseUrl: null },
+    profile: null, approvedStrategy: null, topIndexedPages: [], searchTargets: [], existingPlanQueries: [], existingPlanTitles: [], recentProjectTitles: [], sourceTitles: [],
+    evidence: [{ sourceType: "source_item", title: "Estreno", url: "https://x.test/estreno" }],
+  } as unknown as EditorialPlanningContext;
+  const out = renderPlanningContext(context, { mode: "balanced" } as never);
+  assert.match(out, /- \[source\] Estreno/);
+  assert.doesNotMatch(out, /source_item/);
+});

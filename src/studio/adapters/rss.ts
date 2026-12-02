@@ -69,7 +69,7 @@ export function parseRssItems(xml: string, sourceUrl: string, maxItems: number):
   if (XMLValidator.validate(xml) !== true) {
     throw new Error("source_xml_invalid");
   }
-  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
+  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", htmlEntities: true }); // feeds write quotes and accents as &#8220; / &#225;
   const parsed = parser.parse(xml) as Record<string, unknown>;
   const channel = readRssChannel(parsed);
   if (!channel) {

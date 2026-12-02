@@ -7,6 +7,7 @@ export type SearchConsoleStatus = {
   configured: boolean;
   status: 'not_connected' | 'pending_property' | 'active' | 'revoked' | 'forbidden' | 'disconnected';
   property: string | null;
+  serviceAccount: string | null;
   syncedFrom: string | null;
   syncedThrough: string | null;
   dataAgeDays: number | null;
@@ -112,7 +113,7 @@ export type KeywordHistory = {
 export type SeoPerformance = {
   connection: SearchConsoleStatus;
   organic: Organic | null;
-  series: Array<{ date: string; clicks: number; impressions: number }>;
+  series: Array<{ date: string; clicks: number; impressions: number; position: number | null }>;
   pages: Array<Figures & { page: string; previousClicks: number | null }>;
   queries: Array<{ query: string; clicks: number; impressions: number; position: number | null }>;
   newContent: Array<{ id: string; externalUrl: string; publishedAt: string; project: { id: string; title: string } | null; clicks: number | null; impressions: number | null }>;
@@ -133,11 +134,8 @@ export class SeoIntelligenceApiService {
   connection(siteId: string): Observable<SearchConsoleStatus> {
     return this.http.get<SearchConsoleStatus>(`${this.site(siteId)}/search-console`);
   }
-  connect(siteId: string): Observable<{ url: string }> {
-    return this.http.post<{ url: string }>(`${this.site(siteId)}/search-console/connect`, {});
-  }
-  complete(state: string, code: string): Observable<{ siteId: string }> {
-    return this.http.post<{ siteId: string }>(`${this.base}/search-console/complete`, { state, code });
+  connect(siteId: string, serviceAccountKey: string): Observable<SearchConsoleStatus> {
+    return this.http.post<SearchConsoleStatus>(`${this.site(siteId)}/search-console/connect`, { serviceAccountKey });
   }
   properties(siteId: string): Observable<{ items: Array<{ property: string; permissionLevel: string }> }> {
     return this.http.get<{ items: Array<{ property: string; permissionLevel: string }> }>(`${this.site(siteId)}/search-console/properties`);
@@ -161,7 +159,7 @@ export class SeoIntelligenceApiService {
   keywordHistory(siteId: string, id: string): Observable<KeywordHistory> {
     return this.http.get<KeywordHistory>(`${this.site(siteId)}/seo-keywords/${id}/history`);
   }
-  performance(siteId: string, days: 28 | 90): Observable<SeoPerformance> {
+  performance(siteId: string, days: number): Observable<SeoPerformance> {
     return this.http.get<SeoPerformance>(`${this.site(siteId)}/seo-performance`, { params: { days } });
   }
   opportunities(siteId: string): Observable<{ items: SeoOpportunity[]; total: number }> {

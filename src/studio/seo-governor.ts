@@ -12,10 +12,12 @@ import { getPrismaClient } from "../infrastructure/db/prisma";
 import { SeoProviderError, type SeoCapability, type SeoErrorCode, type SeoProvider, type SeoQuote } from "../infrastructure/seo/contract";
 import { SEO_PRICING_VERSION, effectiveQuote } from "../infrastructure/seo/pricing";
 import { seoBlockReason, SEO_LOCKS, type SeoLocks, type SeoTrigger } from "../infrastructure/seo/registry";
+import { rolloutAllows, rolloutNeedsCommercialRights } from "../infrastructure/seo/rollout";
 import { structuredEvent } from "../shared/utils/logger";
 import { evaluateAiSpend } from "./cost-budgets";
 import { notify } from "./notifications";
 import { readSeoControl } from "./seo-control";
+import { effectiveLicensing } from "./seo-licensing";
 import { countSeoUsage } from "./seo-usage";
 
 const prisma = getPrismaClient();
@@ -42,6 +44,9 @@ export type SeoPriority = "interactive" | "planning" | "background";
 
 const limit = (scope: SeoBudgetScope, scopeId: string, period: SeoBudgetPeriod, limitUsd: number, patch: Partial<SeoBudgetKey> = {}) => ({ scope, scopeId, operation: "*", allowance: "any", period, limitUsd, ...patch });
 
+/** What a standard site should cost (a month, and its onboarding). Not limits: passing them warns an administrator. */
+export const SEO_SITE_TARGETS_USD = { recurring: 0.25, onboarding: 0.5 };
+
 /** In force without any row. "*" applies to each provider, plan, tenant or site on its own. */
 export const DEFAULT_SEO_BUDGETS: ReadonlyArray<SeoBudgetKey & { limitUsd: number }> = [
   limit("global", "platform", "monthly", 25),
@@ -50,8 +55,8 @@ export const DEFAULT_SEO_BUDGETS: ReadonlyArray<SeoBudgetKey & { limitUsd: numbe
   limit("plan", "*", "monthly", 5), // per tenant on the plan
   limit("tenant", "*", "monthly", 5),
   limit("tenant", "*", "daily", 2),
-  limit("site", "*", "monthly", 3, { allowance: "recurring" }),
-  limit("site", "*", "total", 2, { allowance: "onboarding" }),
+  limit("site", "*", "monthly", 0.75, { allowance: "recurring" }),
+  limit("site", "*", "total", 1.5, { allowance: "onboarding" }),
   limit("site", "*", "daily", 1), // burst protection
   limit("site", "*", "monthly", 0.5, { operation: "search_volume" }),
   // News and discovery run all day: they must not use up what keyword research needs.
@@ -179,6 +184,7 @@ async function reserveNow(input: ReserveInput): Promise<ReserveResult> {
   const upper = effectiveQuote(input.quote(input.keys), provider.id, capability, (await readSeoControl()).pricing);
   const general = await evaluateAiSpend({ tenantId, siteId, kind: input.kind, estimatedCostUsd: upper.maxUsd ?? 0 });
   if (!general.allowed) throw refuse("budget_exhausted", general.reason);
+  const commercialUse = (await effectiveLicensing(provider)).commercialUse;
   try {
     return await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${LOCK_ID})`;
@@ -198,6 +204,8 @@ async function reserveNow(input: ReserveInput): Promise<ReserveResult> {
       const reason = seoBlockReason(provider, capability, null, control, input.trigger, input.locks ?? SEO_LOCKS);
       if (reason) throw refuse(reason, `${capability} ${reason}`);
       if (input.trigger !== "authorized_test") {
+        if (!rolloutAllows(control.rollout, tenantId)) throw refuse("rollout_closed", "external SEO is not open to this workspace yet");
+        if (rolloutNeedsCommercialRights(control.rollout) && commercialUse !== "permitted") throw refuse("commercial_rights_unverified", "its commercial use is not established");
         const circuit = control.circuits[provider.id];
         if (circuit && circuit.until > now) throw refuse("circuit_open", `paused until ${circuit.until.toISOString()} (${circuit.reason ?? "failures"})`);
       }
@@ -232,6 +240,9 @@ async function reserveNow(input: ReserveInput): Promise<ReserveResult> {
       const allowance: SeoAllowance = input.trigger === "authorized_test" ? "admin_test" : onboarding ? "onboarding" : "recurring";
       const budgets = await applicableBudgets(tx, { tenantId, siteId, providerId: provider.id, plan: tenant.plan ?? "none", operation: capability, allowance }, now);
       if (!budgets.some((budget) => budget.scope === "global")) throw refuse("budget_exhausted", "there is no global budget");
+      if (control.rollout?.stage === 2 && input.trigger !== "authorized_test" && !budgets.some((budget) => budget.scope === "tenant" && budget.source === "custom" && budget.period === "monthly" && budget.operation === "*")) {
+        throw refuse("rollout_limit_missing", "a pilot workspace needs its own monthly limit");
+      }
       const use = await budgetUse(tx, budgets, now);
       budgets.forEach((budget, index) => {
         const share = input.priority === "background" && budget.period !== "total" ? BACKGROUND_SHARE : 1;

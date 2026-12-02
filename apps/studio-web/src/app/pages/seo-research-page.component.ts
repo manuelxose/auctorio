@@ -122,7 +122,7 @@ import { ToastService } from '../services/toast.service';
             @if (o.coverage.gaps.length) { <p class="sr-note">Temas sin oportunidades: {{ o.coverage.gaps.slice(0, 12).join(', ') }}</p> }
           </section>
           <section class="au-panel au-panel--padded" aria-labelledby="sr-rules">
-            <div class="advanced-card-header sr-head"><div><h2 class="au-panel__title" id="sr-rules">Cómo se investiga este sitio</h2><p>{{ o.profile.reviewedAt ? 'Perfil revisado el ' + (o.profile.reviewedAt | date: 'd/MM/y') : 'Perfil sin revisar: lo detectado puede no ser exacto' }}</p></div><a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/settings/seo">Cambiar</a></div>
+            <div class="advanced-card-header sr-head"><div><h2 class="au-panel__title" id="sr-rules">Cómo se investiga este sitio</h2><p>{{ o.profile.reviewedAt ? 'Perfil revisado el ' + (o.profile.reviewedAt | date: 'd/MM/y') : 'Perfil sin revisar: lo detectado puede no ser exacto' }}</p></div>@if (canManage()) { <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/settings/seo">Cambiar</a> }</div>
             <dl class="sr-facts">
               <dt>Automatización</dt><dd>{{ modes[o.profile.policy.mode] ?? o.profile.policy.mode }}{{ o.profile.policy.mode === 'automatic' && !o.allowance.automatic ? ' (la plataforma no la tiene permitida ahora)' : '' }}</dd>
               <dt>Temas</dt><dd>{{ (o.profile.topics.value ?? []).slice(0, 10).join(', ') || 'Sin definir' }}</dd>

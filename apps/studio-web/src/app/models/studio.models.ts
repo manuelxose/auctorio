@@ -1047,6 +1047,8 @@ export type CalendarEvent = {
   primaryKeyword?: string | null;
   searchVolume?: number | null;
   keywordDifficulty?: number | null;
+  /** Rewrite slot: the crawled article it rewrites. */
+  rewriteOf?: { source: string | null; url: string | null } | null;
   channel: PublicationChannel;
   /** PublicationState for publications, EditorialPlanItem status for plan items. */
   status: string;

@@ -189,8 +189,8 @@ async function call<C extends SeoCapability>(capability: C, request: SeoRequests
   const charged = within(payload?.costUsd, 1000) ?? within(payment?.costUsd, 1000);
   if (!response.ok) {
     const reason = [text(payload?.code), text(payload?.error)].filter(Boolean).join(" ").slice(0, 200);
-    // A 429 rate_limited and a rejected input are documented as never charged; other failures may be, at an amount the response states.
-    const free = payload?.code === "rate_limited" || payload?.code === "invalid_input" || response.status === 401;
+    // A 429 rate_limited, a rejected input and a refused balance (402) are documented as never charged; other failures may be, at an amount the response states.
+    const free = payload?.code === "rate_limited" || payload?.code === "invalid_input" || response.status === 401 || response.status === 402;
     throw new SeoProviderError(statusCode(response.status), `${ID}_http_${response.status}: ${reason || "no reason given"}`, ID, charged ?? (free ? 0 : null));
   }
 

@@ -16,7 +16,7 @@ const CUSTOMER = [
   '/studio/seo-opportunities', '/studio/competitors?tab=shortlist', '/studio/competitors?tab=coverage', '/studio/competitors?tab=opportunities',
   '/studio/seo-research', '/studio/settings/seo?tab=business', '/studio/settings/seo?tab=research', '/studio/settings/seo?tab=data', '/studio/settings/seo?tab=optimization',
 ];
-const ADMIN = ['providers', 'budgets', 'costs', 'research', 'data', 'economics'].map((tab) => `/studio/admin/seo?tab=${tab}`);
+const ADMIN = ['providers', 'budgets', 'costs', 'research', 'data', 'economics', 'rollout'].map((tab) => `/studio/admin/seo?tab=${tab}`);
 // Angular logs a hydration-stability warning while polling; HTTP 4xx/5xx are asserted separately.
 const noise = /NG0506|Failed to load resource/;
 
@@ -56,7 +56,7 @@ test('customer API responses carry no amounts or provider names', async ({ brows
     if (!/\/v2\/sites\//.test(response.url()) || !(response.headers()['content-type'] ?? '').includes('json')) return;
     const body = await response.json().catch(() => null);
     const walk = (value: unknown, path: string) => {
-      if (typeof value === 'string' && /dataforseo|anyapi|tavily|firecrawl/i.test(value)) leaks.push(`${path}=${value.slice(0, 30)}`);
+      if (typeof value === 'string' && /dataforseo|anyapi|tavily|crawl4ai/i.test(value)) leaks.push(`${path}=${value.slice(0, 30)}`);
       if (value && typeof value === 'object') for (const [key, inner] of Object.entries(value)) {
         // scoring weights ("maintenanceCost") are not money; usd/price/spend keys are.
         if (/usd|price|spend|billed|budget/i.test(key)) leaks.push(`${path}.${key}`);

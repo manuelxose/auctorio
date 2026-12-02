@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { getEnv } from "../shared/utils/env";
+import { getEnv, getSecretEnv } from "../shared/utils/env";
 import { sha256 } from "../shared/utils/hash";
 
 export const STUDIO_PERMISSIONS = [
@@ -100,7 +100,7 @@ export function hashStudioToken(value: string): string {
 }
 
 function buildSecretKey(envName: string, fallbackEnvName: string, fallbackValue: string): Buffer {
-  const secret = getEnv(envName, getEnv(fallbackEnvName, fallbackValue));
+  const secret = getEnv(envName, "") || getSecretEnv(fallbackEnvName, fallbackValue);
   return crypto.createHash("sha256").update(secret).digest();
 }
 
@@ -171,7 +171,7 @@ export function buildStudioProxySignature(input: Omit<StudioSignedContext, "sign
   return crypto
     .createHmac(
       "sha256",
-      getEnv("STUDIO_PROXY_SHARED_SECRET", "studio-proxy-dev-secret-change-me"),
+      getSecretEnv("STUDIO_PROXY_SHARED_SECRET", "studio-proxy-dev-secret-change-me"),
     )
     .update(payload)
     .digest("base64url");

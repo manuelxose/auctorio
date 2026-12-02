@@ -8,6 +8,7 @@ import { writeAudit } from "./audit";
 import { createProject } from "./repository";
 import { structuredEvent } from "../shared/utils/logger";
 import { getNumberEnv } from "../shared/utils/env";
+import { recordStructuredSpend } from "./cost-budgets";
 import { generateStructured, StructuredOutputError, type StructuredGenerationAttempt } from "../infrastructure/ai/structured";
 import {
   EDITORIAL_PLAN_PROMPT_VERSION,
@@ -27,6 +28,7 @@ import { requestPlanningResearch, type PlanningResearch } from "./seo-research/r
 import { MAX_STORED_CANDIDATES, collectKeywordCandidates, emptyKeywordResearch, type KeywordCandidate, type KeywordResearch } from "./keyword-candidates";
 import { normalizeKeyword } from "../infrastructure/seo/contract";
 import { GUIDE_TARGETS, resolveArticleTargets } from "./editorial-engine/structure";
+import { fillRewriteSlots } from "./plan-rewrites";
 import { MAX_PLAN_SLOTS, NEW_CONTENT, computePlanSlotsDetailed, localDateInZone, nextLocalDate, planRangeBounds, type PlanSlot, type PlanSlotRequest } from "./plan-slots";
 
 const prisma = getPrismaClient();
@@ -463,7 +465,9 @@ function buildPromptV2(input: GenerateEditorialPlanInput, context: EditorialPlan
     "Do not duplicate titles, target queries or primary keywords within the batch or against existing plan titles.",
     "For suggestedInternalLinks, use ONLY urls present in the evidence. For sourceEvidence, use ONLY the allowed evidence urls listed (or omit url).",
     "Do not invent statistics, prices or schedules; reference evidence types only.",
-    "Keep every item COMPACT so the full response fits the provider output limit: outline ≤6 entries with ≤4 subpoints, all arrays ≤6 entries, rationale ≤180 characters.",
+    "Keep every item COMPACT so the full response fits the provider output limit: outline 3-5 entries with ≤3 short subpoints, all arrays ≤5 entries, rationale ≤180 characters.",
+    // Output tokens are most of a plan's bill; these are written (or derived) at article time, not needed to decide the calendar.
+    "OMIT these keys entirely (no empty strings): finalSuggestedTitle, pillarPage, editorialObjective, targetAudience, competitorAngle, suggestedSlug, seoTitle, metaDescription, cta, imageConcept, imageRequirements, socialHook. Return [] for: semanticKeywords, suggestedExternalEvidenceTypes, schemaTypes, suggestedHashtags, faqCandidates (put reader questions in questionsToAnswer instead).",
     "DIVERSITY IS MANDATORY: every item must target a DIFFERENT subject area. Do NOT produce format variants of the same subject (e.g. the same film genre once as a guide and again as a ranking). Spread the items across the topic clusters in the evidence.",
     "",
     renderPlanningContext(context, strategy),
@@ -587,6 +591,12 @@ async function executeEditorialPlanGeneration(
       throw new Error("site_intelligence_required");
     }
 
+    // Rewrite slots first (crawled news, premieres): the keyword flow below only plans the slots they leave.
+    if (input.slots?.length && !input.append?.replaceItemId) {
+      const rewrites = await fillRewriteSlots({ tenantId: input.tenantId, siteId, planId: plan.id, slots: input.slots });
+      if (rewrites.rewritten) input = { ...input, slots: rewrites.rest, publicationCount: rewrites.rest.length };
+    }
+
     const systemPrompt =
       "You are a site-aware editorial strategy engine. You plan content ONLY for the destination site described by the evidence. " +
       `Your output MUST match ${EDITORIAL_PLAN_SCHEMA_NAME}. Never output prose outside the JSON object.
@@ -632,6 +642,7 @@ ${SOURCE_DATA_RULES}`;
     const runOnce = async (extraFeedback?: string, countOverride?: number) => {
       const count = countOverride ?? input.publicationCount;
       const keywords = takeKeywords(count);
+      const spend = { tenantId: input.tenantId, siteId: input.siteId ?? null, kind: "editorial_plan" };
       const result = await generateStructured({
         schemaName: EDITORIAL_PLAN_SCHEMA_NAME,
         schema: editorialPlanSchemaV2,
@@ -642,7 +653,11 @@ ${SOURCE_DATA_RULES}`;
         maxTokens: 8000,
         maxAttempts: 3,
         eventContext: { tenantId: input.tenantId, siteId: input.siteId, planId: plan.id, siteType: context.site.type },
+      }).catch(async (error: unknown) => {
+        if (error instanceof StructuredOutputError) await recordStructuredSpend(spend, error.attempts);
+        throw error;
       });
+      await recordStructuredSpend(spend, result.attempts);
       return { ...result, keywords };
     };
 
@@ -792,6 +807,7 @@ ${SOURCE_DATA_RULES}`;
     // normalized title, near-duplicate similarity and target query. The
     // application owns quantity enforcement.
     if (validated) {
+      const rejected = validated.dropped.slice(0, 20).map((entry) => entry.title);
       const topUp = await topUpPlanItems(
         validated,
         input.publicationCount,
@@ -799,6 +815,7 @@ ${SOURCE_DATA_RULES}`;
           const feedback =
             `\nCORRECTION REQUIRED: ${existingTitles.length} valid items exist but ${input.publicationCount} in total were requested. ` +
             `Return ${missing} ADDITIONAL distinct items. Do NOT repeat these titles or close variants of them: ${existingTitles.join(" | ")}. ` +
+            (rejected.length ? `These were already rejected; do not propose them or variants again: ${rejected.join(" | ")}. ` : "") +
             `All new items must obey the same relevance and schema rules.`;
           try {
             const topUpResult = await runOnce(feedback, missing);
@@ -1642,9 +1659,17 @@ export async function bulkDeleteEditorialPlanItems(tenantId: string, itemIds: st
   const existing = await prisma.editorialPlanItem.findMany({ where: { tenantId, id: { in: itemIds } }, select: { id: true, projectId: true } });
   if (existing.length !== itemIds.length) throw new Error("editorial_plan_items_not_found");
   if (existing.some((item) => item.projectId)) throw new Error("editorial_plan_item_has_content");
+  await releaseSourceItems(tenantId, { id: { in: itemIds } });
   await prisma.editorialPlanItem.deleteMany({ where: { tenantId, id: { in: itemIds } } });
   await writeAudit({ tenantId, actorType: userId ? "user" : "system", actorUserId: userId, action: "editorial_plan_items.deleted", metadata: { count: itemIds.length } });
   return { deletedCount: itemIds.length };
+}
+
+/** Rewrite slots claim their SourceItem ("selected"); deleting the slot gives it back to the rewrite lane. */
+async function releaseSourceItems(tenantId: string, where: Prisma.EditorialPlanItemWhereInput) {
+  const rows = await prisma.editorialPlanItem.findMany({ where: { ...where, tenantId, sourceItemId: { not: null } }, select: { sourceItemId: true } });
+  const ids = rows.map((row) => row.sourceItemId as string);
+  if (ids.length) await prisma.sourceItem.updateMany({ where: { id: { in: ids }, processingStatus: "selected", projects: { none: {} } }, data: { processingStatus: "candidate" } });
 }
 
 /** Deletes a plan and its items; articles already written from it stay in Articles. */
@@ -1652,6 +1677,7 @@ export async function deleteEditorialPlan(tenantId: string, planId: string, user
   const plan = await prisma.editorialPlan.findFirst({ where: { id: planId, tenantId } });
   if (!plan) return null;
   if (plan.status === "generating") throw new Error("editorial_plan_busy");
+  await releaseSourceItems(tenantId, { planId: plan.id });
   const items = await prisma.editorialPlanItem.deleteMany({ where: { tenantId, planId: plan.id } });
   await prisma.editorialPlan.delete({ where: { id: plan.id } });
   await writeAudit({ tenantId, actorType: userId ? "user" : "system", actorUserId: userId, action: "editorial_plan.deleted", entityType: "editorial_plan", entityId: plan.id, metadata: { name: plan.name, items: items.count } });
@@ -1662,6 +1688,7 @@ export async function deleteEditorialPlanItem(tenantId: string, itemId: string, 
   const item = await prisma.editorialPlanItem.findFirst({ where: { id: itemId, tenantId } });
   if (!item) return null;
   if (item.projectId) throw new Error("editorial_plan_item_has_content");
+  await releaseSourceItems(tenantId, { id: item.id });
   await prisma.editorialPlanItem.delete({ where: { id: item.id } });
   await writeAudit({ tenantId, actorType: userId ? "user" : "system", actorUserId: userId, action: "editorial_plan_item.deleted", entityType: "editorial_plan_item", entityId: item.id, metadata: { planId: item.planId } });
   return { ok: true as const };
