@@ -692,7 +692,11 @@ export async function ensureAutoPublications(
   });
   if (existing) return 0;
 
-  const scheduledFor = await nextFreeSlot(policy, tenantId, startOfLocalDay(policy));
+  // The plan item's own time wins; an article finished after it goes out now, not on the next calendar slot.
+  const planned = await prisma.editorialPlanItem.findFirst({ where: { tenantId, projectId, scheduledFor: { not: null } }, select: { scheduledFor: true } });
+  const scheduledFor = planned?.scheduledFor
+    ? new Date(Math.max(planned.scheduledFor.getTime(), Date.now() + 2 * 60_000))
+    : await nextFreeSlot(policy, tenantId, startOfLocalDay(policy));
   if (!scheduledFor) return 0;
   await createPublication({
     tenantId,
