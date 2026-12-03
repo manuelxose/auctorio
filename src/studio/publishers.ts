@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import net from "node:net";
 import path from "node:path";
 import type { ContentImage, ContentProject, ContentVersion, Site } from "@prisma/client";
 import { fetchJson, fetchWithTimeout } from "../shared/utils/http";
@@ -15,7 +16,7 @@ import { sanitizeEditorialHtml } from "./html-sanitizer";
 import { load } from "cheerio";
 import { buildPublicationJsonLd, faqItemsFromHtml, splitFaqSection } from "./editorial-engine/json-ld";
 import { loadActiveInstallationForSite } from "./connectors/installation";
-import { validateScrapeUrl } from "../infrastructure/scraping";
+import { isPrivateIp, validateScrapeUrl } from "../infrastructure/scraping";
 
 type TecnoriaCredentials = {
   token?: string;
@@ -336,6 +337,15 @@ function imageFileName(assetUrl: string): string {
   return path.basename(parsed.pathname) || "generated-image.png";
 }
 
+function isLocalUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+    return host === "localhost" || host.endsWith(".localhost") || (net.isIP(host) !== 0 && isPrivateIp(host));
+  } catch {
+    return false; // relative or malformed: not a local absolute link
+  }
+}
+
 async function resolveAssetUrl(context: PublisherContext): Promise<string | null> {
   if (context.assetUrl) {
     return context.assetUrl;
@@ -454,6 +464,11 @@ class GuiaTvPublisher implements PublisherAdapter {
   private assertAutomaticPublicationReady(context: PublisherContext): void {
     if (!String(context.assetUrl || "").trim()) {
       throw new Error("guiatv_publish_requires_image");
+    }
+    // A local run would publish links visitors cannot load (localhost:4420/assets/...).
+    const imageUrls = [String(context.assetUrl), ...[...String(context.version.bodyHtml || "").matchAll(/<img[^>]+src=["']([^"']+)["']/gi)].map((match) => match[1])];
+    if (imageUrls.some(isLocalUrl)) {
+      throw new Error("guiatv_publish_requires_public_images");
     }
     if (!getEnv("GUIATV_EDITORIAL_AUTHOR_NAME", "").trim() || !getEnv("GUIATV_EDITORIAL_AUTHOR_ID", "").trim()) {
       throw new Error("guiatv_publish_requires_accountable_author");

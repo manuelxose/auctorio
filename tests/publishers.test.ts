@@ -391,6 +391,26 @@ test("guiatv refuses automatic publication without an image or editorial approva
   );
 });
 
+test("guiatv refuses automatic publication with local image links", async () => {
+  process.env["APP_ENV"] = "production";
+  process.env["NODE_ENV"] = "production";
+  process.env["PUBLISH_DRY_RUN"] = "false";
+  process.env["GUIATV_TEST_KEY"] = "guiatv-secret";
+  const base = buildContext("guiatv");
+  const site = { ...base.site, publishingCredentialsRef: "GUIATV_TEST_KEY" };
+  const publish = (assetUrl: string, bodyHtml = "<p>x</p>") =>
+    getPublisher(site).publish(buildContext("guiatv", { site, assetUrl, version: { ...base.version, bodyHtml } }));
+
+  await assert.rejects(() => publish("http://localhost:4420/assets/a/hero.png"), /guiatv_publish_requires_public_images/);
+  await assert.rejects(() => publish("http://192.168.1.5/hero.png"), /guiatv_publish_requires_public_images/);
+  await assert.rejects(
+    () => publish("https://assets.example.test/cover.webp", '<p>x</p><img src="http://127.0.0.1:4420/assets/b.webp">'),
+    /guiatv_publish_requires_public_images/,
+  );
+  // Public links pass this check and stop at the next one.
+  await assert.rejects(() => publish("https://assets.example.test/cover.webp", '<img src="/assets/rel.webp">'), (error: Error) => !/public_images/.test(error.message));
+});
+
 test("guiatv validates the approval identity before creating its draft", async () => {
   process.env["APP_ENV"] = "production";
   process.env["NODE_ENV"] = "production";
@@ -398,6 +418,8 @@ test("guiatv validates the approval identity before creating its draft", async (
   process.env["GUIATV_TEST_KEY"] = "guiatv-secret";
   process.env["GUIATV_EDITORIAL_AUTHOR_NAME"] = "Equipo editorial GuíaTV";
   process.env["GUIATV_EDITORIAL_AUTHOR_ID"] = "guiatv-editorial";
+  delete process.env["AUCTORIO_EDITORIAL_REVIEW_KEY"];
+  delete process.env["AUCTORIO_EDITORIAL_REVIEWER"];
 
   const context = buildContext("guiatv", {
     site: {
