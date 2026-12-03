@@ -392,6 +392,8 @@ test("guiatv refuses automatic publication without an image or editorial approva
 });
 
 test("guiatv refuses automatic publication with local image links", async () => {
+  // Local links that are not Auctorio assets (those get copied to GuíaTV instead).
+  process.env["PUBLIC_BASE_URL"] = "https://auctorio.example";
   process.env["APP_ENV"] = "production";
   process.env["NODE_ENV"] = "production";
   process.env["PUBLISH_DRY_RUN"] = "false";
@@ -409,6 +411,49 @@ test("guiatv refuses automatic publication with local image links", async () => 
   );
   // Public links pass this check and stop at the next one.
   await assert.rejects(() => publish("https://assets.example.test/cover.webp", '<img src="/assets/rel.webp">'), (error: Error) => !/public_images/.test(error.message));
+});
+
+test("guiatv copies Auctorio images to its own media store and links them there", async () => {
+  process.env["APP_ENV"] = "production";
+  process.env["NODE_ENV"] = "production";
+  process.env["PUBLISH_DRY_RUN"] = "false";
+  process.env["GUIATV_TEST_KEY"] = "guiatv-secret";
+  process.env["AUCTORIO_EDITORIAL_REVIEW_KEY"] = "review-secret";
+  process.env["AUCTORIO_EDITORIAL_REVIEWER"] = "auctorio-quality-gate";
+  process.env["GUIATV_EDITORIAL_AUTHOR_NAME"] = "Equipo editorial GuíaTV";
+  process.env["GUIATV_EDITORIAL_AUTHOR_ID"] = "guiatv-editorial";
+  const previousBase = process.env["PUBLIC_BASE_URL"];
+  const uploads: string[] = [];
+  let draftBody = "";
+  const server = await createMockServer((req, res, bodyText) => {
+    const json = (status: number, value: unknown) => { res.statusCode = status; res.setHeader("content-type", "application/json"); res.end(JSON.stringify(value)); };
+    if (req.method === "GET" && req.url?.startsWith("/assets/")) { res.setHeader("content-type", "image/png"); res.end(`bytes:${req.url}`); return; }
+    const media = req.url?.match(/^\/v2\/admin\/editorial\/media\/([0-9a-f]{64})$/);
+    if (media && req.method === "POST") {
+      assert.equal(req.headers["x-admin-key"], "guiatv-secret");
+      assert.equal(req.headers["content-type"], "image/png");
+      uploads.push(media[1]);
+      return json(201, { data: { url: `/storage/editorial/${media[1]}-1600.webp` } });
+    }
+    if (req.url === "/v2/blog" && req.method === "POST") { draftBody = bodyText; return json(201, { data: { post: { id: "post-1", link: "https://guiatv.example/x" } } }); }
+    if (req.url === "/v2/blog/post-1/approve") return json(200, { data: { post: { id: "post-1", link: "https://guiatv.example/x" } } });
+    res.statusCode = 404; res.end();
+  });
+  try {
+    process.env["PUBLIC_BASE_URL"] = server.url;
+    const base = buildContext("guiatv");
+    const site = { ...base.site, baseUrl: server.url, publishingCredentialsRef: "GUIATV_TEST_KEY" };
+    const bodyHtml = `<p>x</p><img src="${server.url}/assets/t/body.png"><img src="/assets/t/hero.png"><img src="https://cdn.example.org/other.png">`;
+    await getPublisher(site).publish(buildContext("guiatv", { site, assetUrl: `${server.url}/assets/t/hero.png`, version: { ...base.version, bodyHtml } }));
+    // Hero and body image uploaded once each (the hero appears twice); the outside image is left alone.
+    assert.equal(uploads.length, 2);
+    assert.ok(!draftBody.includes("/assets/t/"), "no Auctorio links reach GuíaTV");
+    assert.match(draftBody, /\/storage\/editorial\/[0-9a-f]{64}-1600\.webp/);
+    assert.match(draftBody, /cdn\.example\.org\/other\.png/);
+  } finally {
+    if (previousBase === undefined) delete process.env["PUBLIC_BASE_URL"]; else process.env["PUBLIC_BASE_URL"] = previousBase;
+    await server.close();
+  }
 });
 
 test("guiatv validates the approval identity before creating its draft", async () => {
