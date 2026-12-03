@@ -2,6 +2,7 @@ import { withAiTenant } from "../ai/ai-settings";
 import { Prisma } from "@prisma/client";
 import { Worker } from "bullmq";
 import { getEnv, getNumberEnv } from "../../shared/utils/env";
+import { writerMaxTokens } from "../../shared/utils/token-budget";
 import { QUEUE_NAMES } from "../queue/queues";
 import { getRedisConnectionOptions } from "../queue/redis";
 import { markJobDone, markJobFailed, markJobProcessing } from "../db/jobs";
@@ -99,7 +100,7 @@ export async function runTextWorker() {
           ? briefMetadata.recommendedWordCountMax
           : undefined;
       const maxTokens = targetWordMax
-        ? Math.min(8000, Math.max(1400, Math.round(targetWordMax * 2.2)))
+        ? writerMaxTokens(targetWordMax)
         : data.type === "seo"
           ? 3200
           : undefined;

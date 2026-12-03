@@ -18,7 +18,7 @@ test("every supported operation has a price entry; unknown prices have no maximu
   near(dataforseo.quote("keyword_suggestions", { market: market("es-ES"), seed: "x", limit: 100 }).maxUsd, 0.024);
   near(priceQuote("dataforseo", "search_volume", 1).maxUsd, 0.09);
   near(priceQuote("dataforseo", "search_volume", 1000).maxUsd, 0.09);
-  near(priceQuote("anyapi", "serp_organic", 1).estimatedUsd, 0.0005);
+  near(priceQuote("anyapi", "serp_organic", 1).estimatedUsd, 0.00044);
   near(priceQuote("anyapi", "serp_organic", 1).maxUsd, 0.002);
   assert.equal(priceQuote("dataforseo", "serp_organic", 1).maxUsd, null);
   assert.equal(priceQuote("nobody", "serp_organic", 1).maxUsd, null);

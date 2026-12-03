@@ -283,7 +283,7 @@ test("a live test needs a known maximum price within the authorized ceiling", as
   const ws = await workspace();
   process.env.ANYAPI_API_KEY = "aa_test";
   const calls: string[] = [];
-  const fetchImpl = answering(calls, () => ({ output: { found: true, data: { keywords: [{ keyword: "weather", searchVolume: 10 }] } }, costUsd: 0.01454, replayed: false }));
+  const fetchImpl = answering(calls, () => ({ output: { found: true, data: { keywords: ["weather", "news", "maps"].map((keyword) => ({ keyword, searchVolume: 10 })) } }, costUsd: 0.01454, replayed: false }));
   const verify = (patch: Partial<Parameters<typeof verifySeoProvider>[0]> = {}) => verifySeoProvider({ providerId: "anyapi", capability: "keyword_metrics", locale: "es-ES", maxSpendUsd: 0.05, tenantId: ws.tenantId, fetchImpl, ...patch });
   try {
     await prisma.seoProviderState.create({ data: { providerId: "anyapi", enabled: false, priority: 20 } });
@@ -293,7 +293,7 @@ test("a live test needs a known maximum price within the authorized ceiling", as
     assert.equal(await codeOf(verify({ maxSpendUsd: 100 })), "spend_limit");
     assert.equal(await codeOf(verify({ providerId: "dataforseo", capability: "serp_organic" })), "unknown_price");
     assert.equal(calls.length, 0);
-    assert.deepEqual(await verify(), { rows: 1, costUsd: 0.01454, partial: false, notes: [], market: "ES|es" });
+    assert.deepEqual(await verify(), { rows: 3, costUsd: 0.01454, partial: false, notes: [], market: "ES|es" });
     const state = await prisma.seoProviderState.findUniqueOrThrow({ where: { providerId: "anyapi" } });
     assert.ok((state.verifications as Record<string, unknown>).keyword_metrics);
     assert.deepEqual((await ws.spend()).map((row) => [row.kind, row.costUsd]), [["seo_live_test", 0.01454]]);

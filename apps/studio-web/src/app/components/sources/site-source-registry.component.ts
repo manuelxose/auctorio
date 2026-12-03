@@ -8,6 +8,7 @@ import { ConfirmService } from '../../services/confirm.service';
 import { StudioApiService } from '../../services/studio-api.service';
 import { EditorialContextService } from '../../services/editorial-context.service';
 import { ToastService } from '../../services/toast.service';
+import { apiErrorMessage } from '../../services/api-error';
 import { AppEmptyStateComponent } from '../ui/app-empty-state.component';
 import { AppIconComponent } from '../ui/app-icon.component';
 import { SiteSource, SiteSourceRecommendation, SourceConfigPatchBody, SourceDiagnostics, SourceItemRow, SourceEvidenceRow, SourceTestResult, SourcesApiService } from '../../services/sources-api.service';
@@ -412,8 +413,7 @@ export class SiteSourceRegistryComponent implements OnInit, OnDestroy {
   }
 
   private message(error: unknown): string {
-    const e = error as { error?: { error?: string; message?: string }; message?: string };
-    return e?.error?.message ?? e?.error?.error ?? e?.message ?? 'Request failed';
+    return apiErrorMessage(error);
   }
 
   async discover(): Promise<void> {

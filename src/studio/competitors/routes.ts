@@ -8,6 +8,8 @@ import { runAsOperation } from "../source-registry-discovery";
 import {
   addCompetitorManually,
   addOpportunityToPlan,
+  assertSiteCanDiscover,
+  competitorsUnavailableReason,
   discoverCompetitors,
   getCoverageComparison,
   listCompetitors,
@@ -37,8 +39,8 @@ export function registerCompetitorRoutes(fastify: FastifyInstance) {
     const params = context && ids(request, reply);
     if (!context || !params) return;
     try {
-      const [items, overlap] = [await listCompetitors(context.tenantId, params.siteId, { status: parseOptionalString((request.query as { status?: string }).status) ?? undefined }), await competitorKeywordOverlap(context.tenantId, params.siteId)];
-      return reply.send({ items: items.map((item) => ({ ...item, keywordOverlap: overlap.get(item.id)?.keywords ?? null, keywordsResearchedAt: overlap.get(item.id)?.lastAt ?? null })) });
+      const [items, overlap, unavailableReason] = [await listCompetitors(context.tenantId, params.siteId, { status: parseOptionalString((request.query as { status?: string }).status) ?? undefined }), await competitorKeywordOverlap(context.tenantId, params.siteId), await competitorsUnavailableReason(context.tenantId, params.siteId)];
+      return reply.send({ items: items.map((item) => ({ ...item, keywordOverlap: overlap.get(item.id)?.keywords ?? null, keywordsResearchedAt: overlap.get(item.id)?.lastAt ?? null })), unavailableReason });
     } catch (error) {
       return fail(reply, error);
     }
@@ -53,7 +55,7 @@ export function registerCompetitorRoutes(fastify: FastifyInstance) {
       const params = context && ids(request, reply);
       if (!context || !params) return;
       try {
-        await listCompetitors(context.tenantId, params.siteId, { status: "__none__" }); // tenant/site guard
+        await assertSiteCanDiscover(context.tenantId, params.siteId); // tenant/site guard + web address required
       } catch (error) {
         return fail(reply, error);
       }
@@ -101,7 +103,8 @@ export function registerCompetitorRoutes(fastify: FastifyInstance) {
     const params = context && ids(request, reply);
     if (!context || !params) return;
     try {
-      return reply.send(await getCoverageComparison(context.tenantId, params.siteId));
+      const unavailableReason = await competitorsUnavailableReason(context.tenantId, params.siteId);
+      return reply.send({ ...(await getCoverageComparison(context.tenantId, params.siteId)), unavailableReason });
     } catch (error) {
       return fail(reply, error);
     }

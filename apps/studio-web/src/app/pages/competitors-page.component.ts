@@ -11,6 +11,7 @@ import { AppContextService } from '../services/app-context.service';
 import { Competitor, CompetitorsApiService, ContentOpportunity, CoverageComparison } from '../services/competitors-api.service';
 import { EditorialContextService } from '../services/editorial-context.service';
 import { ToastService } from '../services/toast.service';
+import { apiErrorMessage } from '../services/api-error';
 
 const KIND_LABEL: Record<string, string> = {
   missing_topic: 'Tema sin cubrir',
@@ -68,7 +69,8 @@ const KIND_LABEL: Record<string, string> = {
             </select>
             <button class="btn small" type="submit">Filtrar</button>
           </form>
-          <app-empty-state *ngIf="loaded() && !shown().length" icon="competency" [title]="competitors().length ? 'Ningún competidor coincide' : 'Aún no hay competidores'" [text]="competitors().length ? 'Cambia la búsqueda o el estado.' : 'Descubre competidores a partir de la evidencia del sitio o añade uno manualmente.'"></app-empty-state>
+          <app-empty-state *ngIf="unavailableReason() === 'site_without_base_url'" icon="competency" title="Este sitio aún no tiene dirección web" text="Conéctalo para descubrir competidores."></app-empty-state>
+          <app-empty-state *ngIf="loaded() && !shown().length && !unavailableReason()" icon="competency" [title]="competitors().length ? 'Ningún competidor coincide' : 'Aún no hay competidores'" [text]="competitors().length ? 'Cambia la búsqueda o el estado.' : 'Descubre competidores a partir de la evidencia del sitio o añade uno manualmente.'"></app-empty-state>
           <div class="grid2">
             <article class="mini-card" *ngFor="let c of shown(); trackBy: trackId">
               <div class="row-main cp-card-title">
@@ -212,6 +214,7 @@ export class CompetitorsPageComponent implements OnDestroy {
   readonly tab = signal<'shortlist' | 'coverage' | 'opportunities'>('shortlist');
   readonly competitors = signal<Competitor[]>([]);
   readonly coverage = signal<CoverageComparison | null>(null);
+  readonly unavailableReason = signal<string | null>(null);
   readonly opportunities = signal<ContentOpportunity[]>([]);
   readonly statusFilter = signal('');
   readonly search = signal('');
@@ -297,7 +300,7 @@ export class CompetitorsPageComponent implements OnDestroy {
   kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
 
   private message(error: unknown): string {
-    return seoError(error, 'No se pudo completar la acción. Revisa los datos e inténtalo de nuevo.');
+    return apiErrorMessage(error);
   }
 
   async reload(): Promise<void> {
@@ -305,6 +308,7 @@ export class CompetitorsPageComponent implements OnDestroy {
     try {
       const [list, coverage, opportunities] = await Promise.all([firstValueFrom(this.api.list(this.siteId)), firstValueFrom(this.api.coverage(this.siteId)), firstValueFrom(this.api.opportunities(this.siteId))]);
       this.competitors.set(list.items);
+      this.unavailableReason.set(list.unavailableReason ?? coverage.unavailableReason ?? null);
       this.coverage.set(coverage);
       this.opportunities.set(opportunities.items);
       this.loaded.set(true);

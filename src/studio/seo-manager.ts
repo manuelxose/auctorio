@@ -27,7 +27,7 @@ import {
 } from "../infrastructure/seo/contract";
 import { SEO_RESOURCES, freshnessDays, retentionDays, seoCacheKey, type SeoDecision } from "../infrastructure/seo/policy";
 import { effectiveQuote, seoPrice, type SeoPriceOverrides } from "../infrastructure/seo/pricing";
-import { DEFAULT_CONTROL, SEO_PROVIDERS, findSeoProvider, primarySeoProviderId, seoBlockReason, selectSeoProvider, type SeoControl, type SeoLocks } from "../infrastructure/seo/registry";
+import { DEFAULT_CONTROL, SEO_PROVIDERS, findSeoProvider, neverEnabled, primarySeoProviderId, seoBlockReason, selectSeoProvider, type SeoControl, type SeoLocks } from "../infrastructure/seo/registry";
 import { sha256 } from "../shared/utils/hash";
 import { structuredEvent } from "../shared/utils/logger";
 import { mergeKeywordMetrics, readSeoCache, writeSeoCache, writeSeoSnapshot, type FieldProvenance, type SeoCacheEntry, type SeoCacheRow } from "./seo-cache";
@@ -548,11 +548,11 @@ export async function readStoredSeo<C extends SeoCapability>(capability: C, loca
 export const MAX_TEST_SPEND_USD = 0.25;
 
 const testRequest = (market: SeoMarket): { [C in SeoCapability]: SeoRequests[C] } => ({
-  keyword_metrics: { market, keywords: ["weather"] },
+  keyword_metrics: { market, keywords: ["weather", "news", "maps"] }, // several keywords, so a missing one shows as partial
   keyword_suggestions: { market, seed: "weather", limit: 1 },
   ranked_keywords: { market, domain: "wikipedia.org", limit: 1 },
   serp_organic: { market, keyword: "weather" },
-  search_volume: { market, keywords: ["weather"] },
+  search_volume: { market, keywords: ["weather", "news", "maps"] },
   youtube_search: { market, keyword: "weather" },
   web_search: { market, keyword: "weather", limit: 1 },
   web_extract: { market, url: "https://example.com" },
@@ -574,7 +574,7 @@ export async function verifySeoProvider(
   if (!market) throw new SeoProviderError("unsupported_market", `unknown market ${input.locale}`, provider.id, 0);
   const control = await loadSeoControl();
   const reason = seoBlockReason(provider, input.capability, market, control, "authorized_test");
-  if (reason) throw new SeoProviderError(reason, `${provider.id}: ${reason}`, provider.id, 0);
+  if (reason) throw new SeoProviderError(reason, `${provider.id}: ${reason}${neverEnabled(reason, control, provider.id)}`, provider.id, 0);
   const request = testRequest(market)[input.capability];
   const { maxUsd } = effectiveQuote(provider.quote(input.capability, request), provider.id, input.capability, control.pricing);
   if (maxUsd === null) throw new SeoProviderError("unknown_price", `${provider.id}: the maximum price of ${input.capability} is unknown`, provider.id, 0);
