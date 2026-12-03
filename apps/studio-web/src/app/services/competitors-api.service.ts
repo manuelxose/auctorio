@@ -26,6 +26,7 @@ export type Competitor = {
 };
 
 export type CoverageComparison = {
+  unavailableReason?: string | null;
   competitors: Array<{ id: string; domain: string; name: string }>;
   topics: Array<{ topic: string; sitePages: number; siteSampleUrls: string[]; competitorPages: Record<string, number> }>;
   unclassifiedCompetitorPages: Record<string, number>;
