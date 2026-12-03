@@ -109,6 +109,8 @@ function hasFaqSection(html: string): boolean {
   return /<h[23][^>]*>\s*[^<]*(preguntas frecuentes|faq|dudas frecuentes)/i.test(html) || /\bfaq\b/i.test(html);
 }
 
+const keywordWords = (value: string) => value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9ñ]+/).filter(Boolean);
+
 function containsKeyword(html: string, keyword: string): boolean {
   if (!keyword) {
     return true;
@@ -118,10 +120,9 @@ function containsKeyword(html: string, keyword: string): boolean {
   const text = stripHtml(html);
   if (compact(text).includes(compact(keyword))) return true;
   // Or every keyword word, in order, with connectors between ("el comité risto mejide horario" ≈ "El Comité de Risto Mejide: horario").
-  const words = (value: string) => value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9ñ]+/).filter(Boolean);
-  const haystack = words(text);
+  const haystack = keywordWords(text);
   let at = 0;
-  for (const word of words(keyword)) {
+  for (const word of keywordWords(keyword)) {
     const found = haystack.indexOf(word, at);
     if (found === -1 || (at > 0 && found - at > 3)) return false;
     at = found + 1;
@@ -221,7 +222,9 @@ export function runVersionQaV2(
     const intro = bodyText.slice(0, 150);
     add("keyword_in_intro", "Keyword in introduction", containsKeyword(intro, primaryKeyword), "warning", `La keyword "${primaryKeyword}" debería aparecer en la introducción.`, "seo");
     const headingsBlob = [...body.matchAll(/<h[23][^>]*>(.*?)<\/h[23]>/gi)].map((match) => match[1]).join(" ");
-    add("keyword_in_headings", "Keyword in headings", containsKeyword(stripHtml(headingsBlob), primaryKeyword), "warning", `Incluye la keyword "${primaryKeyword}" en algún H2/H3.`, "seo");
+    // Or the keyword's words spread over the headings ("Horario de El Comité" + "El Comité de Risto Mejide").
+    const headingWords = new Set(keywordWords(stripHtml(headingsBlob)));
+    add("keyword_in_headings", "Keyword in headings", containsKeyword(stripHtml(headingsBlob), primaryKeyword) || keywordWords(primaryKeyword).every((word) => headingWords.has(word)), "warning", `Incluye la keyword "${primaryKeyword}" en algún H2/H3.`, "seo");
   }
   const siteUrl = typeof metadata.siteUrl === "string" ? metadata.siteUrl : null;
   const targets = metadata.articleTargets && typeof metadata.articleTargets === "object" ? metadata.articleTargets as ArticleTargets : null;

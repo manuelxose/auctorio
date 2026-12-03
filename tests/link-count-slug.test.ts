@@ -55,6 +55,13 @@ test("keyword checks ignore hyphens and punctuation (spiderman ≈ Spider-Man)",
   ).findings.find((finding) => finding.key === "keyword_in_title")?.passed;
   assert.equal(comite("El Comité de Risto Mejide: horario, canal y dónde verlo"), true);
   assert.equal(comite("Risto Mejide presenta El Comité: canal y horario"), false);
+  // In headings, the words may be spread over several H2/H3.
+  const headings = (bodyHtml: string) => runVersionQaV2(
+    { title: "x", excerpt: "", bodyHtml, seoTitle: "", seoDescription: "" },
+    { imageReady: true, metadata: { primaryKeyword: "el comite risto mejide horario" } },
+  ).findings.find((finding) => finding.key === "keyword_in_headings")?.passed;
+  assert.equal(headings("<h2>Horario de El Comité hoy</h2><h2>El Comité de Risto Mejide</h2>"), true);
+  assert.equal(headings("<h2>Horario de El Comité hoy</h2><h2>En qué canal verlo</h2>"), false);
 });
 
 test("checklist fails image alt when the site's criteria ask for images and there are none", async () => {
