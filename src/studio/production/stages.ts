@@ -245,7 +245,8 @@ async function qa(ctx: StageContext): Promise<QaArtifact> {
     sourceTexts: input.sourceTexts,
     indexedPageTitles: input.indexedPageTitles,
     entityNames: input.entities.map((entity) => entity.name),
-    enrichmentKnowledge: enrichmentKnowledgeOf(input.enrichments),
+    // The site's own validated data (e.g. tonight's TV guide) is known, not an unsupported name.
+    enrichmentKnowledge: [...enrichmentKnowledgeOf(input.enrichments), ...briefArtifact.siteValueBlocks.flatMap((block) => [block.title, ...block.lines])],
     enrichmentDates: input.enrichments.map((enrichment) => enrichment.releaseDate).filter((date): date is string => Boolean(date)),
     plannedOutline: outlineHeadings(input.plan?.record ?? {}),
     language: input.language,
