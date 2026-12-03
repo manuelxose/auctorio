@@ -143,6 +143,8 @@ export async function runImageWorker() {
             section
               ? `${prompt.userPrompt.replace(/^.*hero image.*$/gim, "").trim()}\nCreate an in-article editorial image that illustrates the section "${section}". Its own composition, distinct from the hero. No text, logos or watermarks in the image.`
               : prompt.userPrompt,
+            // An AI likeness of a real film or person misleads readers: keep it conceptual.
+            "Never depict real, identifiable people, actors, film posters or film stills: use a conceptual scene instead.",
             styleLine,
           ].filter(Boolean).join("\n");
       let result: ImageGenerationResult;
