@@ -7,6 +7,21 @@
 
 import type { AutomationPolicy } from "@prisma/client";
 import type { QaReportV2 } from "./qa";
+import { summarizeProvenance } from "./editorial-engine/provenance";
+import type { ProvenanceEntry } from "./editorial-engine/types";
+
+/** Distinct source domains: production keeps them in metadata.provenance, legacy topics in the fact table. */
+export function countSourceGroups(metadata: Record<string, unknown>, factSourceRefs: Array<string | null>): number {
+  const provenance = Array.isArray(metadata.provenance) ? summarizeProvenance(metadata.provenance as ProvenanceEntry[]).sourceGroups : [];
+  const hosts = factSourceRefs.filter((url): url is string => Boolean(url)).map((url) => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return url;
+    }
+  });
+  return new Set([...provenance, ...hosts]).size;
+}
 
 export type AutonomousGateConfig = {
   /** Weighted overall QA score (0..100). */

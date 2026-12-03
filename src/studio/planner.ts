@@ -16,10 +16,8 @@ import {
 import { countQaWarnings, countWordsFromHtml, isHeroImageReady } from "./review";
 import { markInterventionRequired, runQualityRepairCycle } from "./quality-repair";
 import { requestImageGenerationForVersion, retryImageGeneration } from "./orchestration";
-import { evaluateAutonomousGate, readGateConfig } from "./quality-gate";
+import { countSourceGroups, evaluateAutonomousGate, readGateConfig } from "./quality-gate";
 import type { QaReportV2 } from "./qa";
-import { summarizeProvenance } from "./editorial-engine/provenance";
-import type { ProvenanceEntry } from "./editorial-engine/types";
 import { PLAN_LEAD_TIME_MINUTES, type AutomationMode } from "./automation-mode";
 import { NEW_CONTENT } from "./plan-slots";
 import { ensureMonthlyPlan } from "./autopilot-plan";
@@ -633,23 +631,7 @@ export async function evaluateAutopilotGateForVersion(
         take: 50,
       })
     : [];
-  // Production-pipeline projects keep their sources in metadata.provenance, not in the legacy fact table.
-  const provenanceGroups = Array.isArray(metadata.provenance)
-    ? summarizeProvenance(metadata.provenance as ProvenanceEntry[]).sourceGroups
-    : new Set<string>();
-  const sourceGroups = new Set([
-    ...provenanceGroups,
-    ...factRows
-      .map((fact) => fact.sourceRef)
-      .filter((url): url is string => Boolean(url))
-      .map((url) => {
-        try {
-          return new URL(url).hostname;
-        } catch {
-          return url;
-        }
-      }),
-  ]).size;
+  const sourceGroups = countSourceGroups(metadata, factRows.map((fact) => fact.sourceRef));
 
   const report = evaluateAutonomousGate(
     {

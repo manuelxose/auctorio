@@ -14,7 +14,7 @@ import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { getTextProvider } from "../infrastructure/ai/text";
 import { runVersionQaV2, type QaReportV2 } from "./qa";
-import { evaluateAutonomousGate, readGateConfig } from "./quality-gate";
+import { countSourceGroups, evaluateAutonomousGate, readGateConfig } from "./quality-gate";
 import { sanitizeEditorialHtml } from "./html-sanitizer";
 import { insertInlineFigure } from "./inline-images";
 import { suggestInternalLinks } from "./internal-linking";
@@ -1037,18 +1037,7 @@ async function buildGateContext(tenantId: string, version: VersionWithContext) {
         take: 50,
       })
     : [];
-  const sourceGroups = new Set(
-    factRows
-      .map((fact) => fact.sourceRef)
-      .filter((url): url is string => Boolean(url))
-      .map((url) => {
-        try {
-          return new URL(url).hostname;
-        } catch {
-          return url;
-        }
-      }),
-  ).size;
+  const sourceGroups = countSourceGroups(projectMetadata, factRows.map((fact) => fact.sourceRef));
 
   const recommendedMin = readNumber(projectMetadata, "recommendedWordCountMin");
   const recommendedMax = readNumber(projectMetadata, "recommendedWordCountMax");

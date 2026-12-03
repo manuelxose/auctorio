@@ -572,13 +572,13 @@ export function buildPlanBrief(input: PreparedInput, factSafety: FactSafetyRepor
 /** A search-style keyword from a headline: lowercase, before any "|"/"—" suffix, no year or season range, first 6 words. */
 export function keywordFromTitle(title: string): string {
   return title
-    .split(/\s[|—–]\s/)[0]
+    .split(/\s[|—–]\s|,/)[0]
     .toLowerCase()
     .replace(/\b(19|20)\d\d(\s*[/-]\s*(19|20)?\d\d)?\b/g, " ")
     .replace(/[«»"“”¿?¡!:]/g, " ")
     .split(/\s+/)
     .filter(Boolean)
-    .slice(0, 6)
+    .slice(0, 8)
     .join(" ");
 }
 

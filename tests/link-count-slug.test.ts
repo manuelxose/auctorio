@@ -37,6 +37,7 @@ test("keywordFromTitle turns a headline into a search keyword", async () => {
   const { keywordFromTitle } = await import("../src/studio/production/plan-item");
   assert.equal(keywordFromTitle("GOYÓMETRO MEJOR DIRECCIÓN NOVEL PREMIOS GOYA 2026/2027"), "goyómetro mejor dirección novel premios goya");
   assert.equal(keywordFromTitle("Dónde ver la Champions | Guía TV"), "dónde ver la champions");
+  assert.equal(keywordFromTitle("LA PELÍCULA “NO SOMOS PARTE DEL MUNDO”, PRODUCCIÓN DE ANONYMUS, EN RODAJE"), "la película no somos parte del mundo");
 });
 
 test("keyword checks ignore hyphens and punctuation (spiderman ≈ Spider-Man)", async () => {
