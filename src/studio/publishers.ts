@@ -483,7 +483,8 @@ class GuiaTvPublisher implements PublisherAdapter {
           retries: 1,
         });
         if (!upload.data?.url) throw new Error("guiatv_media_upload_without_url");
-        return new URL(upload.data.url, `${siteBaseUrl}/`).toString();
+        // Site-relative, exactly as GuíaTV stores it: its media gate matches the cover by this path.
+        return upload.data.url;
       })());
       return hosted.get(absolute)!;
     };
