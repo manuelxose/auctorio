@@ -73,6 +73,11 @@ function metricRows(rows: Row[]): { data: KeywordMetrics[]; dropped: number } {
 /** Over-long keywords would make AnyAPI reject the whole batch. */
 const sendable = (keywords: string[]) => keywords.filter((keyword) => keyword.length <= MAX_KEYWORD_CHARS);
 const skipped = (keywords: string[]) => keywords.length - sendable(keywords).length;
+/** Keywords sent but absent from the answer: billed anyway, so the result is partial and they can be asked again. */
+const missing = (keywords: string[], data: Array<{ keyword: string }>) => {
+  const returned = new Set(data.map((row) => row.keyword));
+  return new Set(sendable(keywords).map(normalizeKeyword).filter((keyword) => !returned.has(keyword))).size;
+};
 
 const operations: { [C in DataCapability]: Operation<C> } = {
   keyword_metrics: {
@@ -81,7 +86,7 @@ const operations: { [C in DataCapability]: Operation<C> } = {
     body: ({ keywords, market }) => ({ keywords: sendable(keywords), ...geo(market) }),
     rows: (rows, _data, { keywords }) => {
       const parsed = metricRows(rows);
-      return { ...parsed, dropped: parsed.dropped + skipped(keywords) };
+      return { ...parsed, dropped: parsed.dropped + skipped(keywords) + missing(keywords, parsed.data) };
     },
   },
   keyword_suggestions: {
@@ -126,7 +131,7 @@ const operations: { [C in DataCapability]: Operation<C> } = {
         const volume = within(row.searchVolume, Number.MAX_SAFE_INTEGER);
         return volume === null ? [] : [{ keyword: normalizeKeyword(String(row.keyword)), volume }];
       });
-      return { data, dropped: rows.length - named.length + skipped(keywords) };
+      return { data, dropped: rows.length - named.length + skipped(keywords) + missing(keywords, data) };
     },
   },
   youtube_search: {
@@ -238,7 +243,7 @@ export const anyApiProvider: SeoProvider = {
     keyword_metrics: { supported: true, sourceTag: ID, dataKind: "provider_reported", fieldKinds: METRIC_KINDS, methodology: "AnyAPI seo.keyword_overview; upstream undisclosed", engine: "google", devices: [], maxBatch: 700, maxResults: null, pagination: false, degraded: "Paid competition is a level, not an index" },
     keyword_suggestions: { supported: true, sourceTag: ID, dataKind: "provider_reported", fieldKinds: METRIC_KINDS, methodology: "AnyAPI seo.keyword_ideas by volume; upstream undisclosed", engine: "google", devices: [], maxBatch: 1, maxResults: 1000, pagination: false, degraded: null },
     ranked_keywords: { supported: true, sourceTag: ID, dataKind: "historical", fieldKinds: { ...METRIC_KINDS, rank: "historical", estimatedTraffic: "estimated" }, methodology: "AnyAPI seo.ranked_keywords: provider's stored rankings; upstream undisclosed", engine: "google", devices: [], maxBatch: 1, maxResults: 1000, pagination: true, degraded: null },
-    serp_organic: { supported: true, sourceTag: ID, dataKind: "observed", methodology: "AnyAPI google.search: live Google results at request time", engine: "google", devices: [], maxBatch: 1, maxResults: 10, pagination: true, degraded: "About 10 results per request; those Google hides behind redirect links are dropped (6 of 10 in the live test)" },
+    serp_organic: { supported: true, sourceTag: ID, dataKind: "observed", methodology: "AnyAPI google.search: live Google results at request time", engine: "google", devices: [], maxBatch: 1, maxResults: 10, pagination: true, degraded: "About 10 results per request; those Google hides behind redirect links are dropped (none in the 2026-12-01 live test)" },
     search_volume: { supported: true, sourceTag: "anyapi_search_volume", dataKind: "provider_reported", methodology: "AnyAPI seo.search_volume; upstream undisclosed", engine: "google", devices: [], maxBatch: 1000, maxResults: null, pagination: false, degraded: "Flat 0.108 USD per request, whatever the number of keywords" },
     youtube_search: { supported: true, sourceTag: ID, dataKind: "observed", methodology: "AnyAPI youtube.search: live YouTube results", engine: "youtube", devices: [], maxBatch: 1, maxResults: null, pagination: true, degraded: "No country or language targeting" },
     ...NO_WEB,
@@ -257,7 +262,7 @@ export const anyApiProvider: SeoProvider = {
     ],
   },
   rateLimit: "500 new requests per minute, per account and API (Retry-After on 429)",
-  verifiedMarkets: ["ES|es"],
+  verifiedMarkets: ["ES|es", "US|en", "MX|es"], // live-checked 2026-12-01
   configured: () => Boolean(secretOf(KEY_ENV)),
   marketKey(capability, market) {
     if (market.location) return null;

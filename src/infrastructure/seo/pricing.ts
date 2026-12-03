@@ -47,9 +47,9 @@ export const SEO_PRICES: readonly SeoPrice[] = [
   price("anyapi", "keyword_metrics", ANYAPI, { billingUnit: "base + keyword", perRequestUsd: 0.01438, perItemUsd: 0.00016, batchItems: 700, uncertainty: "none" }),
   price("anyapi", "keyword_suggestions", ANYAPI, { billingUnit: "base + result", perRequestUsd: 0.01496, perItemUsd: 0.00016, uncertainty: "none" }),
   price("anyapi", "ranked_keywords", ANYAPI, { billingUnit: "base + result", perRequestUsd: 0.01496, perItemUsd: 0.00016, uncertainty: "none" }),
-  price("anyapi", "serp_organic", ANYAPI, { billingUnit: "request", perRequestUsd: 0.0005, maxRequestUsd: 0.002, uncertainty: "failover_range" }),
+  price("anyapi", "serp_organic", ANYAPI, { billingUnit: "request", perRequestUsd: 0.00044, maxRequestUsd: 0.002, uncertainty: "failover_range" }),
   price("anyapi", "search_volume", ANYAPI, { billingUnit: "request", perRequestUsd: 0.108, batchItems: 1000, uncertainty: "none" }),
-  price("anyapi", "youtube_search", ANYAPI, { billingUnit: "request", perRequestUsd: 0.00034, maxRequestUsd: 0.0012, uncertainty: "failover_range" }),
+  price("anyapi", "youtube_search", ANYAPI, { billingUnit: "request", perRequestUsd: 0.00019, maxRequestUsd: 0.0012, uncertainty: "failover_range" }),
   // The dearest published price of a credit: pay as you go (Tavily), Crawl4AI 1 credit = $0.001, maximum with the 4x "hard" level multiplier.
   price("tavily", "web_search", TAVILY, { billingUnit: "1 credit", perRequestUsd: 0.008, verifiedAt: WEB_VERIFIED }),
   price("tavily", "web_extract", TAVILY, { billingUnit: "1 credit per 5 pages", perRequestUsd: 0.008, verifiedAt: WEB_VERIFIED }),

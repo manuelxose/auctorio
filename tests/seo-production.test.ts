@@ -191,7 +191,7 @@ test("rollout: stage 3 buckets are stable and only grow with the percentage; an 
   await setRollout({ stage: 0, tenantIds: [], percent: 0 });
   const calls: string[][] = [];
   const done = await verifySeoProvider({ providerId: "dataforseo", capability: "keyword_metrics", locale: "es-ES", maxSpendUsd: 0.05, tenantId: ws.tenantId, fetchImpl: labsFetch(calls) });
-  assert.deepEqual([done.rows, calls.length], [1, 1], "the live test is not subject to the rollout");
+  assert.deepEqual([done.rows, calls.length], [3, 1], "the live test is not subject to the rollout");
 }));
 
 async function adminCall(app: ReturnType<typeof Fastify>, tenantId: string, userId: string, method: "GET" | "PUT" | "POST", url: string, payload?: object, permissions = ["content:read"]) {

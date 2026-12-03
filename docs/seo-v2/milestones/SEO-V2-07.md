@@ -7,9 +7,9 @@ Fecha: 2026-12-01. Rama: `feat/seo-v2-07-final-acceptance`, creada desde `feat/s
 | Preparación | Estado | Motivo |
 |---|---|---|
 | Ingeniería | **Lista** | 808 de 808 pruebas de backend, 88 de 88 de Studio, migraciones sin diferencias, fallos y seguridad cubiertos por prueba |
-| Proveedores en vivo | **Pendiente de presupuesto** | Decisión del 2026-12-01: DataForSEO no se usa; el único proveedor es AnyAPI (modo `anyapi_only`). AnyAPI tiene 10,006 USD de saldo (consulta gratuita del 2026-12-01). Falta el importe autorizado para la validación |
+| Proveedores en vivo | **Validada (AnyAPI)** | DataForSEO no se usa (decisión del 2026-12-01). Validación real de AnyAPI con 2 USD autorizados: 47 peticiones, 0 errores, 0,52561 USD; saldo, respuestas y registro coinciden. Detalle en la Fase 2 |
 | Licencias comerciales | **Aprobada por el responsable para AnyAPI** | El responsable autoriza el uso de AnyAPI (2026-12-01). Tavily y Firecrawl, solo si se usan para noticias y fuentes |
-| Economía | **Bloqueada** | Solo simulada; la única cifra real es del flujo anterior (8 peticiones) |
+| Economía | **Cumplida con precios reales** | Alta de un sitio: mediana 0,04–0,15 USD, peor caso 0,35 (objetivo 0,50). Mes: mediana 0,007–0,03, peor caso 0,07 (objetivo 0,25) |
 | Autorización de despliegue | **No concedida** | |
 
 El código se puede desplegar sin riesgo de gasto: arranca en la etapa 0 y no compra nada hasta que un administrador abre una etapa. Abrirla a clientes (etapa 2 o superior) exige los derechos comerciales que hoy faltan.
@@ -39,21 +39,31 @@ Hallazgos y correcciones:
 | `PUT seo-research/profile` con un cuerpo vacío respondía 200 y se auditaba | Baja | 400 |
 | El lector veía «Cambiar» en Investigación SEO | Baja | Oculto sin `projects.manage` |
 
-## Fase 2 — Comparativa real de proveedores: **no realizada**
+## Fase 2 — Validación real de AnyAPI (2026-12-01)
 
-Se leyó el saldo por los adaptadores de producción (gratuito): DataForSEO respondió en 719 ms con **−0,07884 USD**; AnyAPI, en 580 ms con **0,00622 USD**. Las credenciales de ambos son válidas. Sin saldo ni presupuesto autorizado no se hizo ninguna petición de pago: cobertura, solapamiento, diferencias, latencia, errores y coste por resultado útil siguen **sin medir**.
+DataForSEO no se usa. Con 2 USD autorizados por el responsable, por el camino de producción (reserva `authorized_test`, techo por petición, liquidación). Datos: [anyapi-live.json](SEO-V2-07/anyapi-live.json).
 
-Única referencia real, del flujo anterior en GuíaTV (2026-11-17/18, es-ES):
+| Operación | USD por petición | Cobertura |
+|---|---|---|
+| keyword_metrics (10 palabras) | 0,01598 | es-ES y en-US 10 de 10; es-MX 7 de 10 |
+| search_volume (10 palabras) | 0,108 fijo | 10 de 10 en los tres mercados |
+| keyword_suggestions (50 filas) | 0,02296 | 50 filas en cada mercado |
+| ranked_keywords | 0,016–0,031 | 100 filas es-ES, 57 es-MX, 4 en-US |
+| serp_organic | 0,00044 | ~8,8 resultados directos, ninguno descartado; hasta 16 s |
+| youtube_search | 0,00019 | ~19 vídeos |
 
-| Métrica | Valor |
-|---|---|
-| Peticiones `keyword_overview` | 8, 0,09732 USD |
-| Palabras pedidas | 24 (sin contar 2 de prueba) |
-| Con datos | 11 (46 %): 10 con volumen, 10 con dificultad, 3 con CPC, 11 con intención |
-| Coste por palabra con datos | 0,0088 USD |
-| Las mismas en un solo lote, a precio de lista | 0,0133 USD (−86 %) |
+- 47 peticiones, 0 errores, 0,52561 USD. Las 47 reservas quedan liquidadas; saldo 10,00622 → 9,48061.
+- Volúmenes iguales entre operaciones; con el histórico de DataForSEO, 5 de 5 dentro del 25 %.
+- Frente a Search Console (es-ES): el 91 % de las palabras posicionadas existen en Search Console, pero la posición coincide poco (Spearman 0,34): la posición del proveedor es una estimación, la de Search Console manda.
+- Coste por sitio con precios reales: alta mediana 0,04–0,15 USD (peor 0,35), mes 0,007–0,03 (peor 0,07). Objetivos cumplidos con margen.
 
-El de AnyAPI en es-ES (SEO-V2-01) solo comprobó forma, mercado y cobro. No hay datos de Search Console de esas palabras en este entorno, y el repositorio es público: no se publican cifras de Search Console.
+Defectos encontrados, corregidos el 2026-12-01 con prueba (seo-providers, seo-policy, seo-manager y seo-production pasan; dos pruebas de seo-production no se pudieron ejecutar por el entorno):
+1. `anyapi.ts` (keyword_metrics, search_volume): las palabras pedidas que no vuelven no marcan el resultado como parcial; en es-MX se cobraron 10 y volvieron 7, y no se vuelven a pedir.
+2. `anyapi.ts`: solo es-ES figura como mercado verificado; en-US y es-MX respondieron bien.
+3. `anyapi.ts`: el aviso de serp_organic sobre enlaces descartados está desfasado.
+4. `pricing.ts`: los máximos de serp y youtube están por encima del precio real (inofensivo).
+5. La prueba real de administración usa una palabra y un mercado: no habría detectado 1 ni 2.
+6. Sin fila de estado del proveedor, la petición se rechaza como `provider_disabled` sin más pista.
 
 ## Fase 3 — Validación económica (simulada)
 
@@ -223,7 +233,7 @@ Además:
 | 5 Integración editorial | Cumplida |
 | 6 Administración | Cumplida por API y pruebas; navegador de plataforma pendiente |
 | 7 Seguridad | Cumplida en código |
-| 8 Economía | Bloqueada |
+| 8 Economía | Cumplida (precios reales de AnyAPI) |
 | 9 Operaciones | Cumplida en desarrollo |
 | 10 Activación | Bloqueada |
 
@@ -231,7 +241,7 @@ Además:
 
 Pasos del responsable, todos externos al código:
 
-1. ~~Recargar~~ AnyAPI tiene saldo. Falta autorizar un importe para la validación real (unos 2 USD: seis operaciones en 3 mercados, contrastadas con Search Console y el histórico).
+1. ~~Validación real de AnyAPI~~: hecha el 2026-12-01 (0,53 USD de 2 autorizados).
 2. Registrar en Studio la aprobación de AnyAPI con dos administradores (el responsable ya la ha dado).
 3. ~~Configurar `GOOGLE_CLIENT_SECRET`~~: sustituido por la cuenta de servicio de cada sitio, conectada desde Studio (sin secreto en el servidor ni verificación de la app).
 4. Autorizar el despliegue.
