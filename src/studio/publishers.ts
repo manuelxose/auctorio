@@ -461,7 +461,7 @@ class GuiaTvPublisher implements PublisherAdapter {
     };
   }
 
-  /** Images Auctorio serves are copied to GuíaTV's media store and linked there, in dev and prod alike. */
+  /** Images Auctorio serves are copied to GuíaTV (/storage/auctorio) and linked there, in dev and prod alike. */
   private async hostImagesOnSite(context: PublisherContext): Promise<PublisherContext> {
     const siteBaseUrl = String(context.site.baseUrl || "").replace(/\/$/, "");
     const auctorioAssets = `${getPublicBaseUrl()}/assets/`;
@@ -475,7 +475,7 @@ class GuiaTvPublisher implements PublisherAdapter {
         const bytes = Buffer.from(await response.arrayBuffer());
         const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
         const contentType = response.headers.get("content-type")?.split(";")[0].trim() || "image/png";
-        const upload = await fetchJson<{ data?: { url?: string } }>(`${siteBaseUrl}/v2/admin/editorial/media/${sha256}`, {
+        const upload = await fetchJson<{ data?: { url?: string } }>(`${siteBaseUrl}/v2/admin/editorial/media/auctorio/${sha256}`, {
           method: "POST",
           headers: { ...this.getHeaders(context.site), "content-type": contentType },
           body: bytes,
@@ -483,7 +483,7 @@ class GuiaTvPublisher implements PublisherAdapter {
           retries: 1,
         });
         if (!upload.data?.url) throw new Error("guiatv_media_upload_without_url");
-        // Site-relative, exactly as GuíaTV stores it: its media gate matches the cover by this path.
+        // Site-relative, as GuíaTV stores it: its media gate serves the file once a public post links this path.
         return upload.data.url;
       })());
       return hosted.get(absolute)!;

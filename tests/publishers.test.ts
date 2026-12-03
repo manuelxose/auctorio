@@ -428,12 +428,12 @@ test("guiatv copies Auctorio images to its own media store and links them there"
   const server = await createMockServer((req, res, bodyText) => {
     const json = (status: number, value: unknown) => { res.statusCode = status; res.setHeader("content-type", "application/json"); res.end(JSON.stringify(value)); };
     if (req.method === "GET" && req.url?.startsWith("/assets/")) { res.setHeader("content-type", "image/png"); res.end(`bytes:${req.url}`); return; }
-    const media = req.url?.match(/^\/v2\/admin\/editorial\/media\/([0-9a-f]{64})$/);
+    const media = req.url?.match(/^\/v2\/admin\/editorial\/media\/auctorio\/([0-9a-f]{64})$/);
     if (media && req.method === "POST") {
       assert.equal(req.headers["x-admin-key"], "guiatv-secret");
       assert.equal(req.headers["content-type"], "image/png");
       uploads.push(media[1]);
-      return json(201, { data: { url: `/storage/editorial/${media[1]}-1600.webp` } });
+      return json(201, { data: { url: `/storage/auctorio/${media[1]}.webp` } });
     }
     if (req.url === "/v2/blog" && req.method === "POST") { draftBody = bodyText; return json(201, { data: { post: { id: "post-1", link: "https://guiatv.example/x" } } }); }
     if (req.url === "/v2/blog/post-1/approve") return json(200, { data: { post: { id: "post-1", link: "https://guiatv.example/x" } } });
@@ -448,7 +448,7 @@ test("guiatv copies Auctorio images to its own media store and links them there"
     // Hero and body image uploaded once each (the hero appears twice); the outside image is left alone.
     assert.equal(uploads.length, 2);
     assert.ok(!draftBody.includes("/assets/t/"), "no Auctorio links reach GuíaTV");
-    assert.match(draftBody, /\/storage\/editorial\/[0-9a-f]{64}-1600\.webp/);
+    assert.match(draftBody, /"\/storage\/auctorio\/[0-9a-f]{64}\.webp/);
     assert.match(draftBody, /cdn\.example\.org\/other\.png/);
   } finally {
     if (previousBase === undefined) delete process.env["PUBLIC_BASE_URL"]; else process.env["PUBLIC_BASE_URL"] = previousBase;
