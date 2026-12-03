@@ -432,7 +432,7 @@ export async function preparePlanItemInput(
         ...(stringList(item.semanticKeywords).length ? {} : { semanticKeywords: stringList(item.relatedEntities) }),
       } as unknown as Record<string, unknown>,
       generation,
-      guidance: [...planGuidance(item), ...(format ? [`Search results for this keyword are mostly ${FORMAT_GUIDANCE[format]}: answer that expectation.`] : []), ...siteGuidance(site, brand, isGuide ? targets.sections : null), ...renderWritingGuidance(writing, language, { summary: isGuide && targets.sections.summary })],
+      guidance: [...planGuidance(item), ...(format ? [`Search results for this keyword are mostly ${FORMAT_GUIDANCE[format]}: answer that expectation.`] : []), ...siteGuidance(site, brand, isGuide ? targets.sections : null), ...renderWritingGuidance(writing, language, { summary: targets.sections.summary })],
       brand,
       disclaimer: writing.disclaimer,
       youtube: research?.video.video ?? null,

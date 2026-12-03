@@ -48,6 +48,13 @@ test("keyword checks ignore hyphens and punctuation (spiderman ≈ Spider-Man)",
   ).findings.find((finding) => finding.key === "keyword_in_title")?.passed;
   assert.equal(title("Spider-Man: Brand New Day, reparto completo"), true);
   assert.equal(title("Reparto de Brand New Day"), false);
+  // Keyword words in order with short connectors between them also count.
+  const comite = (value: string) => runVersionQaV2(
+    { title: value, excerpt: "", bodyHtml: "<p>x</p>", seoTitle: "", seoDescription: "" },
+    { imageReady: true, metadata: { primaryKeyword: "el comite risto mejide horario" } },
+  ).findings.find((finding) => finding.key === "keyword_in_title")?.passed;
+  assert.equal(comite("El Comité de Risto Mejide: horario, canal y dónde verlo"), true);
+  assert.equal(comite("Risto Mejide presenta El Comité: canal y horario"), false);
 });
 
 test("checklist fails image alt when the site's criteria ask for images and there are none", async () => {
