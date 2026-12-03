@@ -310,7 +310,9 @@ export function evaluateAutonomousGate(
   }
 
   if (config.requireNoPlaceholders) {
-    const placeholders = /lorem ipsum|\[insert|\bTODO\b|\bTBD\b|RELLENAR|XXXX{3,}/i.test(input.version.bodyHtml ?? "");
+    // TODO/TBD/RELLENAR are case-sensitive: "todo" is an ordinary Spanish word.
+    const body = input.version.bodyHtml ?? "";
+    const placeholders = /lorem ipsum|\[insert/i.test(body) || /\bTODO\b|\bTBD\b|RELLENAR|XXXX{3,}/.test(body);
     if (placeholders) {
       blockers.push({ key: "placeholders", message: "El contenido contiene texto de marcador de posición." });
     }
@@ -335,7 +337,8 @@ export function evaluateAutonomousGate(
     });
   }
 
-  if (config.requireNoCriticalCannibalization && input.cannibalizationRisk && input.cannibalizationRisk !== "none") {
+  // Same reading as the checklist: "low" and a sibling topic ("related-cluster") are not a duplicate.
+  if (config.requireNoCriticalCannibalization && input.cannibalizationRisk && !["none", "low", "related-cluster"].includes(input.cannibalizationRisk)) {
     blockers.push({ key: "cannibalization", message: `Conflicto de canibalización detectado: ${input.cannibalizationRisk}.` });
   }
 

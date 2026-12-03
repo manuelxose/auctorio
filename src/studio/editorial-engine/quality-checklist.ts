@@ -81,7 +81,7 @@ export function runQualityChecklist(input: ChecklistInput): ChecklistItem[] {
   // 3. Semantic keywords: at least half appear.
   const semantic = [...new Set(input.semanticKeywords.map((entry) => fold(entry.trim())).filter(Boolean))];
   const covered = semantic.filter((entry) => body.includes(entry)).length;
-  const semanticOk = semantic.length === 0 || covered >= Math.ceil(semantic.length / 2);
+  const semanticOk = semantic.length > 0 && covered >= Math.ceil(semantic.length / 2);
   add("semantic_keywords", "Keywords semánticas", semanticOk, semantic.length === 0 ? "El plan no define keywords semánticas." : `${covered}/${semantic.length} keywords semánticas presentes.`);
 
   // 4. Credible source: external links.
@@ -116,7 +116,8 @@ export function runQualityChecklist(input: ChecklistInput): ChecklistItem[] {
   // 8. Image alt text.
   const images = html.match(/<img[^>]*>/gi) ?? [];
   const withAlt = images.filter((image) => /alt=["'][^"']+["']/i.test(image)).length;
-  add("image_alt", "Alt de imágenes", withAlt === images.length, images.length === 0 ? "Sin imágenes todavía." : `${withAlt}/${images.length} imágenes con alt${targets ? `; objetivo ${targets.images} imágenes` : ""}.`);
+  const imagesMissing = images.length === 0 && (targets?.images ?? 0) > 0;
+  add("image_alt", "Alt de imágenes", withAlt === images.length && !imagesMissing, images.length === 0 ? "Sin imágenes todavía." : `${withAlt}/${images.length} imágenes con alt${targets ? `; objetivo ${targets.images} imágenes` : ""}.`);
 
   // 9. Meta tags.
   const titleOk = input.seoTitle.length >= 35 && input.seoTitle.length <= 70;

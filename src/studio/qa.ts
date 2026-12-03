@@ -113,9 +113,9 @@ function containsKeyword(html: string, keyword: string): boolean {
   if (!keyword) {
     return true;
   }
-  const normalizedKeyword = keyword.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const normalizedHtml = stripHtml(html).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  return normalizedHtml.includes(normalizedKeyword);
+  // Accents, case, hyphens, punctuation and spacing don't count: "spiderman" matches "Spider-Man".
+  const compact = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u00f1]/g, "");
+  return compact(stripHtml(html)).includes(compact(keyword));
 }
 
 function headingTokens(value: string): string[] {

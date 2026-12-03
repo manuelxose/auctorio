@@ -102,13 +102,14 @@ test("saved writing defaults reach new drafts and preserve explicit length and e
     assert.match(prompts[0], /Consulta la fecha de actualización/);
 
     await prisma.editorialPlanItem.update({
-      where: { id: f.itemId }, data: { recommendedWordCountMin: 1000, recommendedWordCountMax: 1150 },
+      where: { id: f.itemId }, data: { recommendedWordCountMin: 1600, recommendedWordCountMax: 1800 },
     });
     prompts.length = 0;
     const guide = await startProduction(f.tenantId, { kind: "plan_item", planItemId: f.itemId }, { wait: true });
     assert.ok(guide.job.projectId, guide.job.error ?? undefined);
-    assert.match(prompts[0], /Target length: 1000–1150 words/);
-    assert.match(prompts[0], /Targets: about 1150 words/);
+    // An explicit plan length above the configured floor (short = 1218 min) is kept.
+    assert.match(prompts[0], /Target length: 1600–1800 words/);
+    assert.match(prompts[0], /Targets: about 1600 words/);
     assert.match(prompts[0], /AT LEAST 0 internal links/);
     assert.doesNotMatch(prompts[0], /Summary block:|Promo card off|Promo block off|\[required\]:.*two-column table/);
     const version = await prisma.contentVersion.findFirstOrThrow({ where: { projectId: guide.job.projectId! } });
@@ -116,8 +117,8 @@ test("saved writing defaults reach new drafts and preserve explicit length and e
     assert.ok(!findings.some((finding) => !finding.passed && ["faq_section", "internal_links"].includes(finding.key)));
     const project = await prisma.contentProject.findUniqueOrThrow({ where: { id: guide.job.projectId! } });
     const metadata = project.metadata as { recommendedWordCountMin: number; recommendedWordCountMax: number };
-    assert.equal(metadata.recommendedWordCountMin, 1000);
-    assert.equal(metadata.recommendedWordCountMax, 1150);
+    assert.equal(metadata.recommendedWordCountMin, 1600);
+    assert.equal(metadata.recommendedWordCountMax, 1800);
     const afterImages = runVersionQaV2(version, { imageReady: true, metadata, ...metadata });
     assert.ok(!afterImages.findings.some((finding) => !finding.passed && ["faq_section", "internal_links"].includes(finding.key)));
 
@@ -437,6 +438,13 @@ test("M3: an autopilot plan item that passes the single gate schedules itself in
     assert.equal(publication.status, "scheduled");
     assert.equal(publication.scheduledFor?.toISOString(), slot.toISOString());
     assert.equal(publication.version.status, "approved");
+    // Joins the autopilot state machine and carries its keywords for the panel and QA re-runs.
+    const project = await prisma.contentProject.findUniqueOrThrow({ where: { id: done!.projectId! } });
+    assert.equal(project.origin, "auto");
+    const metadata = project.metadata as { primaryKeyword?: string; targetQuery?: string; articleTargets?: unknown };
+    assert.ok(metadata.primaryKeyword);
+    assert.ok(metadata.targetQuery);
+    assert.ok(metadata.articleTargets, "site criteria apply to every planned article, not only guides");
   } finally {
     await cleanup(f.tenantId);
   }

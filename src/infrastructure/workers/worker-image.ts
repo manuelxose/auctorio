@@ -53,7 +53,8 @@ function extensionFromContentType(contentType: string): string {
 
 function isImageModerationRejection(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
-  return /status=451|prohibited or sensitive content|sensitive content|content policy/i.test(message);
+  // OpenAI answers 400 "rejected by the safety system" / moderation_blocked (e.g. a film character's likeness).
+  return /status=451|prohibited or sensitive content|sensitive content|content policy|safety system|moderation_blocked/i.test(message);
 }
 
 function buildModerationFallbackPrompt(siteName: string): string {

@@ -29,6 +29,32 @@ test("countLinks: absolute links on the site's host (with or without www) are in
     siteUrl: "https://guiaprogramaciontv.com/",
   });
   assert.equal(items.find((item) => item.key === "internal_links")?.passed, true);
+  // No semantic keywords is a failure, not a pass.
+  assert.equal(items.find((item) => item.key === "semantic_keywords")?.passed, false);
+});
+
+test("keywordFromTitle turns a headline into a search keyword", async () => {
+  const { keywordFromTitle } = await import("../src/studio/production/plan-item");
+  assert.equal(keywordFromTitle("GOYÓMETRO MEJOR DIRECCIÓN NOVEL PREMIOS GOYA 2026/2027"), "goyómetro mejor dirección novel premios goya");
+  assert.equal(keywordFromTitle("Dónde ver la Champions | Guía TV"), "dónde ver la champions");
+});
+
+test("keyword checks ignore hyphens and punctuation (spiderman ≈ Spider-Man)", async () => {
+  const { runVersionQaV2 } = await import("../src/studio/qa");
+  const title = (value: string) => runVersionQaV2(
+    { title: value, excerpt: "", bodyHtml: "<p>x</p>", seoTitle: "", seoDescription: "" },
+    { imageReady: true, metadata: { primaryKeyword: "spiderman brand new day reparto" } },
+  ).findings.find((finding) => finding.key === "keyword_in_title")?.passed;
+  assert.equal(title("Spider-Man: Brand New Day, reparto completo"), true);
+  assert.equal(title("Reparto de Brand New Day"), false);
+});
+
+test("checklist fails image alt when the site's criteria ask for images and there are none", async () => {
+  const { resolveArticleTargets } = await import("../src/studio/editorial-engine/structure");
+  const base = { bodyHtml: "<p>x</p>", seoTitle: "", seoDescription: "", primaryKeyword: null, semanticKeywords: [], cannibalizationRisk: null, internalLinkInventorySize: null };
+  const alt = (targets: ReturnType<typeof resolveArticleTargets> | null) => runQualityChecklist({ ...base, targets }).find((item) => item.key === "image_alt")?.passed;
+  assert.equal(alt(null), true);
+  assert.equal(alt(resolveArticleTargets()), false);
 });
 
 test("slugify cuts at a word boundary within the limit", () => {

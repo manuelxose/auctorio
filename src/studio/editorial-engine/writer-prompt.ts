@@ -92,6 +92,7 @@ export const WRITER_OUTPUT_FORMAT = [
     { "text": "sentence that states the fact", "factKey": "matching ledger key or null", "attributionRequired": false }
   ]
 }`,
+  "claims: only the 15 most important factual claims, each one short sentence.",
 ].join("\n");
 
 export function buildWriterPrompt(input: WriterPromptInput): WriterPrompt {
@@ -103,8 +104,8 @@ export function buildWriterPrompt(input: WriterPromptInput): WriterPrompt {
     SOURCE_DATA_RULES,
     "",
     `Search intent: ${brief.searchIntent}. SEO decisions must follow this intent.`,
-    `Primary keyword: «${brief.primaryKeyword}». Use it naturally in the H1/lead — never keyword-stuff.`,
-    "Length guidance is a target, not a quota.",
+    `Primary keyword: «${brief.primaryKeyword}». Use it naturally in the H1/lead and in at least one H2 — never keyword-stuff.`,
+    "Reach at least the minimum target length in this answer: a short draft forces a full rewrite pass.",
     ...(NEWS_TYPES.has(brief.articleType)
       ? []
       : [`Current year: ${brief.generatedAt.slice(0, 4)}. Never write a publication or "updated on" date — the destination adds it; any other date must come from the fact ledger.`]),
