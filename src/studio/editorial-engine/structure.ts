@@ -214,8 +214,8 @@ export function renderWritingGuidance(writing: WritingSettings, language: "es" |
   lines.push(writing.mentionCompetitors ? "Competitors may be mentioned when it genuinely helps the reader." : "Do not mention or recommend competitors.");
   if (options.summary !== false) lines.push(
     writing.summaryVariant === "key_takeaways"
-      ? `Summary block: "${language === "es" ? "Puntos clave" : "Key takeaways"}" — one thesis sentence followed by a two-column table (Point / Detail).`
-      : `Summary block: "${language === "es" ? "En resumen" : "In short"}" — 3–5 self-contained bullet points.`,
+      ? `Summary block after the intro: <aside data-block="summary"><p><strong>${language === "es" ? "Puntos clave" : "Key takeaways"}</strong></p> one thesis sentence, then a two-column table (${language === "es" ? "Punto / Detalle" : "Point / Detail"})</aside>.`
+      : `Summary block after the intro: <aside data-block="summary"><p><strong>${language === "es" ? "En resumen" : "In short"}</strong></p><ul> 3–5 self-contained <li> facts</ul></aside>.`,
   );
   if (writing.disclaimer) lines.push(`End the article with this disclaimer, verbatim, as the last paragraph: "${writing.disclaimer}"`);
   return lines;

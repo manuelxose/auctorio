@@ -123,6 +123,11 @@ ${text.slice(0, 4000)}`);
 }
 
 /** Second pass for a guide that came back short: same envelope and blocks, longer body sections. */
+/** The plan's semantic keywords; the writer's own list when the plan item has none. */
+function planOrWriterSemantics(planned: unknown, written: string[] | undefined): string[] {
+  return Array.isArray(planned) && planned.length ? (planned as string[]) : written ?? [];
+}
+
 export function expandPrompt(userPrompt: string, previousOutput: string, words: number, minimum: number): string {
   return `${userPrompt}
 
@@ -259,7 +264,7 @@ async function qa(ctx: StageContext): Promise<QaArtifact> {
         targetQuery: record.targetQuery ?? briefArtifact.brief.primaryKeyword,
         outline: record.outline ?? [],
         secondaryKeywords: briefArtifact.brief.secondaryKeywords,
-        semanticKeywords: record.semanticKeywords ?? [],
+        semanticKeywords: planOrWriterSemantics(record.semanticKeywords, parsed.semanticKeywords),
         siteUrl: input.site.baseUrl ?? null,
         internalLinksEnabled: resolveWritingSettings(input.siteArticleTargets).internalLinks.enabled,
         ...(briefArtifact.brief.articleTargets ? { articleTargets: briefArtifact.brief.articleTargets } : {}),
@@ -353,7 +358,7 @@ async function materialize(ctx: StageContext): Promise<MaterializeArtifact> {
   // The panel and every QA v2 re-run read the keywords from project metadata.
   const planRecord = input.plan?.record ?? {};
   const keywordMetadata = ctx.request.kind === "plan_item"
-    ? { primaryIntent: planRecord.primaryIntent ?? planRecord.searchIntent ?? brief.searchIntent, primaryKeyword: brief.primaryKeyword, targetQuery: planRecord.targetQuery ?? brief.primaryKeyword, secondaryKeywords: brief.secondaryKeywords, semanticKeywords: planRecord.semanticKeywords ?? [] }
+    ? { primaryIntent: planRecord.primaryIntent ?? planRecord.searchIntent ?? brief.searchIntent, primaryKeyword: brief.primaryKeyword, targetQuery: planRecord.targetQuery ?? brief.primaryKeyword, secondaryKeywords: brief.secondaryKeywords, semanticKeywords: planOrWriterSemantics(planRecord.semanticKeywords, need(ctx.artifacts.write, "write").parsed.semanticKeywords) }
     : {};
   const sourceOrigins = input.ledgerFacts.flatMap((fact) => (fact.origin ? [{ ...fact.origin, url: fact.sourceUrl }] : [])).slice(0, 40);
 

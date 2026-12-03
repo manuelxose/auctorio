@@ -571,7 +571,9 @@ export function buildPlanBrief(input: PreparedInput, factSafety: FactSafetyRepor
 
 /** A search-style keyword from a headline: lowercase, before any "|"/"—" suffix, no year or season range, first 6 words. */
 export function keywordFromTitle(title: string): string {
-  return title
+  // A quoted work name («…» / “…”) is what people search for.
+  const quoted = title.match(/[«“"]([^»”"]{3,80})[»”"]/)?.[1];
+  return (quoted ?? title)
     .split(/\s[|—–]\s|,/)[0]
     .toLowerCase()
     .replace(/\b(19|20)\d\d(\s*[/-]\s*(19|20)?\d\d)?\b/g, " ")

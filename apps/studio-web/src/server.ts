@@ -1983,6 +1983,18 @@ app.get(`${studioBasePath}/api/sites`, (req, res) => {
 });
 
 app.use(`${studioBasePath}/api/backend`, proxyToBackend());
+// Production nginx sends /assets/ to the API before it reaches here; without nginx (local dev) stream it from the API.
+app.use('/assets', (req, res) => {
+  const upstream = (backendBaseUrl.protocol === 'https:' ? https : http).get(new URL(req.originalUrl, backendBaseUrl), (reply) => {
+    res.status(reply.statusCode ?? 502);
+    for (const header of ['content-type', 'content-length', 'cache-control', 'etag', 'last-modified']) {
+      const value = reply.headers[header];
+      if (value) res.setHeader(header, value);
+    }
+    reply.pipe(res);
+  });
+  upstream.on('error', () => res.status(502).end());
+});
 app.use(
   express.static(browserDistFolder, {
     maxAge: '1y',

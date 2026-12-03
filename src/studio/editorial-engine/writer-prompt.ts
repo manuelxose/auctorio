@@ -85,9 +85,10 @@ export const WRITER_OUTPUT_FORMAT = [
   "title": "article title",
   "h1": "H1 heading (may equal the title)",
   "excerpt": "short excerpt, 20-40 words",
-  "bodyHtml": "<h2>…</h2><p>…</p> (clean HTML, only h2/h3/p/ul/ol/li/strong/a tags)",
+  "bodyHtml": "<h2>…</h2><p>…</p> (clean HTML: h2/h3/p/ul/ol/li/strong/a, plus aside/table/thead/tbody/tr/th/td only for blocks the structure asks for)",
   "seoTitle": "SEO title, 35-70 characters",
   "seoDescription": "meta description, 110-165 characters",
+  "semanticKeywords": ["5-8 short related search terms (≤4 words) the article covers"],
   "claims": [
     { "text": "sentence that states the fact", "factKey": "matching ledger key or null", "attributionRequired": false }
   ]
@@ -179,6 +180,7 @@ type RawArticleShape = {
   bodyHtml?: unknown;
   seoTitle?: unknown;
   seoDescription?: unknown;
+  semanticKeywords?: unknown[];
   claims?: Array<{ text?: unknown; factKey?: unknown; attributionRequired?: unknown }>;
 };
 
@@ -224,6 +226,9 @@ export function parseWriterOutput(raw: string): ParsedArticle | null {
       seoTitle: clampText(shape.seoTitle, 80),
       seoDescription: clampText(shape.seoDescription, 300),
       claims,
+      semanticKeywords: Array.isArray(shape.semanticKeywords)
+        ? shape.semanticKeywords.map((term) => clampText(term, 60)).filter(Boolean).slice(0, 8)
+        : [],
     };
   }
 
