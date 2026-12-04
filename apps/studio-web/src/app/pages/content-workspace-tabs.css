@@ -34,7 +34,7 @@
 
 .art-media-feature { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--au-border); }
 .art-media-hero { display: block; width: 100%; height: clamp(212px, 18vw, 260px); border-radius: 12px; object-fit: cover; }
-.art-media-placeholder { display: grid; align-content: center; gap: 13px; padding: 22px; color: #fff; background: radial-gradient(ellipse at 95% 90%, #c4976e, transparent 45%), linear-gradient(130deg, #231b43, #734dc6); }
+.art-media-placeholder { display: grid; align-content: center; gap: 13px; padding: 22px; color: #fff; background: #17191c; }
 .art-media-placeholder strong { font: 700 25px / 1.2 Georgia, serif; }
 .art-media-feature h3 { font-size: 19px; }
 .art-media { margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
