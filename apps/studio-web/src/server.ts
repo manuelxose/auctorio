@@ -229,6 +229,25 @@ const launchSharedSecret =
 const opsLoginEnabled = ['1', 'true', 'yes', 'on'].includes(
   String(process.env['STUDIO_ENABLE_OPS_LOGIN'] || 'false').trim().toLowerCase(),
 );
+const devAutoLoginEmail = String(process.env['STUDIO_DEV_AUTOLOGIN_EMAIL'] || '').trim();
+const devAutoLoginPassword = String(process.env['STUDIO_DEV_AUTOLOGIN_PASSWORD'] || '');
+/** Never in production, and only for requests addressed to this machine. */
+function devAutoLoginEnabled(req: express.Request): boolean {
+  return Boolean(devAutoLoginEmail && devAutoLoginPassword)
+    && process.env['NODE_ENV'] !== 'production'
+    && ['localhost', '127.0.0.1', '::1'].includes(req.hostname)
+    && /^(::ffff:)?127\.0\.0\.1$|^::1$/.test(req.socket.remoteAddress || '');
+}
+/** Local development only: starts the session with the .env dev account instead of showing the login page. */
+async function devAutoLogin(req: express.Request, res: express.Response): Promise<SessionPayload> {
+  const result = await postInternalAuth<GlobalLoginResponse>('/internal/session/global-login/password', {
+    email: devAutoLoginEmail,
+    password: devAutoLoginPassword,
+  });
+  const payload: SessionPayload = { authMode: 'human', user: result.user, sessions: result.sessions, sites: result.sites, activeSiteId: result.activeSiteId };
+  setSessionCookie(res, req, payload);
+  return payload;
+}
 const angularApp = new AngularNodeAppEngine({
   allowedHosts: getAllowedHosts(),
 });
@@ -1908,6 +1927,10 @@ app.post(`${studioBasePath}/api/session/logout`, (req, res) => {
 app.get(`${studioBasePath}/api/session/me`, (req, res) => {
   void (async () => {
     const resolved = await resolveStudioSession(req, true);
+    if (!resolved && devAutoLoginEnabled(req)) {
+      res.json(buildSessionView(await devAutoLogin(req, res)));
+      return;
+    }
     if (!resolved) {
       clearSessionCookie(res, req);
       res.status(401).json({
@@ -2058,6 +2081,12 @@ app.use((req, res, next) => {
             return;
           }
         }
+      }
+
+      if (!validatedSession && devAutoLoginEnabled(req)) {
+        await devAutoLogin(req, res);
+        res.redirect(302, isLoginRoute ? returnTo : req.originalUrl);
+        return;
       }
 
       if (isLoginRoute && !validatedSession) {
