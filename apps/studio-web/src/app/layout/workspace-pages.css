@@ -398,3 +398,37 @@ html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page,
 html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page :is(.au-drawer, .au-drawer__title, .au-field__label, dd, li, summary) { color: var(--au-text); }
 html[data-theme="dark"] .au-shell--profile-reference .au-content :is(.advanced-page dt, .advanced-page .au-stat__label, .advanced-page .au-tab__count) { color: var(--au-muted); }
 html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page .chart text { fill: var(--au-muted); }
+
+/* Advanced is drawn flat on the page: no grey boxes, no white sheet inside them, no tiled metrics.
+   Sections are grouped by space and a hairline above their title, columns by a wider gutter. */
+html .au-shell--profile-reference .au-content .advanced-page :is(.au-panel, .workspace-card):not(.au-table-wrap):not(.au-drawer *) {
+  padding: 20px 0 0;
+  border: 0;
+  border-top: 1px solid var(--au-border);
+  border-radius: 0;
+  background: transparent;
+}
+html .au-shell--profile-reference .au-content .advanced-page :is(.advanced-stack, .advanced-grid-2, .advanced-grid-3) { gap: 40px 48px; }
+html .au-shell--profile-reference .au-content .advanced-page .advanced-split { gap: 40px 48px; }
+html .au-shell--profile-reference .au-content .advanced-page .advanced-followup,
+html .au-shell--profile-reference .au-content .advanced-page :not(.advanced-stack, .advanced-grid-2, .advanced-grid-3, .advanced-split) > :is(.au-panel, .advanced-split, .advanced-grid-2) + :is(.au-panel, .advanced-split, .advanced-grid-2) { margin-top: 40px; }
+html .au-shell--profile-reference .au-content .advanced-page .advanced-kpis { margin-bottom: 32px; }
+html .au-shell--profile-reference .au-content .advanced-page .advanced-stack > .advanced-kpis { margin-bottom: 0; }
+html .au-shell--profile-reference .au-content .advanced-page .au-panel__header { padding: 0 0 12px; }
+/* Tables: rows and a header hairline on the page, not a sheet in a box */
+html .au-shell--profile-reference .au-content .advanced-page :is(.au-table-wrap, .au-panel.au-table-wrap) { border: 0; border-radius: 0; background: transparent; }
+html .au-shell--profile-reference .au-content .advanced-page .au-table { border: 0; border-radius: 0; background: transparent; }
+html .au-shell--profile-reference .au-content .advanced-page .au-table th { background: transparent; border-bottom: 1px solid var(--au-border); }
+html .au-shell--profile-reference .au-content .advanced-page .au-table :is(th, td):first-child { padding-left: 0; }
+html .au-shell--profile-reference .au-content .advanced-page .au-table :is(th, td):last-child { padding-right: 0; }
+html .au-shell--profile-reference .au-content .advanced-page .au-table tr.advanced-detail-row td { padding-left: 12px; padding-right: 12px; }
+/* Metrics: one strip with dividers instead of four tiles */
+html .au-shell--profile-reference .au-content .advanced-page .advanced-kpis { gap: 0; border-block: 1px solid var(--au-border); }
+html .au-shell--profile-reference .au-content .advanced-page .advanced-kpis .au-stat { padding: 16px 20px; border: 0; border-left: 1px solid var(--au-border); border-radius: 0; background: transparent; }
+html .au-shell--profile-reference .au-content .advanced-page .advanced-kpis .au-stat:first-child { padding-left: 0; border-left: 0; }
+/* Notes inside a section: a rule on the left, not another box */
+html .au-shell--profile-reference .au-content .advanced-page .advanced-callout { padding: 4px 0 4px 12px; border: 0; border-left: 2px solid var(--au-border-strong); border-radius: 0; background: transparent; color: var(--au-text-2); }
+@media (max-width: 1370px) {
+  html .au-shell--profile-reference .au-content .advanced-page .advanced-kpis .au-stat:nth-child(2n + 1) { padding-left: 0; border-left: 0; }
+  html .au-shell--profile-reference .au-content .advanced-page .advanced-kpis .au-stat:nth-child(n + 3) { border-top: 1px solid var(--au-border); }
+}
