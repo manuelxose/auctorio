@@ -123,6 +123,11 @@ ${text.slice(0, 4000)}`);
 }
 
 /** Second pass for a guide that came back short: same envelope and blocks, longer body sections. */
+/** The plan's semantic keywords; the writer's own list when the plan item has none. */
+function planOrWriterSemantics(planned: unknown, written: string[] | undefined): string[] {
+  return Array.isArray(planned) && planned.length ? (planned as string[]) : written ?? [];
+}
+
 export function expandPrompt(userPrompt: string, previousOutput: string, words: number, minimum: number): string {
   return `${userPrompt}
 
@@ -169,25 +174,31 @@ async function write(ctx: StageContext): Promise<WriteArtifact> {
     await updateGeneration(ctx, { provider: result.provider, model: result.model, articleOutput: result.output.slice(0, 300_000) });
     let parsed = parseWriterOutput(result.output);
     if (parsed) {
-      // Guides: one bounded "expand" pass when the body falls clearly short (below QA's 85 % tolerance; models vary run to run).
+      // Up to two bounded "expand" passes while the body is under the configured minimum (the panel's own threshold).
       const minimum = briefArtifact.brief.articleTargets ? briefArtifact.brief.targetLengthRange.min : 0;
-      const words = bodyWordCount(parsed.bodyHtml);
-      if (words < minimum * 0.85) {
-        const expanded = await getArticleWriter()
-          .generate({
-            prompt: expandPrompt(writerPrompt.userPrompt, result.output, words, minimum),
+      let output = result.output;
+      for (let pass = 0; pass < 2; pass++) {
+        const words = bodyWordCount(parsed.bodyHtml);
+        if (words >= minimum) break;
+        let expanded: Awaited<ReturnType<ReturnType<typeof getArticleWriter>["generate"]>> | null = null;
+        try {
+          expanded = await getArticleWriter().generate({
+            prompt: expandPrompt(writerPrompt.userPrompt, output, words, minimum),
             systemPrompt: writerPrompt.systemPrompt,
             maxTokens: 8000,
             language: ctx.input.language,
-          })
-          .catch(() => null);
-        const longer = expanded ? parseWriterOutput(expanded.output) : null;
-        const longerWords = longer ? bodyWordCount(longer.bodyHtml) : 0;
-        structuredEvent("production.writer_expanded", { jobId: ctx.jobId, words, minimum, expandedWords: longerWords });
-        if (longer && longerWords > words) {
-          parsed = longer;
-          await updateGeneration(ctx, { articleOutput: expanded!.output.slice(0, 300_000) });
+          });
+        } catch (error) {
+          structuredEvent("production.writer_expand_failed", { jobId: ctx.jobId, pass: pass + 1, words, minimum, error: (error instanceof Error ? error.message : String(error)).slice(0, 300) }, "warn");
+          break;
         }
+        const longer = parseWriterOutput(expanded.output);
+        const longerWords = longer ? bodyWordCount(longer.bodyHtml) : 0;
+        structuredEvent("production.writer_expanded", { jobId: ctx.jobId, pass: pass + 1, words, minimum, expandedWords: longerWords });
+        if (!longer || longerWords <= words) break;
+        parsed = longer;
+        output = expanded.output;
+        await updateGeneration(ctx, { articleOutput: output.slice(0, 300_000) });
       }
       // Editorial HTML is allowlist-sanitized before anything is stored.
       // The brief marks own posts «(own post)» for the writer; a copied marker never reaches the article.
@@ -234,7 +245,8 @@ async function qa(ctx: StageContext): Promise<QaArtifact> {
     sourceTexts: input.sourceTexts,
     indexedPageTitles: input.indexedPageTitles,
     entityNames: input.entities.map((entity) => entity.name),
-    enrichmentKnowledge: enrichmentKnowledgeOf(input.enrichments),
+    // The site's own validated data (e.g. tonight's TV guide) is known, not an unsupported name.
+    enrichmentKnowledge: [...enrichmentKnowledgeOf(input.enrichments), ...briefArtifact.siteValueBlocks.flatMap((block) => [block.title, ...block.lines])],
     enrichmentDates: input.enrichments.map((enrichment) => enrichment.releaseDate).filter((date): date is string => Boolean(date)),
     plannedOutline: outlineHeadings(input.plan?.record ?? {}),
     language: input.language,
@@ -250,8 +262,10 @@ async function qa(ctx: StageContext): Promise<QaArtifact> {
         contentType: record.contentType ?? null,
         primaryIntent: record.primaryIntent ?? record.searchIntent ?? briefArtifact.brief.searchIntent,
         primaryKeyword: briefArtifact.brief.primaryKeyword,
+        targetQuery: record.targetQuery ?? briefArtifact.brief.primaryKeyword,
         outline: record.outline ?? [],
         secondaryKeywords: briefArtifact.brief.secondaryKeywords,
+        semanticKeywords: planOrWriterSemantics(record.semanticKeywords, parsed.semanticKeywords),
         siteUrl: input.site.baseUrl ?? null,
         internalLinksEnabled: resolveWritingSettings(input.siteArticleTargets).internalLinks.enabled,
         ...(briefArtifact.brief.articleTargets ? { articleTargets: briefArtifact.brief.articleTargets } : {}),
@@ -342,8 +356,15 @@ async function materialize(ctx: StageContext): Promise<MaterializeArtifact> {
   const guideMetadata = articleTargets
     ? { articleTargets, internalLinkInventorySize: input.internalLinks.length, externalSourceInventorySize: externalSourceCount(input.ledgerFacts) }
     : {};
+  // The panel and every QA v2 re-run read the keywords from project metadata.
+  const planRecord = input.plan?.record ?? {};
+  const keywordMetadata = ctx.request.kind === "plan_item"
+    ? { primaryIntent: planRecord.primaryIntent ?? planRecord.searchIntent ?? brief.searchIntent, primaryKeyword: brief.primaryKeyword, targetQuery: planRecord.targetQuery ?? brief.primaryKeyword, secondaryKeywords: brief.secondaryKeywords, semanticKeywords: planOrWriterSemantics(planRecord.semanticKeywords, need(ctx.artifacts.write, "write").parsed.semanticKeywords) }
+    : {};
   const sourceOrigins = input.ledgerFacts.flatMap((fact) => (fact.origin ? [{ ...fact.origin, url: fact.sourceUrl }] : [])).slice(0, 40);
 
+  // Autopilot plan items join the planner's state machine (image → QA → gate → approve → schedule), which only follows origin "auto".
+  const autopilotPlanItem = ctx.request.kind === "plan_item" && (await getOrCreatePolicy(ctx.tenantId, ctx.siteId)).mode === "autopilot";
   if (!existing) {
     const firstItem = input.cluster
       ? await prisma.sourceItem.findFirst({ where: { tenantId: ctx.tenantId, clusterId: input.cluster.id }, orderBy: { discoveredAt: "asc" }, select: { id: true } })
@@ -359,7 +380,7 @@ async function materialize(ctx: StageContext): Promise<MaterializeArtifact> {
         primaryLanguage: input.language,
         clusterId: input.cluster?.id ?? null,
         sourceItemId: firstItem?.id ?? sourceOrigins[0]?.itemId ?? null,
-        origin: ctx.kind === "cluster" ? "editorial_engine" : "manual",
+        origin: ctx.kind === "cluster" ? "editorial_engine" : autopilotPlanItem ? "auto" : "manual",
         metadata: {
           generationId: ctx.generationId,
           productionJobId: ctx.jobId,
@@ -367,6 +388,7 @@ async function materialize(ctx: StageContext): Promise<MaterializeArtifact> {
           provenance: gate.provenance.slice(0, 40),
           ...(sourceOrigins.length ? { sourceOrigins } : {}),
           ...guideMetadata,
+          ...keywordMetadata,
           internalLinksEnabled,
           recommendedWordCountMin,
           recommendedWordCountMax,
@@ -381,6 +403,7 @@ async function materialize(ctx: StageContext): Promise<MaterializeArtifact> {
       where: { id: existing.id },
       data: {
         status: "draft",
+        ...(autopilotPlanItem ? { origin: "auto" as const } : {}),
         ...(input.cluster ? { clusterId: input.cluster.id } : {}),
         metadata: {
           ...asRecord(existing.metadata),
@@ -389,6 +412,7 @@ async function materialize(ctx: StageContext): Promise<MaterializeArtifact> {
           provenance: gate.provenance.slice(0, 40),
           ...(sourceOrigins.length ? { sourceOrigins } : {}),
           ...guideMetadata,
+          ...keywordMetadata,
           internalLinksEnabled,
           recommendedWordCountMin,
           recommendedWordCountMax,

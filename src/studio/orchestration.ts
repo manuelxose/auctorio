@@ -315,7 +315,7 @@ export async function syncTextResultToStudio(tenantId: string, contentTextId: st
 }
 
 /**
- * Queues the in-body images the version still lacks (INLINE_IMAGE_MIN in total).
+ * Queues the in-body images the version still lacks (the article's image target minus the hero, at least INLINE_IMAGE_MIN).
  * Idempotent: images already in the body or still in flight count.
  */
 export async function requestInlineImagesForVersion(tenantId: string, versionId: string): Promise<string[]> {
@@ -336,15 +336,18 @@ export async function requestInlineImagesForVersion(tenantId: string, versionId:
     ...filledInlineSlots(body),
     ...inFlight.map((image) => parseInlineImageHash(image.dedupeHash)?.slot).filter((slot): slot is number => slot !== undefined),
   ]);
-  let missing = INLINE_IMAGE_MIN - (body.match(/<img[^>]*>/gi) ?? []).length - inFlight.length;
+  const projectMetadata = asRecord(version.project.metadata);
+  // The article's image target counts the hero: the body gets the rest (never fewer than INLINE_IMAGE_MIN).
+  const targetImages = Number(asRecord(projectMetadata.articleTargets).images);
+  const wanted = Number.isFinite(targetImages) ? Math.max(INLINE_IMAGE_MIN, targetImages - 1) : INLINE_IMAGE_MIN;
+  let missing = wanted - (body.match(/<img[^>]*>/gi) ?? []).length - inFlight.length;
   const headings = h2Headings(body);
   const textId = version.contentTextId ?? null;
   const mode = textId ? "contextual" : "independent";
-  const projectMetadata = asRecord(version.project.metadata);
   const ids: string[] = [];
   const style = await visualImageOptions(version.project.siteId, "body");
   if (style.image_style === "media_library") {
-    const free = Array.from({ length: INLINE_IMAGE_MIN * 2 }, (_, slot) => slot).filter((slot) => !taken.has(slot)).slice(0, Math.max(0, missing));
+    const free = Array.from({ length: wanted * 2 }, (_, slot) => slot).filter((slot) => !taken.has(slot)).slice(0, Math.max(0, missing));
     await fillSlotsFromLibrary(tenantId, version, free);
     return ids;
   }
@@ -352,7 +355,7 @@ export async function requestInlineImagesForVersion(tenantId: string, versionId:
   // One infographic per article, only for a section with steps or a comparison, and only if none is in the body yet.
   const infographic = resolveVisualSettings(settings?.articleTargets).infographic && !/data-auctorio-infographic/.test(body) ? infographicSection(body) : null;
   let infographicQueued = false;
-  for (let slot = 0; missing > 0 && slot < INLINE_IMAGE_MIN * 2; slot++) {
+  for (let slot = 0; missing > 0 && slot < wanted * 2; slot++) {
     if (taken.has(slot)) continue;
     missing--;
     const section = headings[headingIndexForSlot(slot, headings.length)] ?? version.title ?? version.project.title;

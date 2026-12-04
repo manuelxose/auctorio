@@ -48,7 +48,7 @@ export function readVisualSettings(value: unknown): VisualSettings {
 
 const STYLE_PROMPTS: Record<ImageStyle, string> = {
   realistic: "Realistic editorial photograph, natural light, no text, no logos, no watermarks.",
-  illustration: "Clean flat editorial illustration, no text, no logos.",
+  illustration: "Art style (mandatory): flat 2D vector editorial illustration, simple geometric shapes and solid colour fills. Not a photograph, not photorealistic, not a 3D render. No text, no logos.",
   editorial: "Magazine-style editorial image with a strong composition, no text, no logos.",
   minimal: "Minimal composition with plenty of negative space, no text, no logos.",
 };
@@ -56,7 +56,7 @@ const STYLE_PROMPTS: Record<ImageStyle, string> = {
 /** Prompt suffix for one image: its style, the site's own instructions and its brand palette. */
 export function imageStylePrompt(style: ImageStyle | "media_library" | null | undefined, instructions: string, brandColors = ""): string {
   const palette = /^#[0-9a-f]{6}(, #[0-9a-f]{6})*$/i.test(brandColors)
-    ? `Brand palette: ${brandColors}. Use these colours as the dominant accents (lighting, props, clothing, set details), naturally, so the image matches the site.`
+    ? `Brand palette: ${brandColors}. Use these colours as the dominant accents of the image, naturally, so it matches the site.`
     : "";
   return [style && style !== "media_library" ? STYLE_PROMPTS[style] : "", instructions ? `Site image instructions: ${instructions}` : "", palette].filter(Boolean).join("\n");
 }

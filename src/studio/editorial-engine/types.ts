@@ -182,6 +182,8 @@ export type ParsedArticle = {
   seoDescription: string;
   /** Claims the writer reports using, mapped back to fact keys. */
   claims: Array<{ text: string; factKey: string | null; attributionRequired: boolean }>;
+  /** Related terms the writer covered; used when the plan item has none. */
+  semanticKeywords?: string[];
 };
 
 export type WriterOutput = {

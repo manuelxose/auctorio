@@ -17,6 +17,8 @@ test("workspaces isolate automation settings and preserve pause and circuit stat
   t.after(async () => {
     await api.close();
     await prisma.publication.deleteMany({ where: { tenantId: { in: tenantIds } } });
+    await prisma.editorialPlanItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
+    await prisma.editorialPlan.deleteMany({ where: { tenantId: { in: tenantIds } } });
     await prisma.contentVersion.deleteMany({ where: { tenantId: { in: tenantIds } } });
     await prisma.contentProject.deleteMany({ where: { tenantId: { in: tenantIds } } });
     await prisma.automationPolicy.deleteMany({ where: { tenantId: { in: tenantIds } } });
@@ -92,6 +94,12 @@ test("workspaces isolate automation settings and preserve pause and circuit stat
   const otherPolicy = await prisma.automationPolicy.findFirstOrThrow({ where: { tenantId: owner.id, siteId: otherSite.id } });
   assert.equal(await ensureAutoPublications({ ...otherPolicy, publishingWindows: [] }, owner.id, project.id, followupVersion.id), 0);
   assert.equal(await prisma.publication.count({ where: { versionId: followupVersion.id } }), 0);
+  // A plan item's own time is honored even with no publishing window.
+  const plannedAt = new Date(Date.now() + 3 * 3600_000);
+  const plan = await prisma.editorialPlan.create({ data: { tenantId: owner.id, name: "Plan", dateFrom: now, dateTo: plannedAt } });
+  await prisma.editorialPlanItem.create({ data: { tenantId: owner.id, planId: plan.id, title: "Planned", channel: "website", projectId: project.id, scheduledFor: plannedAt } });
+  assert.equal(await ensureAutoPublications({ ...otherPolicy, publishingWindows: [] }, owner.id, project.id, followupVersion.id), 1);
+  assert.equal((await prisma.publication.findFirstOrThrow({ where: { versionId: followupVersion.id } })).scheduledFor?.toISOString(), plannedAt.toISOString());
 
   await prisma.automationPolicy.update({
     where: { id: persisted.id }, data: { mode: "autopilot", state: "degraded", circuitOpen: true, autoPublish: false, maxRepairAttempts: 2 },

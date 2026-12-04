@@ -406,6 +406,7 @@ test("writer prompt: embeds originality rules, fact ledger and structure; parser
   assert.match(prompt.systemPrompt, /SINTETIZAS/i);
   assert.match(prompt.userPrompt, /FACT LEDGER/);
   assert.match(prompt.userPrompt, /STRUCTURE TEMPLATE/);
+  assert.doesNotMatch(prompt.systemPrompt, /Related search terms/, "no line without terms");
 
   const parsed = parseWriterOutput(
     `\`\`\`json\n${JSON.stringify({
@@ -565,6 +566,22 @@ test("editorial QA: a date anywhere in a ledger sentence is supported, even afte
   const report = qaForLedger(statement, "<p>Studio announces movie. La temporada 2 de Celeste se estrena el 19 de noviembre.</p>");
   assert.deepEqual(report.criticalUnsupportedClaims, []);
   assert.equal(qaForLedger(statement, "<p>Se estrena el 21 de noviembre.</p>").criticalUnsupportedClaims.length, 1, "a different date stays unsupported");
+});
+
+// Live run 2026-12-03: the source said "16/11/2026", the article "16 de noviembre (de 2026)" → hard reject.
+test("editorial QA: numeric day/month ledger dates support written dates, with or without year", () => {
+  const statement = "Por Berto Molina 16/11/2026 - 12:47 Risto Mejide regresa a Cuatro";
+  const body = "<p>Risto Mejide regresó el 16 de noviembre de 2026. La entrega del 16 de noviembre trató la actualidad.</p>";
+  const report = qaForLedger(statement, body);
+  assert.deepEqual(report.criticalUnsupportedClaims, []);
+  assert.equal(report.findings.find((finding) => finding.key === "date_consistency")?.passed, true);
+  assert.equal(qaForLedger(statement, "<p>Regresó el 17 de noviembre de 2026.</p>").criticalUnsupportedClaims.length, 1);
+});
+
+test("editorial QA: sentence-start words and linked page titles are not unsupported names", () => {
+  const body = '<p>Studio announces movie. Además, la serie sigue. Mira <a href="https://example.com/series/boardwalk-empire">Boardwalk Empire</a>. Ninguna cadena lo confirma; además hay más.</p>';
+  const names = qaForLedger("Studio announces movie", body).findings.filter((finding) => finding.key.startsWith("name_") && !finding.passed).map((finding) => finding.key);
+  assert.deepEqual(names, []);
 });
 
 test("publication gates: configurable ladder from auto_publish to reject", () => {

@@ -53,7 +53,8 @@ function extensionFromContentType(contentType: string): string {
 
 function isImageModerationRejection(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
-  return /status=451|prohibited or sensitive content|sensitive content|content policy/i.test(message);
+  // OpenAI answers 400 "rejected by the safety system" / moderation_blocked (e.g. a film character's likeness).
+  return /status=451|prohibited or sensitive content|sensitive content|content policy|safety system|moderation_blocked/i.test(message);
 }
 
 function buildModerationFallbackPrompt(siteName: string): string {
@@ -139,10 +140,13 @@ export async function runImageWorker() {
       let usedPrompt = role === "infographic" && section && typeof data.options?.section_text === "string"
         ? [infographicPrompt(section, data.options.section_text, data.options?.language === "en" ? "en" : "es"), imageStylePrompt(null, typeof data.options?.image_instructions === "string" ? data.options.image_instructions : "", typeof data.options?.brand_colors === "string" ? data.options.brand_colors : "")].filter(Boolean).join("\n")
         : [
+            // The art style leads: appended last it lost to the base prompt's "professional hero image" (renders instead of illustrations).
+            styleLine,
             section
               ? `${prompt.userPrompt.replace(/^.*hero image.*$/gim, "").trim()}\nCreate an in-article editorial image that illustrates the section "${section}". Its own composition, distinct from the hero. No text, logos or watermarks in the image.`
               : prompt.userPrompt,
-            styleLine,
+            // An AI likeness of a real film or person misleads readers: keep it conceptual.
+            "Never depict real, identifiable people, actors, film posters or film stills: use a conceptual scene instead.",
           ].filter(Boolean).join("\n");
       let result: ImageGenerationResult;
       try {

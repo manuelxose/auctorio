@@ -12,7 +12,7 @@ import type { OpportunityEvidence } from "../seo-research/reservoir";
 import { prioritizeSources, serpNeed, serpSourceFacts } from "../serp-sources";
 import { buildStoryBrief } from "../editorial-engine/brief-builder";
 import { LENGTH_BY_TYPE } from "../editorial-engine/classifier";
-import { formatInternalUrl, LENGTH_MODES, readArticleTargetsOverride, renderWritingGuidance, resolveArticleTargets, resolveBrandSettings, resolveVisualSettings, resolveWritingSettings, wordTargetRange } from "../editorial-engine/structure";
+import { formatInternalUrl, getStructureSpec, LENGTH_MODES, readArticleTargetsOverride, renderWritingGuidance, resolveArticleTargets, resolveBrandSettings, resolveVisualSettings, resolveWritingSettings, wordTargetRange } from "../editorial-engine/structure";
 import { youtubeVideoFor } from "../youtube-videos";
 import { hasContactCard, hasMapCard, readBrandSettings, renderBrandGuidance, resolveBrand, type ResolvedBrand } from "../editorial-engine/brand";
 
@@ -342,7 +342,7 @@ export async function preparePlanItemInput(
   const brand = resolveBrand(withCrawledBrand(resolveBrandSettings(planningSettings?.articleTargets), await crawlBrand(tenantId, site.baseUrl)), site, profile);
   const language = options.language ?? (generation.language === "en" ? "en" : "es");
   const headline = item.finalSuggestedTitle || item.workingTitle || item.title;
-  const keyword = item.primaryKeyword || item.targetQuery || headline;
+  const keyword = item.primaryKeyword || item.targetQuery || keywordFromTitle(headline);
   const isGuide = mapArticleType(item as unknown as Record<string, unknown>, generation) === "guide";
   const planned = planEvidenceToLedger(item.sourceEvidence);
   const rewrite = item.sourceItemId ? await sourceItemLedger(tenantId, item.sourceItemId) : { facts: [], groups: 0 };
@@ -356,11 +356,11 @@ export async function preparePlanItemInput(
   const opportunity = await prisma.contentOpportunity.findFirst({ where: { tenantId, siteId: site.id, planItemId: item.id }, select: { evidence: true } });
   const known = (opportunity?.evidence ?? {}) as OpportunityEvidence;
   const selection = asRecord(asRecord(item.metadata).selection);
-  const research = item.primaryKeyword && (isGuide || timeSensitive)
+  const research = keyword && (isGuide || timeSensitive)
     ? await researchFor({
         tenantId,
         site,
-        keyword: item.primaryKeyword,
+        keyword,
         timeSensitive,
         need: serpNeed({
           timeSensitive,
@@ -424,9 +424,15 @@ export async function preparePlanItemInput(
     plan: {
       planItemId: item.id,
       planId: item.planId,
-      record: item as unknown as Record<string, unknown>,
+      // Source rewrites carry no keyword: the brief, QA and panel get one derived from the title.
+      record: {
+        ...item,
+        primaryKeyword: keyword,
+        targetQuery: item.targetQuery || keyword,
+        ...(stringList(item.semanticKeywords).length ? {} : { semanticKeywords: stringList(item.relatedEntities) }),
+      } as unknown as Record<string, unknown>,
       generation,
-      guidance: [...planGuidance(item), ...(format ? [`Search results for this keyword are mostly ${FORMAT_GUIDANCE[format]}: answer that expectation.`] : []), ...siteGuidance(site, brand, isGuide ? targets.sections : null), ...renderWritingGuidance(writing, language, { summary: isGuide && targets.sections.summary })],
+      guidance: [...planGuidance(item), ...(format ? [`Search results for this keyword are mostly ${FORMAT_GUIDANCE[format]}: answer that expectation.`] : []), ...siteGuidance(site, brand, isGuide ? targets.sections : null), ...renderWritingGuidance(writing, language, { summary: targets.sections.summary })],
       brand,
       disclaimer: writing.disclaimer,
       youtube: research?.video.video ?? null,
@@ -528,19 +534,22 @@ export function buildPlanBrief(input: PreparedInput, factSafety: FactSafetyRepor
     ageHours: 24 * 30,
     now,
   });
-  // Guides: site override, then the article's own (generation.articleTargets).
-  const articleTargets = articleType === "guide" ? resolveArticleTargets(input.siteArticleTargets, plan.generation.articleTargets) : undefined;
+  // Every planned article follows the site's criteria (site override, then generation.articleTargets), not only guides.
+  const articleTargets = resolveArticleTargets(input.siteArticleTargets, plan.generation.articleTargets);
   // Contact and map cards exist only when the site filled in their data.
   const brand = input.plan?.brand;
   if (articleTargets && brand) {
     articleTargets.sections.contactCard &&= hasContactCard(brand);
     articleTargets.sections.mapCard &&= hasMapCard(brand);
   }
+  // An article type that has no FAQ (news) is not held to one: prompt, checklist and panel all read these targets.
+  if (!getStructureSpec(articleType).allowsFaq) articleTargets.sections.faq = false;
   const siteWriting = resolveWritingSettings(input.siteArticleTargets);
   const words = articleTargets?.words ?? readArticleTargetsOverride(plan.generation.articleTargets).words ?? LENGTH_MODES[siteWriting.length];
   const typeLength = words ? wordTargetRange(words) : LENGTH_BY_TYPE[articleType];
-  const min = Number(record.recommendedWordCountMin ?? plan.generation.wordCountMin) || typeLength.min;
-  const max = Math.max(min, Number(record.recommendedWordCountMax ?? plan.generation.wordCountMax) || typeLength.max);
+  // The configured length is the floor; a plan recommendation may only raise it.
+  const min = Math.max(Number(record.recommendedWordCountMin ?? plan.generation.wordCountMin) || 0, typeLength.min);
+  const max = Math.max(min, typeLength.max, Number(record.recommendedWordCountMax ?? plan.generation.wordCountMax) || 0);
   if (articleTargets) {
     articleTargets.words = Math.max(min, Math.min(max, articleTargets.words));
     if (!siteWriting.internalLinks.enabled) articleTargets.internalLinks = 0;
@@ -560,6 +569,21 @@ export function buildPlanBrief(input: PreparedInput, factSafety: FactSafetyRepor
     ...(articleTargets ? { articleTargets } : {}),
   };
   return { brief, siteValueBlocks: [], previousArticle: null, updateDelta: null, guidance: plan.guidance };
+}
+
+/** A search-style keyword from a headline: lowercase, before any "|"/"—" suffix, no year or season range, first 6 words. */
+export function keywordFromTitle(title: string): string {
+  // A quoted work name («…» / “…”) is what people search for.
+  const quoted = title.match(/[«“"]([^»”"]{3,80})[»”"]/)?.[1];
+  return (quoted ?? title)
+    .split(/\s[|—–]\s|,/)[0]
+    .toLowerCase()
+    .replace(/\b(19|20)\d\d(\s*[/-]\s*(19|20)?\d\d)?\b/g, " ")
+    .replace(/[«»"“”¿?¡!:]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 8)
+    .join(" ");
 }
 
 /** A plan item publishes at its calendar slot, or now when the slot already passed. */

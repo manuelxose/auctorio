@@ -14,8 +14,9 @@ import {
   startOfLocalDay,
 } from "./automation";
 import { countQaWarnings, countWordsFromHtml, isHeroImageReady } from "./review";
-import { runQualityRepairCycle } from "./quality-repair";
-import { evaluateAutonomousGate, readGateConfig } from "./quality-gate";
+import { markInterventionRequired, runQualityRepairCycle } from "./quality-repair";
+import { requestImageGenerationForVersion, retryImageGeneration } from "./orchestration";
+import { countSourceGroups, evaluateAutonomousGate, readGateConfig } from "./quality-gate";
 import type { QaReportV2 } from "./qa";
 import { PLAN_LEAD_TIME_MINUTES, type AutomationMode } from "./automation-mode";
 import { NEW_CONTENT } from "./plan-slots";
@@ -482,6 +483,24 @@ async function advanceAutopilotProject(
   // Waiting for the image pipeline: no further advancement until it finishes
   // (the image worker triggers QA once the hero variant is persisted).
   if (latestVersion.status === "ai_generated" || latestVersion.status === "draft") {
+    // A missing or failed hero is re-requested (bounded by maxRepairAttempts); after that a person is asked.
+    const image = latestVersion.contentImage;
+    if (!imageReady && (!image || image.status === "failed" || image.status === "retryable")) {
+      const meta = (project.metadata && typeof project.metadata === "object" ? project.metadata : {}) as Record<string, unknown>;
+      const retries = typeof meta.heroImageRetries === "number" ? meta.heroImageRetries : 0;
+      if (retries >= Math.max(1, policy.maxRepairAttempts)) {
+        await markInterventionRequired(tenantId, project.id, latestVersion.id, [{ key: "hero_image", message: "La imagen destacada no se pudo generar." }]);
+        return progress;
+      }
+      await prisma.contentProject.update({ where: { id: project.id }, data: { metadata: { ...meta, heroImageRetries: retries + 1 } as Prisma.InputJsonValue } });
+      try {
+        if (image) await retryImageGeneration(tenantId, image.id);
+        else await requestImageGenerationForVersion(tenantId, latestVersion.id);
+      } catch (error) {
+        structuredEvent("planner.hero_retry_failed", { tenantId, projectId: project.id, error: error instanceof Error ? error.message : String(error) }, "warn");
+      }
+      progress.projectsAdvanced += 1;
+    }
     await prisma.contentProject.update({
       where: { id: project.id },
       data: { automationSubstate: imageReady ? "qa_checking" : "waiting_for_image" },
@@ -572,6 +591,7 @@ export type AutopilotProjectView = {
     seoDescription: string | null;
     qaReport: unknown;
     contentImage: {
+      id: string;
       status: string | null;
       storagePath: string | null;
       assetVariants: Array<{ kind: string }>;
@@ -611,18 +631,7 @@ export async function evaluateAutopilotGateForVersion(
         take: 50,
       })
     : [];
-  const sourceGroups = new Set(
-    factRows
-      .map((fact) => fact.sourceRef)
-      .filter((url): url is string => Boolean(url))
-      .map((url) => {
-        try {
-          return new URL(url).hostname;
-        } catch {
-          return url;
-        }
-      }),
-  ).size;
+  const sourceGroups = countSourceGroups(metadata, factRows.map((fact) => fact.sourceRef));
 
   const report = evaluateAutonomousGate(
     {
@@ -665,7 +674,11 @@ export async function ensureAutoPublications(
   });
   if (existing) return 0;
 
-  const scheduledFor = await nextFreeSlot(policy, tenantId, startOfLocalDay(policy));
+  // The plan item's own time wins; an article finished after it goes out now, not on the next calendar slot.
+  const planned = await prisma.editorialPlanItem.findFirst({ where: { tenantId, projectId, scheduledFor: { not: null } }, select: { scheduledFor: true } });
+  const scheduledFor = planned?.scheduledFor
+    ? new Date(Math.max(planned.scheduledFor.getTime(), Date.now() + 2 * 60_000))
+    : await nextFreeSlot(policy, tenantId, startOfLocalDay(policy));
   if (!scheduledFor) return 0;
   await createPublication({
     tenantId,

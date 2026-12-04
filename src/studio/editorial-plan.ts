@@ -467,7 +467,8 @@ function buildPromptV2(input: GenerateEditorialPlanInput, context: EditorialPlan
     "Do not invent statistics, prices or schedules; reference evidence types only.",
     "Keep every item COMPACT so the full response fits the provider output limit: outline 3-5 entries with ≤3 short subpoints, all arrays ≤5 entries, rationale ≤180 characters.",
     // Output tokens are most of a plan's bill; these are written (or derived) at article time, not needed to decide the calendar.
-    "OMIT these keys entirely (no empty strings): finalSuggestedTitle, pillarPage, editorialObjective, targetAudience, competitorAngle, suggestedSlug, seoTitle, metaDescription, cta, imageConcept, imageRequirements, socialHook. Return [] for: semanticKeywords, suggestedExternalEvidenceTypes, schemaTypes, suggestedHashtags, faqCandidates (put reader questions in questionsToAnswer instead).",
+    "OMIT these keys entirely (no empty strings): finalSuggestedTitle, pillarPage, editorialObjective, targetAudience, competitorAngle, suggestedSlug, seoTitle, metaDescription, cta, imageConcept, imageRequirements, socialHook. Return [] for: suggestedExternalEvidenceTypes, schemaTypes, suggestedHashtags, faqCandidates (put reader questions in questionsToAnswer instead).",
+    "semanticKeywords is REQUIRED on every item: 5-8 short related search terms (≤4 words each) the article must cover.",
     "DIVERSITY IS MANDATORY: every item must target a DIFFERENT subject area. Do NOT produce format variants of the same subject (e.g. the same film genre once as a guide and again as a ranking). Spread the items across the topic clusters in the evidence.",
     "",
     renderPlanningContext(context, strategy),

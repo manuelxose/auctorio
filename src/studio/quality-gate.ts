@@ -7,6 +7,21 @@
 
 import type { AutomationPolicy } from "@prisma/client";
 import type { QaReportV2 } from "./qa";
+import { summarizeProvenance } from "./editorial-engine/provenance";
+import type { ProvenanceEntry } from "./editorial-engine/types";
+
+/** Distinct source domains: production keeps them in metadata.provenance, legacy topics in the fact table. */
+export function countSourceGroups(metadata: Record<string, unknown>, factSourceRefs: Array<string | null>): number {
+  const provenance = Array.isArray(metadata.provenance) ? summarizeProvenance(metadata.provenance as ProvenanceEntry[]).sourceGroups : [];
+  const hosts = factSourceRefs.filter((url): url is string => Boolean(url)).map((url) => {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return url;
+    }
+  });
+  return new Set([...provenance, ...hosts]).size;
+}
 
 export type AutonomousGateConfig = {
   /** Weighted overall QA score (0..100). */
@@ -310,7 +325,9 @@ export function evaluateAutonomousGate(
   }
 
   if (config.requireNoPlaceholders) {
-    const placeholders = /lorem ipsum|\[insert|\bTODO\b|\bTBD\b|RELLENAR|XXXX{3,}/i.test(input.version.bodyHtml ?? "");
+    // TODO/TBD/RELLENAR are case-sensitive: "todo" is an ordinary Spanish word.
+    const body = input.version.bodyHtml ?? "";
+    const placeholders = /lorem ipsum|\[insert/i.test(body) || /\bTODO\b|\bTBD\b|RELLENAR|XXXX{3,}/.test(body);
     if (placeholders) {
       blockers.push({ key: "placeholders", message: "El contenido contiene texto de marcador de posición." });
     }
@@ -335,7 +352,8 @@ export function evaluateAutonomousGate(
     });
   }
 
-  if (config.requireNoCriticalCannibalization && input.cannibalizationRisk && input.cannibalizationRisk !== "none") {
+  // Same reading as the checklist: "low" and a sibling topic ("related-cluster") are not a duplicate.
+  if (config.requireNoCriticalCannibalization && input.cannibalizationRisk && !["none", "low", "related-cluster"].includes(input.cannibalizationRisk)) {
     blockers.push({ key: "cannibalization", message: `Conflicto de canibalización detectado: ${input.cannibalizationRisk}.` });
   }
 

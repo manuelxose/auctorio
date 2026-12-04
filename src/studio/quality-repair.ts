@@ -14,12 +14,13 @@ import { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { getTextProvider } from "../infrastructure/ai/text";
 import { runVersionQaV2, type QaReportV2 } from "./qa";
-import { evaluateAutonomousGate, readGateConfig } from "./quality-gate";
+import { countSourceGroups, evaluateAutonomousGate, readGateConfig } from "./quality-gate";
 import { sanitizeEditorialHtml } from "./html-sanitizer";
 import { insertInlineFigure } from "./inline-images";
 import { suggestInternalLinks } from "./internal-linking";
 import { requestInlineImagesForVersion, retryImageGeneration } from "./orchestration";
 import { notifyOperators } from "./notifications";
+import { withAiTenant } from "../infrastructure/ai/ai-settings";
 import { structuredEvent } from "../shared/utils/logger";
 import type { AutomationMode } from "./automation-mode";
 
@@ -208,6 +209,8 @@ export function createDefaultRepairProvider(): RepairProvider {
         "- Conserva el idioma, el tono y la estructura general del artículo.",
         "- El HTML de salida debe estar bien formado (todas las etiquetas cerradas).",
         "- Responde SIEMPRE con un objeto JSON con las claves que necesites cambiar, p.ej. {\"title\":\"...\",\"html\":\"...\",\"seoTitle\":\"...\",\"seoDescription\":\"...\",\"excerpt\":\"...\"}.",
+        "- Si basta con cambiar encabezados (H2/H3), NO devuelvas \"html\": usa \"headingReplacements\": [{\"from\":\"texto exacto actual\",\"to\":\"texto nuevo\"}].",
+        "- Devuelve \"html\" (el artículo COMPLETO) solo si la instrucción exige reescribir el cuerpo.",
       ].join("\n");
 
       const userPrompt = [
@@ -231,25 +234,42 @@ export function createDefaultRepairProvider(): RepairProvider {
         `Extracto: ${input.current.excerpt}`,
         "",
         "HTML del artículo:",
-        input.current.html.slice(0, 24_000),
+        input.current.html,
       ].join("\n");
 
+      // A full long article plus its JSON envelope needs the writer's ceiling; 6000 truncated it into unparseable JSON.
       const result = await provider.generate({
         prompt: userPrompt,
         systemPrompt,
-        maxTokens: 6000,
+        maxTokens: 8000,
       });
 
       const parsed = extractJsonObject(result.output);
+      if (!parsed) {
+        throw new Error(`repair_unparseable: the model did not return a complete JSON object (${result.output.length} chars)`);
+      }
       const asString = (value: unknown): string | undefined =>
         typeof value === "string" && value.trim() ? value.trim() : undefined;
+      // Heading patches: exact-text swaps inside <h2>/<h3>, so the body never has to round-trip through the model.
+      let patched: string | undefined;
+      if (Array.isArray(parsed.headingReplacements)) {
+        let html = input.current.html;
+        for (const entry of parsed.headingReplacements as Array<Record<string, unknown>>) {
+          const from = asString(entry?.from);
+          const to = asString(entry?.to);
+          if (!from || !to) continue;
+          html = html.replace(/(<h[23][^>]*>)([\s\S]*?)(<\/h[23]>)/gi, (match, open: string, inner: string, close: string) =>
+            inner.replace(/<[^>]+>/g, "").trim() === from ? `${open}${to}${close}` : match);
+        }
+        if (html !== input.current.html) patched = html;
+      }
 
       return {
-        title: parsed ? asString(parsed.title) : undefined,
-        html: parsed ? asString(parsed.html) : undefined,
-        seoTitle: parsed ? asString(parsed.seoTitle) : undefined,
-        seoDescription: parsed ? asString(parsed.seoDescription) : undefined,
-        excerpt: parsed ? asString(parsed.excerpt) : undefined,
+        title: asString(parsed.title),
+        html: asString(parsed.html) ?? patched,
+        seoTitle: asString(parsed.seoTitle),
+        seoDescription: asString(parsed.seoDescription),
+        excerpt: asString(parsed.excerpt),
         provider: result.provider,
         model: result.model,
         costUsd: 0,
@@ -393,7 +413,7 @@ function buildRepairInstruction(plan: QualityRepairPlan, context: RepairApplicat
           return "- Asegura una estructura de encabezados correcta (H2→H3 sin saltos), sin encabezados vacíos y con las secciones H2 que el tipo de contenido requiere.";
         case "word_count_adjust":
           return context.targetWords
-            ? `- Ajusta la extensión del artículo hasta situarla entre ${context.targetWords.min} y ${context.targetWords.max} palabras (actualmente tiene ${0}). Amplía con información útil de los hechos recuperados o condensa sin perder sustancia.`
+            ? `- Ajusta la extensión del artículo hasta situarla entre ${context.targetWords.min} y ${context.targetWords.max} palabras. Amplía con información útil de los hechos recuperados o condensa sin perder sustancia.`
             : "- Ajusta la extensión al estándar del tipo de contenido.";
         case "intro_rewrite":
           return context.primaryKeyword
@@ -401,7 +421,7 @@ function buildRepairInstruction(plan: QualityRepairPlan, context: RepairApplicat
             : "- Reescribe la introducción para que sea sustancial (≥30 palabras) y presente el tema.";
         case "keyword_title":
           return context.primaryKeyword
-            ? `- Revisa el título para incluir la keyword "${context.primaryKeyword}" de forma natural y semánticamente apropiada (sin keyword stuffing).`
+            ? `- Revisa el título para incluir la keyword "${context.primaryKeyword}" de forma natural y semánticamente apropiada (sin keyword stuffing), y también el SEO title y al menos un H2 (cambia el H2 con headingReplacements).`
             : "- Mejora la relevancia semántica del título.";
         case "generic_cleanup":
           return "- Elimina frases genéricas de IA y cualquier marcador de posición; sustituye por contenido concreto y útil.";
@@ -586,7 +606,9 @@ export async function applyRepairPlan(input: RepairApplicationInput): Promise<Re
         changedFields.add("excerpt");
       }
 
-      const allowed = new Set(input.context.allowedSourceUrls);
+      // Links the article already had (writer output, internal links) stay; only links the repair invented must be allowlisted.
+      const existing = [...input.version.bodyHtml.matchAll(/href=["']([^"']+)["']/gi)].map((match) => match[1]);
+      const allowed = new Set([...input.context.allowedSourceUrls, ...existing]);
       const enforced = enforceCitationAllowlist(bodyHtml, allowed);
       if (enforced !== bodyHtml) {
         bodyHtml = enforced;
@@ -693,7 +715,8 @@ export async function runQualityRepairCycle(
 
   const now = deps.now?.() ?? new Date();
   const maxAttempts = Math.max(0, policy.maxRepairAttempts);
-  const provider = deps.provider ?? createDefaultRepairProvider();
+  // The tenant's AI settings live in an async context the planner tick does not enter; without it the env default (mock) answers.
+  const provider = deps.provider ?? (await withAiTenant(tenantId, async () => createDefaultRepairProvider()));
 
   const version = await prisma.contentVersion.findFirst({
     where: { tenantId, projectId },
@@ -1014,18 +1037,7 @@ async function buildGateContext(tenantId: string, version: VersionWithContext) {
         take: 50,
       })
     : [];
-  const sourceGroups = new Set(
-    factRows
-      .map((fact) => fact.sourceRef)
-      .filter((url): url is string => Boolean(url))
-      .map((url) => {
-        try {
-          return new URL(url).hostname;
-        } catch {
-          return url;
-        }
-      }),
-  ).size;
+  const sourceGroups = countSourceGroups(projectMetadata, factRows.map((fact) => fact.sourceRef));
 
   const recommendedMin = readNumber(projectMetadata, "recommendedWordCountMin");
   const recommendedMax = readNumber(projectMetadata, "recommendedWordCountMax");
@@ -1040,7 +1052,7 @@ async function buildGateContext(tenantId: string, version: VersionWithContext) {
   };
 }
 
-async function markInterventionRequired(
+export async function markInterventionRequired(
   tenantId: string,
   projectId: string,
   versionId: string,

@@ -85,14 +85,23 @@ export const WRITER_OUTPUT_FORMAT = [
   "title": "article title",
   "h1": "H1 heading (may equal the title)",
   "excerpt": "short excerpt, 20-40 words",
-  "bodyHtml": "<h2>…</h2><p>…</p> (clean HTML, only h2/h3/p/ul/ol/li/strong/a tags)",
+  "bodyHtml": "<h2>…</h2><p>…</p> (clean HTML: h2/h3/p/ul/ol/li/strong/a, plus aside/table/thead/tbody/tr/th/td only for blocks the structure asks for)",
   "seoTitle": "SEO title, 35-70 characters",
   "seoDescription": "meta description, 110-165 characters",
+  "semanticKeywords": ["5-8 short related search terms (≤4 words) the article covers"],
   "claims": [
     { "text": "sentence that states the fact", "factKey": "matching ledger key or null", "attributionRequired": false }
   ]
 }`,
+  "claims: only the 15 most important factual claims, each one short sentence.",
 ].join("\n");
+
+/** QA counts a related term as covered only when its exact words appear, so the writer gets them verbatim. */
+function relatedTermsLine(terms: string[] | undefined): string[] {
+  const list = [...new Set((terms ?? []).map((term) => term.trim()).filter(Boolean))];
+  if (!list.length) return [];
+  return [`Related search terms: work each of these into a heading or a natural sentence with these exact words (inflect nothing), at least ${Math.ceil(list.length * 0.7)} of the ${list.length}: ${list.map((term) => `«${term}»`).join(", ")}.`];
+}
 
 export function buildWriterPrompt(input: WriterPromptInput): WriterPrompt {
   const { brief, licenses } = input;
@@ -103,12 +112,13 @@ export function buildWriterPrompt(input: WriterPromptInput): WriterPrompt {
     SOURCE_DATA_RULES,
     "",
     `Search intent: ${brief.searchIntent}. SEO decisions must follow this intent.`,
-    `Primary keyword: «${brief.primaryKeyword}». Use it naturally in the H1/lead — never keyword-stuff.`,
-    "Length guidance is a target, not a quota.",
+    `Primary keyword: «${brief.primaryKeyword}». Use it naturally in the H1/lead and in at least one H2 — never keyword-stuff.`,
+    "Reach at least the minimum target length in this answer: a short draft forces a full rewrite pass.",
+    ...relatedTermsLine(brief.secondaryKeywords),
     ...(NEWS_TYPES.has(brief.articleType)
       ? []
       : [`Current year: ${brief.generatedAt.slice(0, 4)}. Never write a publication or "updated on" date — the destination adds it; any other date must come from the fact ledger.`]),
-    "Use short readable paragraphs. Bold sparingly when useful. Use lists/tables only where genuinely useful.",
+    "Use short readable paragraphs. Bold sparingly when useful. Use lists where useful, and the tables the structure template requires.",
     "Internal links: only use URLs provided in the brief — never invent URLs.",
     "Conclusion and FAQ only where the structure template allows them.",
   ].join("\n");
@@ -178,6 +188,7 @@ type RawArticleShape = {
   bodyHtml?: unknown;
   seoTitle?: unknown;
   seoDescription?: unknown;
+  semanticKeywords?: unknown[];
   claims?: Array<{ text?: unknown; factKey?: unknown; attributionRequired?: unknown }>;
 };
 
@@ -223,6 +234,9 @@ export function parseWriterOutput(raw: string): ParsedArticle | null {
       seoTitle: clampText(shape.seoTitle, 80),
       seoDescription: clampText(shape.seoDescription, 300),
       claims,
+      semanticKeywords: Array.isArray(shape.semanticKeywords)
+        ? shape.semanticKeywords.map((term) => clampText(term, 60)).filter(Boolean).slice(0, 8)
+        : [],
     };
   }
 

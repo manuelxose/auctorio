@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
+import net from "node:net";
 import path from "node:path";
 import type { ContentImage, ContentProject, ContentVersion, Site } from "@prisma/client";
 import { fetchJson, fetchWithTimeout } from "../shared/utils/http";
-import { getBooleanEnv, getEnv, getNumberEnv } from "../shared/utils/env";
+import { getBooleanEnv, getEnv, getNumberEnv, getPublicBaseUrl } from "../shared/utils/env";
 import type {
   PublicationTargetStatus,
   PublishResult,
@@ -15,7 +16,7 @@ import { sanitizeEditorialHtml } from "./html-sanitizer";
 import { load } from "cheerio";
 import { buildPublicationJsonLd, faqItemsFromHtml, splitFaqSection } from "./editorial-engine/json-ld";
 import { loadActiveInstallationForSite } from "./connectors/installation";
-import { validateScrapeUrl } from "../infrastructure/scraping";
+import { isPrivateIp, validateScrapeUrl } from "../infrastructure/scraping";
 
 type TecnoriaCredentials = {
   token?: string;
@@ -336,6 +337,15 @@ function imageFileName(assetUrl: string): string {
   return path.basename(parsed.pathname) || "generated-image.png";
 }
 
+function isLocalUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^\[|\]$/g, "");
+    return host === "localhost" || host.endsWith(".localhost") || (net.isIP(host) !== 0 && isPrivateIp(host));
+  } catch {
+    return false; // relative or malformed: not a local absolute link
+  }
+}
+
 async function resolveAssetUrl(context: PublisherContext): Promise<string | null> {
   if (context.assetUrl) {
     return context.assetUrl;
@@ -451,9 +461,51 @@ class GuiaTvPublisher implements PublisherAdapter {
     };
   }
 
+  /** Images Auctorio serves are copied to GuíaTV (/storage/auctorio) and linked there, in dev and prod alike. */
+  private async hostImagesOnSite(context: PublisherContext): Promise<PublisherContext> {
+    const siteBaseUrl = String(context.site.baseUrl || "").replace(/\/$/, "");
+    const auctorioAssets = `${getPublicBaseUrl()}/assets/`;
+    const hosted = new Map<string, Promise<string>>();
+    const host = (url: string): Promise<string> => {
+      const absolute = url.startsWith("/assets/") ? `${getPublicBaseUrl()}${url}` : url;
+      if (!absolute.startsWith(auctorioAssets)) return Promise.resolve(url);
+      if (!hosted.has(absolute)) hosted.set(absolute, (async () => {
+        const response = await fetchWithTimeout(absolute, { timeoutMs: getNumberEnv("IMAGE_DOWNLOAD_TIMEOUT_MS", 60_000), retries: 1 });
+        if (!response.ok) throw new Error(`asset_download_failed status=${response.status} url=${absolute}`);
+        const bytes = Buffer.from(await response.arrayBuffer());
+        const sha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+        const contentType = response.headers.get("content-type")?.split(";")[0].trim() || "image/png";
+        const upload = await fetchJson<{ data?: { url?: string } }>(`${siteBaseUrl}/v2/admin/editorial/media/auctorio/${sha256}`, {
+          method: "POST",
+          headers: { ...this.getHeaders(context.site), "content-type": contentType },
+          body: bytes,
+          timeoutMs: getNumberEnv("PUBLISH_TIMEOUT_MS", 60_000),
+          retries: 1,
+        });
+        if (!upload.data?.url) throw new Error("guiatv_media_upload_without_url");
+        // Site-relative, as GuíaTV stores it: its media gate serves the file once a public post links this path.
+        return upload.data.url;
+      })());
+      return hosted.get(absolute)!;
+    };
+    const hero = await resolveAssetUrl(context);
+    let bodyHtml = context.version.bodyHtml || "";
+    for (const src of new Set([...bodyHtml.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)].map((match) => match[1]))) {
+      const replacement = await host(src);
+      if (replacement !== src) bodyHtml = bodyHtml.split(src).join(replacement);
+    }
+    return { ...context, assetUrl: hero ? await host(hero) : null, version: { ...context.version, bodyHtml } };
+  }
+
   private assertAutomaticPublicationReady(context: PublisherContext): void {
     if (!String(context.assetUrl || "").trim()) {
       throw new Error("guiatv_publish_requires_image");
+    }
+    // A local run would publish links visitors cannot load (localhost:4420/assets/...).
+    const imageUrls = [String(context.assetUrl), ...[...String(context.version.bodyHtml || "").matchAll(/<img[^>]+src=["']([^"']+)["']/gi)].map((match) => match[1])];
+    const siteBaseUrl = String(context.site.baseUrl || "").replace(/\/$/, "");
+    if (imageUrls.some((url) => !url.startsWith(`${siteBaseUrl}/`) && isLocalUrl(url))) {
+      throw new Error("guiatv_publish_requires_public_images");
     }
     if (!getEnv("GUIATV_EDITORIAL_AUTHOR_NAME", "").trim() || !getEnv("GUIATV_EDITORIAL_AUTHOR_ID", "").trim()) {
       throw new Error("guiatv_publish_requires_accountable_author");
@@ -562,6 +614,7 @@ class GuiaTvPublisher implements PublisherAdapter {
       return dryRun;
     }
 
+    context = await this.hostImagesOnSite(context);
     this.assertAutomaticPublicationReady(context);
     // Validate the approval identity before creating a remote draft, so a
     // missing credential cannot leave orphaned unpublished records in GuiaTV.

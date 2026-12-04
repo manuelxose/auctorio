@@ -81,6 +81,7 @@ const DATE_PATTERN = new RegExp(
     `\\b(?:${MONTHS_EN}|${MONTHS_ES})\\.?\\s+\\d{1,2}(?:\\s*,?\\s+(?:1[89]\\d{2}|20\\d{2}))?\\b`,
     `\\b\\d{1,2}\\s+(?:de\\s+)?(?:${MONTHS_EN}|${MONTHS_ES})(?:\\s+(?:de\\s+)?(?:1[89]\\d{2}|20\\d{2}))?\\b`,
     `\\b(?:1[89]\\d{2}|20\\d{2})-\\d{2}-\\d{2}\\b`,
+    `\\b\\d{1,2}\\/\\d{1,2}\\/(?:1[89]\\d{2}|20\\d{2})\\b`,
   ].join("|"),
   "gi",
 );
@@ -95,7 +96,11 @@ const NAME_STOPWORDS = new Set([
   "update", "updated", "information", "confirmed", "expected", "reported",
   "reporting", "report", "read", "original", "news", "rest", "section",
   "covered", "coverage", "facts", "fact", "one", "new", "details", "develops",
-  "developing", "line", "brief", "piece", "comes", "part",
+  "developing", "line", "brief", "piece", "comes", "part", "visit", "visitar",
+  // Spanish words that open sentences or questions, never names.
+  "ninguna", "ninguno", "nadie", "nada", "quien", "quienes", "cual", "cuales", "cuando", "donde", "como", "que", "porque",
+  "aunque", "mientras", "tras", "segun", "ademas", "tambien", "hoy", "ahora", "aqui", "cada", "todo", "toda", "todos", "todas",
+  "este", "esta", "estos", "estas", "ese", "esa", "eso", "otro", "otra", "algunos", "algunas", "muchos", "muchas",
   "january", "february", "march", "april", "may", "june", "july", "august",
   "september", "october", "november", "december",
   "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
@@ -110,6 +115,11 @@ function normalizeDate(value: string): string | null {
   const iso = /((?:1[89]\d{2}|20\d{2}))-(\d{2})-(\d{2})/.exec(value);
   if (iso) {
     return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  }
+  // Numeric dates are day/month (Spanish sources: "16/11/2026").
+  const numeric = /\b(\d{1,2})\/(\d{1,2})\/((?:1[89]\d{2}|20\d{2}))\b/.exec(value);
+  if (numeric) {
+    return `${numeric[3]}-${numeric[2].padStart(2, "0")}-${numeric[1].padStart(2, "0")}`;
   }
   const yearMatch = /((?:1[89]\d{2}|20\d{2}))/.exec(value);
   const year = yearMatch ? yearMatch[1] : null;
@@ -212,7 +222,8 @@ export function runEditorialQa(input: QaInput): EditorialQaReport {
   ) => addFinding(dimensions[dimension], key, label, passed, severity, message, dimension);
 
   // ── Knowledge bases (what the article is ALLOWED to claim) ──────────────
-  const ledgerKnowledge = licenses.map((license) => normalize(license.statement));
+  // Source publishers ("El Confidencial") are named on purpose when attributing.
+  const ledgerKnowledge = licenses.flatMap((license) => [license.statement, ...license.sources.map((source) => source.publisher ?? "")]).filter(Boolean).map(normalize);
   const entityKnowledge = [...input.entityNames, ...brief.entities.map((entity) => entity.name)].map(normalize);
   const enrichmentKnowledge = input.enrichmentKnowledge.map(normalize);
   const allowedYears = new Set(
@@ -244,7 +255,9 @@ export function runEditorialQa(input: QaInput): EditorialQaReport {
   }
   for (const date of dates) {
     const normalized = normalizeDate(date);
-    if (normalized && !allowedDates.has(normalized)) {
+    // "16 de noviembre" (no year) is supported by a ledger "2026-11-16".
+    const yearless = normalized && !/^\d{4}/.test(normalized) && [...allowedDates].some((allowed) => allowed.endsWith(`-${normalized}`));
+    if (normalized && !allowedDates.has(normalized) && !yearless) {
       criticalUnsupportedClaims.push({
         claim: date,
         reason: `date ${date} does not match any ledger date`,
@@ -253,16 +266,22 @@ export function runEditorialQa(input: QaInput): EditorialQaReport {
   }
 
   // Capitalized names not present in knowledge bases → possible unsupported.
-  const knownNames = new Set([...entityKnowledge, ...enrichmentKnowledge, ...ledgerKnowledge]);
+  // Link text is backed by its link (the site's own pages: «Boardwalk Empire» → /series/boardwalk-empire).
+  const anchorTexts = [...article.bodyHtml.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].map((match) => normalize(stripHtml(match[1])));
+  const knownNames = new Set([...entityKnowledge, ...enrichmentKnowledge, ...ledgerKnowledge, ...input.indexedPageTitles.map(normalize), ...anchorTexts]);
   const seenNames = new Set<string>();
   for (const match of bodyText.matchAll(CAPITALIZED_NAME_PATTERN)) {
     const name = match[0];
     const key = normalize(name);
-    if (seenNames.has(key) || name.length < 4 || NAME_STOPWORDS.has(key)) {
+    const isKnown = (value: string) => [...knownNames].some((entry) => entry.includes(value) || value.includes(entry) && entry.length >= 5);
+    // A word also written in lowercase in the body is ordinary at a sentence start («Además»); the pattern also
+    // glues words across headings and sentences («Comité Cómo»), so a name made only of known/ordinary words is skipped.
+    const ordinary = (word: string) => NAME_STOPWORDS.has(normalize(word)) || isKnown(normalize(word)) || new RegExp(`(^|[^\\p{L}])${word.toLowerCase()}([^\\p{L}]|$)`, "u").test(bodyText);
+    if (seenNames.has(key) || name.length < 4 || NAME_STOPWORDS.has(key) || name.split(/\s+/).every(ordinary)) {
       continue;
     }
     seenNames.add(key);
-    const known = [...knownNames].some((entry) => entry.includes(key) || key.includes(entry) && entry.length >= 5);
+    const known = isKnown(key);
     if (!known && !criticalUnsupportedClaims.some((entry) => entry.claim === name)) {
       add(
         "unsupported_claims",
@@ -337,29 +356,34 @@ export function runEditorialQa(input: QaInput): EditorialQaReport {
   // ── Attribution ─────────────────────────────────────────────────────────
   const requiredAttribution = licenses.filter((license) => license.usage === "attribute" || license.usage === "represent_uncertainty");
   let attributed = 0;
+  let usedAttribution = 0;
+  const foldedBody = normalize(bodyText);
   for (const license of requiredAttribution) {
     const publisher = license.sources[0]?.publisher;
-    const used = claims.some((claim) => claim.factKey === license.factKey) || bodyText.toLowerCase().includes(normalize(license.statement).slice(0, 40));
+    const used = claims.some((claim) => claim.factKey === license.factKey) || foldedBody.includes(normalize(license.statement).slice(0, 40));
+    // A fact the article does not use needs no attribution.
     if (!used) {
       continue;
     }
-    const inline = publisher && bodyText.toLowerCase().includes(normalize(publisher));
+    usedAttribution += 1;
+    const inline = publisher && foldedBody.includes(normalize(publisher));
     if (inline) {
       attributed += 1;
     }
   }
-  const attributionPass = requiredAttribution.length === 0 || attributed === requiredAttribution.length;
+  const attributionPass = usedAttribution === 0 || attributed === usedAttribution;
   add(
     "attribution",
     "single_source_attribution",
     "Single-source facts attributed",
     attributionPass,
     attributionPass ? "info" : "warning",
-    requiredAttribution.length === 0
+    usedAttribution === 0
       ? "No single-source facts require attribution."
-      : `${attributed}/${requiredAttribution.length} single-source facts carry inline attribution.`,
+      : `${attributed}/${usedAttribution} single-source facts carry inline attribution.`,
   );
-  const externalLinks = [...bodyText.matchAll(/href=["'](https?:\/\/[^"']+)["']/g)].map((match) => match[1]).length;
+  // Links live in the HTML; bodyText has them stripped.
+  const externalLinks = [...article.bodyHtml.matchAll(/href=["'](https?:\/\/[^"']+)["']/g)].map((match) => match[1]).length;
   const needsExternal = NEWS_TYPES.has(brief.articleType) && requiredAttribution.length > 0;
   add(
     "attribution",
@@ -483,7 +507,8 @@ export function runEditorialQa(input: QaInput): EditorialQaReport {
   // ── Date consistency ────────────────────────────────────────────────────
   const bodyDates = extractDates(bodyText);
   const distinctDates = [...new Set(bodyDates.map((date) => normalizeDate(date)).filter((value): value is string => Boolean(value)))];
-  const conflictingInBody = distinctDates.some((date) => date.split("-")[0] && years.length > 0 && !years.includes(date.split("-")[0]));
+  // Yearless dates ("11-16") carry no year to conflict with.
+  const conflictingInBody = distinctDates.some((date) => /^\d{4}-/.test(date) && years.length > 0 && !years.includes(date.slice(0, 4)));
   add(
     "date_consistency",
     "date_consistency",
