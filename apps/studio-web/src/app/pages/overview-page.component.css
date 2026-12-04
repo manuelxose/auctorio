@@ -10,10 +10,11 @@
 .ov :is(h1, h2, h3, p, dl, dd) { margin: 0; }
 .ov h1 {
   margin-block: 4px 6px;
-  font: 700 clamp(1.7rem, 2.55vw, 2.45rem)/1.13 Georgia, serif;
-  letter-spacing: -.035em;
+  font: 400 var(--au-fs-page)/1.15 var(--au-serif);
+  letter-spacing: -.015em;
+  text-wrap: balance;
 }
-.ov h2 { font-size: 1.13rem; line-height: 1.25; letter-spacing: -.02em; }
+.ov h2 { font-size: 1.13rem; font-weight: 500; line-height: 1.25; letter-spacing: -.01em; }
 .ov h3 { font-size: .94rem; }
 .ov__head, .ov__card-head, .ov__footer, .ov__spread {
   display: flex;
@@ -24,10 +25,8 @@
 }
 .ov__kicker {
   color: var(--au-muted);
-  font-size: .69rem;
-  font-weight: 750;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font-size: .8rem;
+  font-weight: 400;
 }
 .ov__kicker + h2 { margin-top: 3px; }
 .ov__muted, .ov__empty { color: var(--au-muted); font-size: .78rem; overflow-wrap: anywhere; }
@@ -40,34 +39,32 @@
 .ov .au-btn, .ov__period {
   min-height: 38px;
   height: auto;
-  border: 1px solid var(--au-border);
-  border-radius: 9px;
-  background: var(--au-surface-solid);
+  border: 1px solid var(--au-border-strong);
+  border-radius: var(--au-r-full);
+  background: transparent;
   color: var(--au-text);
-  font-size: .78rem;
+  font-size: .8rem;
 }
 .ov .au-btn { justify-content: center; white-space: normal; text-align: center; }
-.ov .au-btn:hover { border-color: var(--au-brand); }
+.ov .au-btn:hover { border-color: var(--au-text); }
 .ov .au-btn.ov__accent { color: var(--au-brand); background: var(--au-brand-soft); }
 .ov .au-btn.ov__small { min-height: 35px; }
 .ov .au-btn.ov__full { width: 100%; }
 .ov .au-btn.ov__icon-link { width: 38px; padding: 0; }
 .ov__period { display: flex; align-items: center; justify-content: center; gap: 6px; padding-inline: 9px; }
-.ov__period select { min-height: 36px; border: 0; background: inherit; color: inherit; font: inherit; font-weight: 750; }
+.ov__period select { min-height: 36px; border: 0; background: inherit; color: inherit; font: inherit; font-weight: 500; }
 
 .ov__banner, .ov__card, .ov__kpi {
   min-width: 0;
-  border: 1px solid var(--au-border);
-  border-radius: 15px;
-  background: var(--au-surface-solid);
+  border: 1px solid transparent;
+  border-radius: var(--au-r-lg);
+  background: var(--au-surface);
 }
 .ov__banner, .ov__work {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 13px var(--pad);
-  border-color: color-mix(in srgb, var(--au-brand) 23%, var(--au-border));
-  background: linear-gradient(110deg, var(--au-brand-soft), transparent), var(--au-surface-solid);
+  gap: 12px;
+  padding: 12px var(--pad);
 }
 .ov__banner-copy, .ov__row-copy, .ov__work-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ov__kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
@@ -84,11 +81,9 @@
   font: inherit;
   cursor: pointer;
 }
-.ov__kpi--primary {
-  border-color: var(--au-brand);
-  background: linear-gradient(125deg, var(--au-brand-soft), transparent 75%), var(--au-surface-solid);
-}
-.ov__kpi:hover { border-color: var(--au-brand); }
+.ov__kpi--primary { border-color: var(--au-text); background: var(--au-surface-solid); }
+.ov__kpi:hover { border-color: var(--au-border-strong); }
+.ov__kpi--primary:hover { border-color: var(--au-text); }
 .ov__kpi progress { width: 42px; height: 6px; accent-color: var(--au-brand); }
 .ov__kpi-label {
   width: 100%;
@@ -96,20 +91,22 @@
   align-items: center;
   justify-content: space-between;
   color: var(--au-muted);
-  font-size: .77rem;
-  font-weight: 700;
+  font-size: .8rem;
+  font-weight: 500;
 }
 .ov__number {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 7px;
-  font-size: clamp(1.55rem, 2.2vw, 1.9rem);
-  font-weight: 800;
+  gap: 4px 8px;
+  font-family: var(--au-serif);
+  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+  font-weight: 400;
+  letter-spacing: -.01em;
   line-height: 1.08;
   font-variant-numeric: tabular-nums;
 }
-.ov__number small { color: var(--au-muted); font-size: .74rem; font-weight: 550; }
+.ov__number small { color: var(--au-muted); font-family: var(--au-font); font-size: .75rem; font-weight: 400; letter-spacing: 0; }
 
 .ov__columns, .ov__bottom { display: grid; gap: var(--gap); }
 .ov__columns { grid-template-columns: minmax(0, 2fr) minmax(290px, 1fr); }
@@ -122,7 +119,7 @@
 .ov__profile-actions { justify-content: flex-start; }
 .ov__link, .ov__item-link, .ov__work h3 a {
   color: var(--au-brand);
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
 }
 .ov__link {
@@ -143,19 +140,19 @@
 .ov__filters { flex-wrap: wrap; }
 .ov :is(.ov__filters, .ov__stepper, .ov__modes) button {
   min-height: 36px;
-  padding: 4px 9px;
-  border: 1px solid var(--au-border);
-  border-radius: 8px;
+  padding: 4px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--au-r-full);
   background: var(--au-surface-2);
   color: var(--au-muted);
   font: inherit;
-  font-size: .77rem;
-  font-weight: 650;
+  font-size: .8rem;
+  font-weight: 500;
   cursor: pointer;
 }
-.ov :is(.ov__filters, .ov__modes) button[aria-pressed='true'] { background: var(--au-brand-soft); color: var(--au-brand); }
+.ov :is(.ov__filters, .ov__modes) button[aria-pressed='true'] { background: var(--au-brand); color: var(--au-on-brand); }
 .ov__stepper button { min-width: 36px; }
-.ov__modes { padding: 3px; border-radius: 10px; background: var(--au-surface-2); }
+.ov__modes { padding: 4px; border-radius: var(--au-r-full); background: var(--au-surface-2); }
 .ov .ov__modes button { flex: 1; padding-inline: 4px; border-color: transparent; background: transparent; }
 .ov button:disabled { opacity: .65; cursor: default; }
 
@@ -189,8 +186,8 @@
   border-radius: 99px;
   background: var(--soft);
   color: var(--tone);
-  font-size: .7rem;
-  font-weight: 700;
+  font-size: .72rem;
+  font-weight: 500;
   line-height: 1.3;
 }
 
@@ -200,16 +197,15 @@
 .ov__work-icon, .ov__avatar { color: white; background: var(--au-brand-gradient); }
 .ov__work-icon { width: clamp(44px, 5vw, 65px); height: clamp(50px, 5vw, 70px); font-size: 24px; }
 .ov__work progress { width: 100%; height: 8px; accent-color: var(--au-brand); }
-.ov__avatar { font: 700 1.4rem Georgia, serif; }
+.ov__avatar { font: 400 1.4rem var(--au-serif); }
 .ov__date {
   width: 51px;
   height: 55px;
   justify-items: center;
   background: var(--au-brand-soft);
   color: var(--au-brand);
-  font-size: .71rem;
-  font-weight: 750;
-  text-transform: uppercase;
+  font-size: .72rem;
+  font-weight: 500;
 }
 .ov__date strong { font-size: 1.45rem; line-height: 1.15; }
 .ov__facts { display: flex; flex-wrap: wrap; gap: 10px; padding-block: 9px; border-block: 1px solid var(--au-border); }
