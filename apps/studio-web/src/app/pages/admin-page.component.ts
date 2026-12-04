@@ -21,19 +21,18 @@ type AdminSection = 'overview' | 'workspaces' | 'ai' | 'seo';
     <section class="au-page">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">{{ section === 'seo' ? 'Administración global' : 'All workspaces' }}</p>
           <h1 class="au-page__title">{{ titles[section] | t }}</h1>
-          <p class="au-page__subtitle">{{ section === 'seo' ? 'Vale para todos los workspaces de Auctorio, no solo para este.' : 'Applies to every workspace on Auctorio, not only this one.' }}</p>
+          <p class="au-page__subtitle">{{ 'Applies to every workspace on Auctorio, not only this one.' | t }}</p>
         </div>
       </header>
 
-      <app-empty-state *ngIf="denied" icon="lock" [title]="'Solo administradores de la plataforma' | t" text="Tu cuenta no tiene acceso a la administración global."></app-empty-state>
+      <app-empty-state *ngIf="denied" icon="lock" [title]="'Solo administradores de la plataforma' | t" [text]="'Tu cuenta no tiene acceso a la administración global.' | t"></app-empty-state>
 
       <div class="au-admin" *ngIf="!denied">
         <app-seo-operations-center *ngIf="section === 'seo'" (forbidden)="denied = true"></app-seo-operations-center>
         <p class="workspace-caption" *ngIf="section === 'overview' && overview">{{ 'Platform overview · all workspaces' | t }}</p>
         <div class="au-stats" *ngIf="section === 'overview' && overview">
-          <div class="au-stat"><span class="au-stat__label">{{ 'Workspaces' | t }}</span><span class="au-stat__value">{{ overview.tenants }}</span><span class="au-stat__note">{{ overview.suspended }} suspended</span></div>
+          <div class="au-stat"><span class="au-stat__label">{{ 'Workspaces' | t }}</span><span class="au-stat__value">{{ overview.tenants }}</span><span class="au-stat__note">{{ '{n} suspendidos' | t: { n: overview.suspended } }}</span></div>
           <div class="au-stat"><span class="au-stat__label">{{ 'Sites' | t }}</span><span class="au-stat__value">{{ overview.sites }}</span></div>
           <div class="au-stat"><span class="au-stat__label">{{ 'Users' | t }}</span><span class="au-stat__value">{{ overview.users }}</span></div>
           <div class="au-stat"><span class="au-stat__label">{{ 'Texts generated' | t }}</span><span class="au-stat__value">{{ overview.texts }}</span></div>
@@ -46,27 +45,23 @@ type AdminSection = 'overview' | 'workspaces' | 'ai' | 'seo';
             <h2 class="au-panel__title">{{ 'Workspaces' | t }}</h2>
             <p class="au-panel__subtitle">{{ 'Suspend a workspace or set its plan. Suspended workspaces cannot use the API.' | t }}</p>
           </div></header>
-          <app-empty-state *ngIf="tenants.length === 0" icon="globe" [title]="'No workspaces' | t" text="Workspaces appear here once created."></app-empty-state>
+          <app-empty-state *ngIf="tenants.length === 0" icon="globe" [title]="'No workspaces' | t" [text]="'Los espacios de trabajo aparecen aquí al crearse.' | t"></app-empty-state>
           <div class="au-row" *ngFor="let t of tenants">
             <span class="au-row__title">{{ t.name }}</span>
             <span class="au-badge" [ngClass]="t.status === 'active' ? 'au-badge--brand' : 'au-badge--neutral'">{{ t.status }}</span>
-            <span class="au-row__meta">{{ t.sites }} sites · {{ t.users }} users · {{ t.texts }} texts · {{ t.images }} images</span>
+            <span class="au-row__meta">{{ '{sites} sitios · {users} usuarios · {texts} textos · {images} imágenes' | t: { sites: t.sites, users: t.users, texts: t.texts, images: t.images } }}</span>
                         <input class="au-input" style="width: 120px" [placeholder]="'plan' | t" [(ngModel)]="plans[t.id]" [name]="'plan-' + t.id" (change)="setPlan(t)" [attr.aria-label]="'Plan' | t" />
-            <button class="au-btn" type="button" (click)="toggle(t)">{{ t.status === 'active' ? 'Suspend' : 'Reactivate' }}</button>
+            <button class="au-btn" type="button" (click)="toggle(t)">{{ (t.status === 'active' ? 'Suspend' : 'Reactivate') | t }}</button>
           </div>
         </section>
 
         <section class="au-panel au-panel--padded" *ngIf="section === 'ai'">
-          <h2 class="au-panel__title">{{ 'AI providers' | t }}</h2>
-          <p class="au-panel__subtitle au-mb-3">
-            Only platform admins see this; workspace users never see which model they use. Workspaces with no choice use
-            {{ ai?.defaults?.text }} for writing and {{ ai?.defaults?.image }} for images.
-          </p>
-          <h3 class="au-panel__title au-mb-2">{{ 'API keys' | t }}</h3>
+          <p class="au-panel__subtitle au-mb-4">{{ 'Solo lo ven los administradores de la plataforma; los usuarios nunca ven qué modelo usan. Los espacios sin elección usan {text} para redactar y {image} para imágenes.' | t: { text: ai?.defaults?.text, image: ai?.defaults?.image } }}</p>
+          <h2 class="au-panel__title au-mb-2">{{ 'API keys' | t }}</h2>
           <div class="au-row" *ngFor="let p of ai?.providers">
             <span class="au-row__title">{{ p.label | t }}</span>
             <span class="au-badge au-badge--outline">{{ p.kind }}</span>
-            <span class="au-badge" [ngClass]="p.configured ? 'au-badge--brand' : 'au-badge--neutral'">{{ p.configured ? 'Key set (' + (p.keySource === 'ui' ? 'panel' : 'server') + ')' : 'No key' }}</span>
+            <span class="au-badge" [ngClass]="p.configured ? 'au-badge--brand' : 'au-badge--neutral'">{{ (p.configured ? (p.keySource === 'ui' ? 'Clave guardada (panel)' : 'Clave guardada (servidor)') : 'No key') | t }}</span>
             <input class="au-input au-flex-1" style="min-width: 180px" type="password" autocomplete="off" [placeholder]="p.keyEnv" [(ngModel)]="drafts[p.keyEnv]" [name]="'k-' + p.kind + p.id" [attr.aria-label]="p.label + ' API key'" />
             <button class="au-btn" type="button" [disabled]="!drafts[p.keyEnv]" (click)="saveKey(p.keyEnv)">{{ 'Save' | t }}</button>
             <button class="au-btn" type="button" *ngIf="p.keySource === 'ui'" (click)="clearKey(p.keyEnv)">{{ 'Remove' | t }}</button>
@@ -82,11 +77,11 @@ type AdminSection = 'overview' | 'workspaces' | 'ai' | 'seo';
           <app-ai-provider-settings task="image" [canEdit]="true"></app-ai-provider-settings>
 
           <h3 class="au-panel__title au-mt-4 au-mb-2">{{ 'Usage across all workspaces' | t }}</h3>
-          <app-empty-state *ngIf="!ai?.usage?.length" icon="sparkles" [title]="'No AI usage yet' | t" text="Usage appears after the first generation."></app-empty-state>
+          <app-empty-state *ngIf="!ai?.usage?.length" icon="sparkles" [title]="'No AI usage yet' | t" [text]="'El uso aparece tras la primera generación.' | t"></app-empty-state>
           <div class="au-row" *ngFor="let u of ai?.usage">
             <span class="au-row__title">{{ u.provider || 'unknown' }} / {{ u.model || 'unknown' }}</span>
             <span class="au-badge au-badge--outline">{{ u.kind }}</span>
-            <span class="au-badge au-badge--neutral">{{ u.count }} {{ u.kind === 'text' ? 'texts' : 'images' }}</span>
+            <span class="au-badge au-badge--neutral">{{ (u.kind === 'text' ? '{n} textos' : '{n} imágenes') | t: { n: u.count } }}</span>
             <span class="au-badge au-badge--neutral" *ngIf="u.tokens">{{ u.tokens }} tokens</span>
             <span class="au-badge au-badge--brand">\${{ u.costUsd.toFixed(4) }}</span>
           </div>

@@ -58,7 +58,6 @@ const SEO_LABELS: Record<string, { name: string; type: string; action: string }>
       <header class="profile-reference">
         <div class="page-head">
           <div>
-            <p class="overline">{{ 'Auctorio / Inteligencia SEO' | t }}</p>
             <h1>{{ 'Site Intelligence' | t }}</h1>
             <p>{{ 'Qué sabe Auctorio del sitio, con qué evidencia y cómo influye en sus contenidos.' | t }}</p>
           </div>

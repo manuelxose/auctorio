@@ -1,10 +1,10 @@
 /* Pilares, señales SEO e inventario de advanced.css. */
 .profile-reference .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0 0 16px; }
-.profile-reference .kpi { border:1px solid var(--au-border); border-radius:13px; background:var(--paper); padding:16px 16px 12px; box-shadow:var(--sh); min-width:0; }
-.profile-reference .kpi .top { display:flex; align-items:center; gap:8px; font-size:11px; color: var(--au-muted); font-weight: 500; }
+.profile-reference .kpi { border-radius:var(--au-r-lg); background:var(--paper); padding:16px 20px; min-width:0; }
+.profile-reference .kpi .top { display:flex; align-items:center; gap:8px; font-size:12px; color: var(--au-muted); font-weight: 500; }
 .profile-reference .kpi .top app-icon { color:var(--au-muted); }
-.profile-reference .kpi .number { font-size:27px; line-height:1.1; font-weight: 500; letter-spacing:-.025em; margin:10px 0 6px; font-variant-numeric:tabular-nums; }
-.profile-reference .kpi .foot { font-size:10px; color: var(--au-muted); }
+.profile-reference .kpi .number { font:400 27px/1.1 var(--au-serif); letter-spacing:-.01em; margin:10px 0 6px; font-variant-numeric:tabular-nums; }
+.profile-reference .kpi .foot { font-size:12px; color: var(--au-muted); }
 .profile-reference .badge.danger { background:var(--redbg); color:var(--red); }
 .profile-reference .filter-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
 .profile-reference .search { min-width:180px; flex:1 1 240px; position:relative; }

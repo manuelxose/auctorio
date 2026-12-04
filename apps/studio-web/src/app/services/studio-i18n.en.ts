@@ -371,4 +371,21 @@ export const STUDIO_EN: Record<string, string> = {
   'Proveedores IA': 'AI providers',
   'Operaciones SEO': 'SEO operations',
   'Uso global': 'Global usage',
+
+  // Administración global y descubrimiento
+  'Tu cuenta no tiene acceso a la administración global.': 'Your account has no access to global administration.',
+  'Los espacios de trabajo aparecen aquí al crearse.': 'Workspaces appear here once created.',
+  'El uso aparece tras la primera generación.': 'Usage appears after the first generation.',
+  'Solo lo ven los administradores de la plataforma; los usuarios nunca ven qué modelo usan. Los espacios sin elección usan {text} para redactar y {image} para imágenes.': 'Only platform admins see this; workspace users never see which model they use. Workspaces with no choice use {text} for writing and {image} for images.',
+  'Clave guardada (panel)': 'Key set (panel)',
+  'Clave guardada (servidor)': 'Key set (server)',
+  '{n} suspendidos': '{n} suspended',
+  '{sites} sitios · {users} usuarios · {texts} textos · {images} imágenes': '{sites} sites · {users} users · {texts} texts · {images} images',
+  '{n} textos': '{n} texts',
+  '{n} imágenes': '{n} images',
+  'Se usa para: {uses}': 'Used for: {uses}',
+  'Por defecto en el servidor:': 'Server default:',
+  'Igual que arriba': 'Same as above',
+  'Hoy: {searches} búsquedas · {pages} páginas': 'Today: {searches} searches · {pages} pages',
+  'La búsqueda web necesita una clave de proveedor en el servidor. Configura crawl4ai o tavily para lanzar el descubrimiento.': 'Web search needs a provider key server-side. Configure crawl4ai or tavily to enable discovery runs.',
 };

@@ -252,17 +252,6 @@
 
 .advanced-jobs .au-table--keep-columns { min-width: 620px; }
 
-/* Navigation details from the Site Intelligence profile reference. */
-.au-shell--profile-reference .workspace-location {
-  color: var(--au-muted);
-  font-size: 11px;
-  margin: 2px 0 16px;
-}
-.au-shell--profile-reference .workspace-location strong { color: var(--au-text-2); }
-.au-shell--profile-reference .au-sb__nav > .au-sb__heading {
-  color: var(--au-muted);
-  font: 500 12px/1.5 var(--au-font);
-}
 .profile-section-pills { display: flex; gap: 8px; flex-wrap: wrap; }
 .profile-section-pills a {
   display: inline-flex;
@@ -286,97 +275,19 @@
 @media (max-width: 860px) {
   .au-shell--profile-reference .workspace-mobile-nav { gap: 12px; }
   .au-shell--profile-reference .workspace-mobile-nav .au-select { min-height: 39px; }
-  .au-shell--profile-reference .workspace-location { margin-bottom: 12px; }
 }
-.au-shell--profile-reference .workspace-location {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 26px;
-}
-.au-shell--profile-reference .workspace-location > span { margin: 0; }
-.au-shell--profile-reference .au-sb__nav > .au-sb__heading { padding: 3px 12px 8px; border: 0; }
-.au-shell--profile-reference .au-sb__heading--sub {
-  min-height: 0;
-  margin: 0;
-  padding: 16px 12px 4px;
-  color: var(--au-muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-.au-shell--profile-reference .au-sb__nav .au-sb__item {
-  height: auto;
-  min-height: 0;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: var(--au-r-full);
-  font-size: 13px;
-  font-weight: 450;
-  line-height: 1.5;
-}
-.au-shell--profile-reference .au-sb__nav .au-sb__item app-icon { width: 16px; height: 16px; flex-basis: 16px; }
-.au-shell--profile-reference .au-sb__nav .au-sb__item.is-active { color: var(--au-accent); background: var(--au-accent-soft); border-color: transparent; font-weight: 500; }
-.au-shell--profile-reference .au-sb__nav .au-sb__sub { gap: 2px; margin: 4px 0 4px 20px; padding-left: 8px; border-color: var(--au-border); }
-.au-shell--profile-reference .au-sb__nav .au-sb__item--sub { padding: 8px 12px; font-size: 12px; font-weight: 400; }
-.au-shell--profile-reference .au-sb__nav .au-sb__item--sub.is-active { color: var(--au-text); background: var(--au-surface-2); border-color: transparent; font-weight: 500; }
-.au-shell--profile-reference .au-sb__nav .au-sb__item--sub.is-active::before { content: none; }
-/* Reference cards and detail rows used by the remaining Advanced tools. */
-.au-shell--profile-reference .advanced-page {
-  color: var(--au-text);
-  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-.au-shell--profile-reference .au-content .advanced-page > .au-page__header {
-  gap: 18px;
-  margin-bottom: 20px;
-}
-.au-shell--profile-reference .au-content .advanced-page .au-page__eyebrow {
-  margin: 0 0 8px;
-  color: var(--au-muted);
-  font-size: 13px;
-  font-weight: 400;
-}
-.au-shell--profile-reference .au-content .advanced-page .au-page__title {
-  margin: 0 0 8px;
-  color: var(--au-text);
-  font: 400 var(--au-fs-page)/1.15 var(--au-serif);
-  letter-spacing: -.015em;
-}
-.au-shell--profile-reference .au-content .advanced-page .au-page__subtitle {
-  margin: 0;
-  color: var(--au-muted);
-  font-size: 14px;
-}
-.au-shell--profile-reference .au-content .advanced-page .au-page__actions {
-  gap: 8px;
-}
-.au-shell--profile-reference .au-content .advanced-page .au-page__actions .au-btn {
-  min-height: 32px;
-  padding: 0 14px;
-  border-radius: var(--au-r-full);
-  font-size: 13px;
-  font-weight: 500;
-}
-.au-shell--profile-reference .au-content .advanced-page :is(.au-panel--padded, .advanced-kpis .au-stat) {
-  background: var(--au-surface-solid);
-  border-color: var(--au-border);
-  box-shadow: 0 8px 26px rgb(38 26 65 / 3.5%);
-}
-.au-shell--profile-reference .au-content .advanced-page .au-panel--padded { padding: 20px; }
-.au-shell--profile-reference .au-content .advanced-page .advanced-filter-bar .au-input,
-.au-shell--profile-reference .au-content .advanced-page .advanced-filter-bar .au-select {
-  min-height: 36px;
-  border-radius: 9px;
-}
+/* Advanced follows the shared page pattern; only its own pieces are drawn here. */
+.au-shell--profile-reference .au-content .advanced-page .au-panel--padded { padding: 20px 24px; }
+.au-shell--profile-reference .au-content .advanced-page .advanced-filter-bar :is(.au-input, .au-select) { min-height: 36px; border-radius: var(--au-r-full); }
 .au-shell--profile-reference .au-content .advanced-page .workspace-banner {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--au-border);
-  border-radius: 11px;
+  padding: 12px 16px;
+  border-radius: var(--au-r-md);
   background: var(--au-surface);
   color: var(--au-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .advanced-followup { margin-top: 14px; }
 .advanced-page .au-cell-title__name.au-link-button { min-height: 24px; }
@@ -390,13 +301,13 @@
 .advanced-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .advanced-callout {
   border: 1px solid var(--au-border);
-  border-radius: 11px;
-  background: var(--au-surface);
-  padding: 12px;
+  border-radius: var(--au-r-md);
+  background: var(--au-surface-solid);
+  padding: 12px 16px;
   color: var(--au-muted);
-  font-size: 11px;
+  font-size: 13px;
 }
-.advanced-callout strong { color: var(--au-text); font-size: 12px; }
+.advanced-callout strong { color: var(--au-text); font-size: 13px; }
 .advanced-callout p { margin: 4px 0 0; }
 .advanced-row-list { list-style: none; margin: 0; padding: 0; }
 .advanced-row-list li {
@@ -409,21 +320,21 @@
 }
 .advanced-row-list li:last-child { border: 0; }
 .advanced-row-list li > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.advanced-row-list li p { margin: 3px 0 0; color: var(--au-muted); font-size: 11px; }
+.advanced-row-list li p { margin: 4px 0 0; color: var(--au-muted); font-size: 12px; }
 .advanced-row-icon {
   display: grid;
   place-items: center;
-  width: 35px;
-  height: 35px;
+  width: 36px;
+  height: 36px;
   flex: 0 0 auto;
-  border-radius: 10px;
-  background: var(--au-success-soft);
-  color: var(--au-success);
+  border-radius: var(--au-r-full);
+  background: var(--au-surface-solid);
+  color: var(--au-text-2);
 }
 .advanced-row-icon app-icon { width: 16px; height: 16px; }
 .advanced-review .advanced-review-row { padding: 12px 0; border: 0; border-bottom: 1px solid var(--au-border); border-radius: 0; }
 .advanced-review .advanced-review-row:last-child { border-bottom: 0; }
-.advanced-inbox .advanced-grid-2 > article { border: 1px solid var(--au-border); border-radius: 12px; padding: 14px; }
+.advanced-inbox .advanced-grid-2 > article { border: 1px solid var(--au-border); border-radius: var(--au-r-md); padding: 16px; background: var(--au-surface-solid); }
 .advanced-plan-heading { padding: 20px 20px 0; }
 .advanced-media .au-media-card__thumb { position: relative; }
 .advanced-media-badge {
@@ -454,7 +365,6 @@
 .workspace-location__root:hover { color: var(--au-brand); }
 
 /* The reference styles of Advanced are drawn on paper: in the dark theme they follow the theme's own surfaces. */
-html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page :is(.au-panel--padded, .advanced-kpis .au-stat) { background: var(--au-surface-solid); border-color: var(--au-border); }
 html[data-theme="dark"] .au-shell--profile-reference .au-content :is(.advanced-page .au-page__title, .advanced-kpis .au-stat__value, .profile-reference > .page-head h1) { color: var(--au-text); }
 html[data-theme="dark"] .au-shell--profile-reference .au-content .profile-reference > .page-head p { color: var(--au-muted); }
 html[data-theme="dark"] .au-shell--profile-reference .workspace-location strong { color: var(--au-text); }

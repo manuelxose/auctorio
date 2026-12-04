@@ -31,7 +31,6 @@ const KIND_LABEL: Record<string, string> = {
     <section class="au-page profile-reference cp-page">
       <header class="page-head">
         <div>
-          <p class="overline">{{ 'Auctorio / Inteligencia SEO' | t }}</p>
           <h1>{{ 'Competidores' | t }}</h1>
           <p>{{ 'Comparación documentada: qué cubren, qué falta en tu sitio y qué merece producir.' | t }}</p>
         </div>

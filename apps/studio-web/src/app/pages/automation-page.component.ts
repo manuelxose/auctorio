@@ -82,7 +82,7 @@ import type { AutomationHealth, AutomationPolicy, AutomationRecoveryReport, Auto
 
       <div class="au-banner au-banner--warning" *ngFor="let warning of status?.warnings ?? []">
         <app-icon name="warning"></app-icon>
-        <span class="au-banner__text">{{ warning }}</span>
+        <span class="au-banner__text">{{ warning | t }}</span>
       </div>
 
       <section class="au-panel au-panel--padded au-mb-3" *ngIf="policy" [hidden]="!showTab('mode')">
@@ -188,7 +188,7 @@ import type { AutomationHealth, AutomationPolicy, AutomationRecoveryReport, Auto
         <div class="au-field-grid">
           <label class="au-field"><span class="au-field__label">{{ 'Artículos / día' | t }}</span><input class="au-input" type="number" min="0" max="20" [(ngModel)]="policy.articlesPerDay" /></label>
           <label class="au-field"><span class="au-field__label">{{ 'Máx. artículos / día (seguridad)' | t }}</span><input class="au-input" type="number" min="0" max="20" [(ngModel)]="policy.maxArticlesPerDay" /></label>
-          <label class="au-field"><span class="au-field__label">{{ 'Mín. minutos entre artículos' | t }}</span><input class="au-input" type="number" min="15" [(ngModel)]="policy.minimumMinutesBetweenArticles" /></label>
+          <label class="au-field"><span class="au-field__label">{{ 'Mín. minutos entre artículos' | t }}</span><input class="au-input" type="number" min="15" [(ngModel)]="policy.minimumMinutesBetweenArticles" /></label>
         </div>
 
         <h3 class="au-panel__title au-mt-4 au-mb-1">{{ 'Días activos' | t }}</h3>
@@ -254,7 +254,7 @@ import type { AutomationHealth, AutomationPolicy, AutomationRecoveryReport, Auto
         <h3 class="au-panel__title au-mt-4 au-mb-2">{{ 'Límites de seguridad' | t }}</h3>
         <div class="au-field-grid">
           <label class="au-field"><span class="au-field__label">{{ 'Máx. cola pendiente' | t }}</span><input class="au-input" type="number" min="1" [(ngModel)]="policy.maximumQueueSize" /></label>
-          <label class="au-field"><span class="au-field__label">{{ 'Artículos / hora' | t }}</span><input class="au-input" type="number" min="1" [(ngModel)]="policy.articlesPerHour" /></label>
+          <label class="au-field"><span class="au-field__label">{{ 'Artículos / hora' | t }}</span><input class="au-input" type="number" min="1" [(ngModel)]="policy.articlesPerHour" /></label>
         </div>
         </fieldset>
       </section>
@@ -303,9 +303,9 @@ import type { AutomationHealth, AutomationPolicy, AutomationRecoveryReport, Auto
   `,
   styles: [`
     .auto-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .auto-kpi { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--au-border); border-radius: 14px; background: var(--au-surface-solid); }
+    .auto-kpi { display: grid; gap: 2px; padding: 16px 20px; border-radius: var(--au-r-lg); background: var(--au-surface); }
     .auto-kpi span, .auto-kpi small { color: var(--au-muted); font-size: 12px; }
-    .auto-kpi strong { font-size: 22px; line-height: 1.3; }
+    .auto-kpi strong { font: 400 22px/1.3 var(--au-serif); }
     .auto-window-channel { min-width: 90px; }
     .mode-steps { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
     .mode-note { margin: 8px 0 0; }

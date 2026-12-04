@@ -21,13 +21,13 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
     <section class="aip" aria-labelledby="aip-title">
       <div class="aip__head">
         <div>
-          <h3 id="aip-title" class="aip__title">{{ task() === 'image' ? 'Model used for images' : 'Model used for writing' }}</h3>
-          <p class="aip__sub">Used for: {{ uses() }}</p>
+          <h3 id="aip-title" class="aip__title">{{ (task() === 'image' ? 'Model used for images' : 'Model used for writing') | t }}</h3>
+          <p class="aip__sub">{{ 'Se usa para: {uses}' | t: { uses: uses() } }}</p>
         </div>
         @if (current(); as c) {
           <span class="aip__current"><span class="aip__dot"></span>{{ labelOf(c.provider) }} · {{ c.model }}</span>
         } @else if (view()) {
-          <span class="aip__current is-default">Server default: {{ view()!.environmentDefault.provider }}{{ view()!.environmentDefault.model ? ' · ' + view()!.environmentDefault.model : '' }}</span>
+          <span class="aip__current is-default">{{ 'Por defecto en el servidor:' | t }} {{ view()!.environmentDefault.provider }}{{ view()!.environmentDefault.model ? ' · ' + view()!.environmentDefault.model : '' }}</span>
         }
       </div>
 
@@ -45,7 +45,7 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
           >
             <span class="aip__card-top">
               <strong>{{ p.label | t }}</strong>
-              <span class="aip__key" [class.is-on]="p.configured">{{ p.configured ? 'Key on server' : 'No key' }}</span>
+              <span class="aip__key" [class.is-on]="p.configured">{{ (p.configured ? 'Key on server' : 'No key') | t }}</span>
             </span>
             <span class="aip__desc">{{ p.description }}</span>
             @if (!p.configured) { <code class="aip__env">{{ p.keyEnv }}</code> }
@@ -68,11 +68,11 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
           </label>
           <div class="aip__actions">
             <button class="au-btn au-btn--primary" type="button" (click)="save()" [disabled]="!canEdit() || saving() || !model.trim() || unchanged()">
-              {{ saving() ? 'Saving…' : 'Use this model' }}
+              {{ (saving() ? 'Saving…' : 'Use this model') | t }}
             </button>
             @if (task() === 'text') {
               <button class="au-btn" type="button" (click)="test()" [disabled]="!canEdit() || testing() || !current()">
-                <app-icon name="activity"></app-icon>{{ testing() ? 'Testing…' : 'Test connection' }}
+                <app-icon name="activity"></app-icon>{{ (testing() ? 'Testing…' : 'Test connection') | t }}
               </button>
             }
           </div>
@@ -92,7 +92,7 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
             <label class="au-field aip__row">
               <span class="au-field__label">{{ u.label | t }}</span>
               <select class="au-input au-select" [(ngModel)]="useChoice[u.key]" [name]="'use-' + u.key" [disabled]="!canEdit()">
-                <option value="">Same as above ({{ labelOf(c.provider) }} · {{ c.model }})</option>
+                <option value="">{{ 'Igual que arriba' | t }} ({{ labelOf(c.provider) }} · {{ c.model }})</option>
                 @for (o of options(); track o.value) { <option [value]="o.value">{{ o.label | t }}</option> }
               </select>
             </label>
@@ -105,7 +105,7 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
             </select>
           </label>
           <div class="aip__actions">
-            <button class="au-btn au-btn--primary" type="button" (click)="saveUses()" [disabled]="!canEdit() || saving()">{{ saving() ? 'Saving…' : 'Save per-use models' }}</button>
+            <button class="au-btn au-btn--primary" type="button" (click)="saveUses()" [disabled]="!canEdit() || saving()">{{ (saving() ? 'Saving…' : 'Save per-use models') | t }}</button>
           </div>
         </div>
       }
@@ -118,13 +118,13 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
       .aip__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--au-s3); flex-wrap: wrap; }
       .aip__title { font-size: var(--au-fs-section); font-weight: 500; }
       .aip__sub { color: var(--au-muted); font-size: var(--au-fs-body-sm); }
-      .aip__current { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: var(--au-success-soft); color: var(--au-success); font-size: var(--au-fs-caption); font-weight: 500; }
+      .aip__current { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--au-success-soft); color: var(--au-success); font-size: var(--au-fs-caption); font-weight: 500; }
       .aip__current.is-default { background: var(--au-surface-2); color: var(--au-muted); }
       .aip__dot { width: 6px; height: 6px; border-radius: 3px; background: currentColor; }
       .aip__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--au-s3); }
       .aip__card { display: flex; flex-direction: column; gap: var(--au-s1); padding: var(--au-s4); border: 1px solid var(--au-border); border-radius: 12px; background: var(--au-surface-hover); color: var(--au-text); font: inherit; text-align: left; cursor: pointer; }
       .aip__card:disabled { cursor: not-allowed; opacity: 0.6; }
-      .aip__card[aria-checked='true'] { border-color: var(--au-brand); box-shadow: 0 0 0 3px var(--au-brand-soft); }
+      .aip__card[aria-checked='true'] { border-color: var(--au-text); box-shadow: inset 0 0 0 1px var(--au-text); background: var(--au-surface-solid); }
       .aip__card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--au-s2); }
       .aip__key { font-size: var(--au-fs-caption); color: var(--au-muted); }
       .aip__key.is-on { color: var(--au-success); }

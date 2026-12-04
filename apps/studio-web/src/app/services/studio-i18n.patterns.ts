@@ -24,4 +24,6 @@ export const PATTERNS_ES: Record<string, string> = {
   '{n} internal link(s) used; {required} recommended.': '{n} enlace(s) interno(s) usados; se recomiendan {required}.',
   '{n} occurrence(s).': '{n} aparición(es).',
   '{n} distinct publisher group(s) behind the used facts.': '{n} grupo(s) editoriales distintos detrás de los hechos usados.',
+  'articles planned ({n}) exceed max per day ({max})': 'Hay {n} artículos planificados hoy y el máximo diario es {max}',
+  'pending queue ({n}) exceeds configured maximum ({max})': 'La cola pendiente ({n}) supera el máximo configurado ({max})',
 };

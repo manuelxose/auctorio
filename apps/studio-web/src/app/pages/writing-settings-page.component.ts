@@ -71,7 +71,6 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
     <section class="sp ws">
       <header class="sp-head">
         <div>
-          <p class="ws-kicker">{{ 'Configuración · Artículos' | t }}</p>
           <h1 class="sp-head__title">{{ 'Estilo y contenido' | t }}</h1>
           <p class="sp-head__sub">Define cómo se redactan los artículos futuros de {{ siteName }}. Las versiones ya escritas no se alteran.</p>
         </div>
@@ -358,9 +357,8 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
   `,
   styles: [`
     .ws { max-width: 1600px; padding-bottom: 96px; }
-    .ws .sp-head__title { margin: 4px 0 6px; font: 500 clamp(1.75rem, 2.55vw, 2.45rem)/1.13 Georgia, serif; letter-spacing: -.035em; }
+    .ws .sp-head__title { margin: 4px 0 6px; font: 400 clamp(1.75rem, 2.55vw, 2.45rem)/1.13 var(--au-serif); letter-spacing: -.015em; }
     .ws .sp-head__sub { font-size: .875rem; }
-    .ws-kicker { margin: 0; color: var(--au-muted); font-size: .69rem; font-weight: 500; letter-spacing: .08em; text-transform: none; }
     .ws-card { padding: 20px 24px; margin-bottom: 16px; border: 1px solid var(--sp-line); border-radius: 15px; background: var(--au-surface-solid); }
     .ws-card__title { margin: 0; font-size: 16px; font-weight: 500; }
     .ws-card__sub { margin: 4px 0 16px; color: var(--au-muted); font-size: 13px; }
@@ -376,7 +374,7 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
     .ws-examples { margin-top: 12px; font-size: 13px; }
     .ws-examples summary { cursor: pointer; color: var(--au-muted); }
     .ws-examples__list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .ws-chip { padding: 6px 10px; border: 1px solid var(--sp-line); border-radius: 8px; background: var(--au-surface-2); color: var(--au-text-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .ws-chip { padding: 6px 12px; border: 1px solid var(--sp-line); border-radius: 999px; background: var(--au-surface-2); color: var(--au-text-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
     .ws-chip:hover:not(:disabled) { border-color: var(--au-border-strong); }
     .ws-chip:disabled { opacity: .5; cursor: default; }
     .ws-options, .ws-variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
@@ -396,8 +394,8 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
     .ws-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--sp-line); }
     .ws-switch__label { display: block; font-size: 14px; }
     .ws-switch__hint { display: block; font-size: 12px; color: var(--au-muted); }
-    .ws-toggle { appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: var(--au-border-strong); cursor: pointer; transition: background-color .15s ease; }
-    .ws-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--au-surface-solid); box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .15s ease; }
+    .ws-toggle { appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 999px; background: var(--au-border-strong); cursor: pointer; transition: background-color .15s ease; }
+    .ws-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--au-surface-solid); transition: transform .15s ease; }
     .ws-toggle:checked { background: var(--au-brand-strong); }
     .ws-toggle:checked::after { transform: translateX(16px); }
     .ws-toggle:disabled { opacity: .4; cursor: default; }

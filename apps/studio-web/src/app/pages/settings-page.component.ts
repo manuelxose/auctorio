@@ -332,13 +332,13 @@ type SettingsSection = 'sites' | 'team' | 'roles' | 'discovery';
             </div>
 
             <p class="au-muted" *ngIf="discovery">
-              Today: {{ discovery.usageToday.searches }} searches · {{ discovery.usageToday.scrapes }} pages
+              {{ 'Hoy: {searches} búsquedas · {pages} páginas' | t: { searches: discovery.usageToday.searches, pages: discovery.usageToday.scrapes } }}
             </p>
 
             <div class="au-form__actions">
-              <button class="au-btn au-btn--primary" type="submit" [disabled]="savingDiscovery">{{ savingDiscovery ? 'Saving…' : 'Save discovery settings' }}</button>
-              <button class="au-btn au-btn--secondary" type="button" (click)="runDiscovery()" [disabled]="runningDiscovery || !discovery?.provider?.configured" [attr.title]="discovery?.provider?.configured ? '' : 'Web search needs a provider key server-side. Configure crawl4ai or tavily to enable discovery runs.'">
-                {{ runningDiscovery ? 'Running…' : 'Run discovery now' }}
+              <button class="au-btn au-btn--primary" type="submit" [disabled]="savingDiscovery">{{ (savingDiscovery ? 'Saving…' : 'Save discovery settings') | t }}</button>
+              <button class="au-btn au-btn--secondary" type="button" (click)="runDiscovery()" [disabled]="runningDiscovery || !discovery?.provider?.configured" [attr.title]="discovery?.provider?.configured ? '' : ('La búsqueda web necesita una clave de proveedor en el servidor. Configura crawl4ai o tavily para lanzar el descubrimiento.' | t)">
+                {{ (runningDiscovery ? 'Running…' : 'Run discovery now') | t }}
               </button>
               <!-- Findings are reviewed in one place, next to each site's own recommendations. -->
               <a class="au-btn au-btn--ghost" routerLink="/studio/sources" [queryParams]="{ tab: 'recommendations' }">{{ 'Review findings in Sources → Suggested for you' | t }}</a>

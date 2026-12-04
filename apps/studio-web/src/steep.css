@@ -296,6 +296,8 @@ html[data-theme='dark'] .au-app {
   letter-spacing: -0.01em;
   cursor: default;
 }
+/* A group label sits nearer its own items than the group above */
+.au-sb .au-sb__nav li:not(:first-child) > .au-sb__heading--sub { margin-top: var(--au-s5); }
 .au-sb__heading--sub {
   display: block;
   height: auto;
@@ -310,17 +312,18 @@ html[data-theme='dark'] .au-app {
   height: 36px;
   gap: 10px;
   padding: 0 var(--au-s3);
-  border-radius: 10px;
+  border-radius: var(--au-r-full);
   color: var(--au-text-2);
   font: 450 14px/1 var(--au-font);
 }
 .au-sb__item app-icon { color: var(--au-muted); }
 .au-sb__item:hover { background: var(--au-surface-2); color: var(--au-text); }
 .au-sb__item:hover app-icon { color: var(--au-text-2); }
+/* One selected state in every area: the peach pill */
 .au-sb__item.is-active,
 .au-shell--workspace .au-sb__item.is-active,
-.au-sb__item.is-current { background: var(--au-surface); color: var(--au-text); box-shadow: none; font-weight: 500; }
-.au-sb__item.is-active app-icon { color: var(--au-text); }
+.au-sb__item.is-current { background: var(--au-accent-soft); color: var(--au-accent); box-shadow: none; font-weight: 500; }
+.au-sb__item.is-active app-icon { color: var(--au-accent); }
 .au-sb__item.is-active::before { display: none; }
 .au-sb__sub { gap: 0; margin: 2px 0 var(--au-s2) 21px; padding-left: var(--au-s2); border-left: 1px solid var(--au-border); }
 .au-sb__sub .au-sb__item--sub { height: 32px; font-weight: 400; color: var(--au-muted); border-radius: 8px; }
@@ -381,8 +384,8 @@ html[data-theme='dark'] .au-app {
 .workspace-location a { color: inherit; text-decoration: none; }
 .workspace-location a:hover { color: var(--au-text); text-decoration: underline; text-underline-offset: 3px; }
 .workspace-location strong { color: var(--au-text-2); font-weight: 400; }
-/* In workspace areas the location line is the folio; the page eyebrow under it stays plain */
-.au-shell--workspace .au-content .au-page__eyebrow { border-top: 0; padding-top: 0; font-family: var(--au-font); font-size: 13px; }
+/* In workspace areas the location line is the folio, so a page eyebrow under it only repeats it */
+.au-shell--workspace .au-content .au-page__eyebrow { display: none; }
 
 @media (max-width: 1560px) {
   .au-top__search { width: 40px; padding: 0; justify-content: center; background: transparent; }
@@ -493,7 +496,13 @@ html[data-theme='dark'] .au-channel--x { background: var(--au-text); color: var(
   background-color: var(--au-surface-solid);
   box-shadow: 0 0 0 3px var(--au-brand-soft);
 }
+/* On a mist panel a mist field vanishes, so there it takes the white sheet and a hairline */
+.au-panel :is(.au-input, .au-select, .au-textarea) { background-color: var(--au-surface-solid); }
+.au-panel :is(.au-input, .au-select, .au-textarea):not(:hover):not(:focus) { border-color: var(--au-border); }
 .au-field__label { font-weight: 500; }
+/* Mode cards: the chosen one is outlined in ink, no glow */
+.au-app .au-mode { background: var(--au-surface-solid); }
+.au-app .au-mode.is-active { border-color: var(--au-text); box-shadow: inset 0 0 0 1px var(--au-text); }
 .au-app .au-search:has(.au-search__input) { height: 36px; border-color: transparent; border-radius: var(--au-r-full); background: var(--au-surface); }
 .au-app .au-search:has(.au-search__input):focus-within { background: var(--au-surface-solid); }
 .au-magic__field { border-radius: var(--au-r-md); background: var(--au-surface-solid); box-shadow: none; }
@@ -518,6 +527,8 @@ html[data-theme='dark'] .au-channel--x { background: var(--au-text); color: var(
 .au-app .au-table td { border-bottom-color: var(--au-table-row-line); }
 /* A table is a white sheet even when its wrapper is also a mist panel */
 .au-app .au-content .au-panel.au-table-wrap { border: 1px solid var(--au-border); background: var(--au-surface-solid); }
+/* A bare table on a mist panel gets the same sheet, so no table reads grey */
+.au-app .au-panel .au-table:not(.au-table-wrap .au-table) { border: 1px solid var(--au-border); border-collapse: separate; border-spacing: 0; border-radius: var(--au-r-md); overflow: hidden; background: var(--au-surface-solid); }
 /* Tabs and segmented controls: pills; the selected one in ink, like the filter strips */
 .au-app .au-tabs { gap: 4px; border: 0; }
 .au-app .au-tab { height: 32px; margin: 0; padding: 0 14px; border: 1px solid transparent; border-radius: var(--au-r-full); background: none; color: var(--au-muted); font-weight: 400; }

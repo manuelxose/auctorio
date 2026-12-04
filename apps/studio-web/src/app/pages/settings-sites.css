@@ -1,9 +1,9 @@
 .sites-settings { display: grid; min-width: 0; gap: 16px; }
 .sites-settings > * { min-width: 0; }
 .sites-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.sites-metric { display: grid; gap: 4px; padding: 18px; background: var(--au-surface-solid); border: 1px solid var(--au-border); border-radius: 14px; }
+.sites-metric { display: grid; gap: 4px; padding: 16px 20px; background: var(--au-surface); border-radius: var(--au-r-lg); }
 .sites-metric span, .sites-metric small { color: var(--au-muted); font-size: 12px; }
-.sites-metric strong { color: var(--au-text); font-size: 26px; }
+.sites-metric strong { color: var(--au-text); font: 400 26px/1.2 var(--au-serif); }
 .sites-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
 .site-card { display: flex; align-items: center; gap: 12px; padding: 12px; margin-top: 8px; border: 1px solid var(--au-border); border-radius: 12px; }
 .site-card__icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; color: var(--au-brand); background: var(--au-surface-selected); }
@@ -71,12 +71,12 @@
   color: var(--au-text);
   background: var(--au-surface-solid);
   border: 1px solid var(--au-border);
-  border-radius: 17px;
+  border-radius: 24px;
   box-shadow: var(--au-shadow-pop);
   overflow: auto;
 }
-.settings-dialog::backdrop { background: rgb(33 29 57 / 42%); }
-.settings-dialog h2 { margin: 0; font: 500 1.5rem/1.2 Georgia, serif; }
+.settings-dialog::backdrop { background: rgb(23 25 28 / 40%); }
+.settings-dialog h2 { margin: 0; font: 400 1.5rem/1.2 var(--au-serif); }
 .settings-dialog .au-form__actions { justify-content: flex-end; }
 
 .access-matrix tbody th small { display: block; color: var(--au-muted); font-weight: 400; }
