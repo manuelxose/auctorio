@@ -36,36 +36,26 @@ import { SeoService } from '../services/seo.service';
     </section>
 
     <section class="marketing-section">
-      <div class="marketing-card-grid marketing-card-grid--triple">
-        <article class="marketing-card marketing-card--tall use-case-card" *ngFor="let useCase of useCases">
-          <figure class="marketing-visual" *ngIf="useCase.leadAsset">
-            <img
-              [src]="useCase.leadAsset.compactPath"
-              [srcset]="useCase.leadAsset.compactPath + ' 960w, ' + useCase.leadAsset.defaultPath + ' 1600w'"
-              sizes="(max-width: 780px) 100vw, 33vw"
-              [alt]="useCase.leadAsset.localizedAlt"
-              [width]="useCase.leadAsset.width"
-              [height]="useCase.leadAsset.height"
-              loading="lazy"
-              decoding="async"
-            />
-          </figure>
-
-          <p class="marketing-kicker">{{ useCase.localizedAudience }}</p>
-          <h2>{{ useCase.localizedName }}</h2>
-          <p>{{ useCase.localizedSummary }}</p>
-
-          <div class="marketing-list">
-            <strong>{{ locale === 'en' ? 'Outcomes' : 'Resultados' }}</strong>
-            <ul>
-              <li *ngFor="let item of useCase.localizedOutcomes">{{ item }}</li>
-            </ul>
-          </div>
-
-          <a class="marketing-inline-link" [routerLink]="useCase.path">
-            {{ locale === 'en' ? 'See full use case' : 'Ver caso completo' }}
-          </a>
-        </article>
+      <div class="h-chapters">
+        @for (useCase of useCases; track useCase.path; let i = $index) {
+          <article class="h-chapter">
+            <span class="h-num">0{{ i + 1 }}</span>
+            <div class="h-chapter__main">
+              <p class="marketing-kicker">{{ useCase.localizedAudience }}</p>
+              <h2><a [routerLink]="useCase.path">{{ useCase.localizedName }}</a></h2>
+              <p class="h-chapter__summary">{{ useCase.localizedSummary }}</p>
+              <a class="h-more" [routerLink]="useCase.path">{{ locale === 'en' ? 'See full use case' : 'Ver caso completo' }}<svg class="h-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg></a>
+            </div>
+            <div class="h-chapter__side">
+              <p class="h-label">{{ locale === 'en' ? 'Outcomes' : 'Resultados' }}</p>
+              <ul class="h-ticks">
+                @for (item of useCase.localizedOutcomes; track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            </div>
+          </article>
+        }
       </div>
     </section>
   `,
@@ -75,18 +65,7 @@ export class UseCasesPageComponent {
   private readonly seo = inject(SeoService);
 
   readonly locale = (this.route.snapshot.data['locale'] as MarketingLocale | undefined) ?? 'en';
-  readonly useCases = getLocalizedUseCases(this.locale).map((useCase) => {
-    const leadAsset = getAssetBySlug(useCase.assetSlugs[0] || '');
-    return {
-      ...useCase,
-      leadAsset: leadAsset
-        ? {
-            ...leadAsset,
-            localizedAlt: leadAsset.alt[this.locale],
-          }
-        : null,
-    };
-  });
+  readonly useCases = getLocalizedUseCases(this.locale);
 
   constructor() {
     const seoEntry = getLocalizedPageSeo(this.locale, 'use_cases');

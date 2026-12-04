@@ -1,5 +1,5 @@
 import { CommonModule, DOCUMENT, ViewportScroller } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, afterNextRender, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuctorioChatWidgetComponent } from '../components/auctorio-chat-widget.component';
@@ -146,7 +146,10 @@ export class PublicShellComponent implements OnInit, OnDestroy {
   constructor() {
     // Anchor jumps (article table of contents) must clear the sticky glass header.
     inject(ViewportScroller).setOffset([0, 112]);
+    afterNextRender(() => this.observeReveals());
   }
+
+  private revealObserver: IntersectionObserver | null = null;
 
   readonly brandName = BRAND_NAME;
   readonly signature = BRAND_SIGNATURE;
@@ -174,6 +177,7 @@ export class PublicShellComponent implements OnInit, OnDestroy {
       .subscribe((event) => {
         this.closeMenu();
         this.syncState((event as NavigationEnd).urlAfterRedirects);
+        this.document.defaultView?.setTimeout(() => this.observeReveals());
       });
   }
 
@@ -191,7 +195,38 @@ export class PublicShellComponent implements OnInit, OnDestroy {
     this.document.body?.classList.toggle('menu-open', open);
   }
 
+  /**
+   * Sections below the fold fade and rise in once as they scroll into view.
+   * Browser only; server HTML and reduced-motion users always see everything.
+   */
+  private observeReveals(): void {
+    const win = this.document.defaultView;
+    if (!win || !('IntersectionObserver' in win) || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.revealObserver?.disconnect();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+    this.revealObserver = observer;
+    this.document.querySelectorAll('.marketing-main .marketing-section').forEach((section) => {
+      if (section.classList.contains('is-in')) return;
+      if (section.getBoundingClientRect().top < win.innerHeight * 0.9) {
+        section.classList.add('is-in');
+        return;
+      }
+      section.classList.add('will-reveal');
+      observer.observe(section);
+    });
+  }
+
   ngOnDestroy(): void {
+    this.revealObserver?.disconnect();
     this.subscription?.unsubscribe();
     this.closeMenu();
   }

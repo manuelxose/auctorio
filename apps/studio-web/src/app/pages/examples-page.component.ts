@@ -35,49 +35,43 @@ import { SeoService } from '../services/seo.service';
     </section>
 
     <section class="marketing-section">
-      <div class="examples-grid">
-        <article class="marketing-card example-card example-card--wide" *ngFor="let example of examples">
-          <figure class="marketing-visual" *ngIf="example.asset">
-            <img
-              [src]="example.asset.compactPath"
-              [srcset]="example.asset.compactPath + ' 960w, ' + example.asset.defaultPath + ' 1600w'"
-              sizes="(max-width: 1180px) 100vw, 48vw"
-              [alt]="example.asset.alt[locale]"
-              [width]="example.asset.width"
-              [height]="example.asset.height"
-              loading="lazy"
-              decoding="async"
-            />
-          </figure>
-          <div class="marketing-card__body">
-            <p class="marketing-kicker">{{ example.localizedEyebrow }}</p>
-            <h2>{{ example.localizedTitle }}</h2>
-            <p>{{ example.localizedSummary }}</p>
-            <ul class="marketing-bullet-list">
-              <li *ngFor="let bullet of example.localizedBullets">{{ bullet }}</li>
-            </ul>
-          </div>
-        </article>
+      <div class="h-showcase">
+        @for (example of examples; track example.localizedTitle; let i = $index) {
+          <article class="h-show">
+            @if (example.asset) {
+              <figure>
+                <img
+                  [src]="example.asset.compactPath"
+                  [srcset]="example.asset.compactPath + ' 960w, ' + example.asset.defaultPath + ' 1600w'"
+                  sizes="(max-width: 900px) 100vw, 680px"
+                  [alt]="example.asset.alt[locale]"
+                  [width]="example.asset.width"
+                  [height]="example.asset.height"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </figure>
+            }
+            <div class="h-show__copy">
+              <p class="marketing-kicker"><span class="h-num">0{{ i + 1 }}</span> {{ example.localizedEyebrow }}</p>
+              <h2>{{ example.localizedTitle }}</h2>
+              <p>{{ example.localizedSummary }}</p>
+              <ul class="h-ticks">
+                @for (bullet of example.localizedBullets; track bullet) {
+                  <li>{{ bullet }}</li>
+                }
+              </ul>
+            </div>
+          </article>
+        }
       </div>
     </section>
 
-    <section class="marketing-section marketing-section--final">
-      <div class="cta-banner">
-        <div>
-          <p class="marketing-kicker">{{ locale === 'en' ? 'Early access' : 'Acceso anticipado' }}</p>
-          <h2>
-            {{
-              locale === 'en'
-                ? 'Want to see these workflows with your own sites?'
-                : '¿Quieres ver estos flujos con tus propias webs?'
-            }}
-          </h2>
-        </div>
-        <div class="wrap-actions">
-          <a class="marketing-button marketing-button--primary" [routerLink]="getMarketingPath(locale, 'contact')">
-            {{ locale === 'en' ? 'Join the waitlist' : 'Únete a la lista de espera' }}
-          </a>
-        </div>
+    <section class="marketing-section h-final">
+      <p class="marketing-kicker">{{ locale === 'en' ? 'Early access' : 'Acceso anticipado' }}</p>
+      <h2>{{ locale === 'en' ? 'Want to see these workflows with your own sites?' : '¿Quieres ver estos flujos con tus propias webs?' }}</h2>
+      <div class="hero-actions">
+        <a class="marketing-button h-final__primary" [routerLink]="getMarketingPath(locale, 'contact')">{{ locale === 'en' ? 'Join the waitlist' : 'Únete a la lista de espera' }}</a>
       </div>
     </section>
   `,

@@ -30,7 +30,8 @@
             ],
             "styles": [
               "src/styles.css",
-              "src/steep.css"
+              "src/steep.css",
+              "src/public-site.css"
             ],
             "server": "src/main.server.ts",
             "outputMode": "server",
@@ -97,7 +98,8 @@
             ],
             "styles": [
               "src/styles.css",
-              "src/steep.css"
+              "src/steep.css",
+              "src/public-site.css"
             ]
           }
         }

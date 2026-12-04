@@ -464,7 +464,7 @@ html[data-theme='dark'] .au-channel--x { background: var(--au-text); color: var(
 .cta-banner h2,
 .marketing-card h2,
 .contact-info h2 { font-weight: 400; letter-spacing: -0.015em; }
-.hero-title { font-size: clamp(2.75rem, 6.4vw, 5.625rem); line-height: 1.05; letter-spacing: -0.025em; }
+.hero-title { font-size: clamp(2.75rem, 5.2vw, 4.75rem); line-height: 1.05; letter-spacing: -0.025em; }
 .page-hero h1 { font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1.1; }
 .section-headline h2 { font-size: clamp(2rem, 3.6vw, 2.75rem); line-height: 1.15; }
 .marketing-card h3,
@@ -489,7 +489,14 @@ html[data-theme='dark'] .au-channel--x { background: var(--au-text); color: var(
 .marketing-section--accent .workflow-list { border-radius: var(--w-radius); }
 .hero-panel { background: var(--au-surface-solid); border-color: transparent; border-radius: 20px; box-shadow: var(--au-shadow-float); }
 .marketing-card:hover .marketing-visual img { transform: none; }
+/* Hero: give the product preview the larger half so it reads as the one bright moment */
+@media (min-width: 1061px) {
+  .hero-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+}
+.stat-card { border-color: transparent; background: var(--au-surface); }
 .stat-card strong {
+  font-size: 1.25rem;
+  line-height: 1.2;
   font-weight: 400;
   background: none;
   -webkit-background-clip: border-box;

@@ -26,103 +26,92 @@ import { SeoService } from '../services/seo.service';
       <p class="marketing-lead">{{ useCase.heroIntro[locale] }}</p>
     </section>
 
-    <section class="marketing-section" *ngIf="useCase && leadAsset">
-      <article class="marketing-card">
-        <figure class="marketing-visual marketing-visual--hero">
-          <img
-            [src]="leadAsset.defaultPath"
-            [srcset]="leadAsset.compactPath + ' 960w, ' + leadAsset.defaultPath + ' 1600w'"
-            sizes="100vw"
-            [alt]="leadAsset.localizedAlt"
-            [width]="leadAsset.width"
-            [height]="leadAsset.height"
-            decoding="async"
-          />
-        </figure>
-        <div class="marketing-card__body">
-          <h2>{{ leadAsset.localizedTitle }}</h2>
-          <p>{{ leadAsset.localizedCaption }}</p>
-        </div>
-      </article>
+    <section class="h-shot" *ngIf="useCase && leadAsset">
+      <figure class="h-frame">
+        <img
+          [src]="leadAsset.defaultPath"
+          [srcset]="leadAsset.compactPath + ' 960w, ' + leadAsset.defaultPath + ' 1600w'"
+          sizes="(max-width: 1240px) 100vw, 1200px"
+          [alt]="leadAsset.localizedAlt"
+          [width]="leadAsset.width"
+          [height]="leadAsset.height"
+          decoding="async"
+        />
+      </figure>
+      <div class="h-shot__caption">
+        <h2>{{ leadAsset.localizedTitle }}</h2>
+        <p>{{ leadAsset.localizedCaption }}</p>
+      </div>
     </section>
 
-    <section class="marketing-section" *ngIf="useCase">
-      <div class="content-split">
-        <article class="marketing-card">
-          <p class="marketing-kicker">{{ locale === 'en' ? 'Typical friction' : 'Problemas habituales' }}</p>
-          <h2>{{ locale === 'en' ? 'What slows the team down today.' : 'Lo que hoy frena al equipo.' }}</h2>
-          <ul class="marketing-bullet-list">
-            <li *ngFor="let pain of useCase.pains[locale]">{{ pain }}</li>
-          </ul>
-        </article>
-
-        <article class="marketing-card marketing-card--dark">
-          <p class="marketing-kicker">{{ locale === 'en' ? 'Outcomes' : 'Resultados' }}</p>
-          <h2>{{ locale === 'en' ? 'What changes with Auctorio.' : 'Lo que cambia con Auctorio.' }}</h2>
-          <ul class="marketing-bullet-list">
-            <li *ngFor="let outcome of useCase.outcomes[locale]">{{ outcome }}</li>
-          </ul>
-        </article>
+    <section class="marketing-section h-versus" *ngIf="useCase">
+      <div class="h-versus__col">
+        <p class="marketing-kicker">{{ locale === 'en' ? 'Typical friction' : 'Problemas habituales' }}</p>
+        <h2 class="h-h3">{{ locale === 'en' ? 'What slows the team down today' : 'Lo que hoy frena al equipo' }}</h2>
+        <ol class="h-numbered h-numbered--compact">
+          @for (pain of useCase.pains[locale]; track pain; let i = $index) {
+            <li><span class="h-num">0{{ i + 1 }}</span><p>{{ pain }}</p></li>
+          }
+        </ol>
+      </div>
+      <div class="h-versus__col h-versus__col--warm">
+        <p class="marketing-kicker">{{ locale === 'en' ? 'Outcomes' : 'Resultados' }}</p>
+        <h2 class="h-h3">{{ locale === 'en' ? 'What changes with Auctorio' : 'Lo que cambia con Auctorio' }}</h2>
+        <ul class="h-ticks">
+          @for (outcome of useCase.outcomes[locale]; track outcome) {
+            <li>{{ outcome }}</li>
+          }
+        </ul>
       </div>
     </section>
 
     <section class="marketing-section" *ngIf="useCase">
-      <div class="section-headline">
+      <div class="h-head">
         <p class="marketing-kicker">{{ locale === 'en' ? 'Included' : 'Incluye' }}</p>
-        <h2>{{ locale === 'en' ? 'What you get in the Studio.' : 'Lo que tienes en el Studio.' }}</h2>
+        <h2 class="h-h2">{{ locale === 'en' ? 'What you get in the Studio' : 'Lo que tienes en el Studio' }}</h2>
       </div>
-
-      <div class="marketing-card-grid marketing-card-grid--triple">
-        <article class="marketing-card" *ngFor="let deliverable of useCase.deliverables[locale]">
-          <p>{{ deliverable }}</p>
-        </article>
-      </div>
+      <ol class="h-grid-list">
+        @for (deliverable of useCase.deliverables[locale]; track deliverable; let i = $index) {
+          <li><span class="h-num">0{{ i + 1 }}</span><p>{{ deliverable }}</p></li>
+        }
+      </ol>
     </section>
 
     <section class="marketing-section" *ngIf="supportingAssets.length > 0">
-      <div class="section-headline">
+      <div class="h-head">
         <p class="marketing-kicker">{{ locale === 'en' ? 'Screens' : 'Pantallas' }}</p>
-        <h2>{{ locale === 'en' ? 'How it looks in Auctorio.' : 'Así se ve en Auctorio.' }}</h2>
+        <h2 class="h-h2">{{ locale === 'en' ? 'How it looks in Auctorio' : 'Así se ve en Auctorio' }}</h2>
       </div>
-
-      <div class="gallery-grid">
-        <article class="marketing-card gallery-card" *ngFor="let asset of supportingAssets">
-          <figure class="marketing-visual">
-            <img
-              [src]="asset.compactPath"
-              [srcset]="asset.compactPath + ' 960w, ' + asset.defaultPath + ' 1600w'"
-              sizes="(max-width: 780px) 100vw, 33vw"
-              [alt]="asset.localizedAlt"
-              [width]="asset.width"
-              [height]="asset.height"
-              loading="lazy"
-              decoding="async"
-            />
-          </figure>
-          <h3>{{ asset.localizedTitle }}</h3>
-          <p>{{ asset.localizedCaption }}</p>
-        </article>
+      <div class="h-showcase">
+        @for (asset of supportingAssets; track asset.slug) {
+          <article class="h-show">
+            <figure>
+              <img
+                [src]="asset.compactPath"
+                [srcset]="asset.compactPath + ' 960w, ' + asset.defaultPath + ' 1600w'"
+                sizes="(max-width: 900px) 100vw, 680px"
+                [alt]="asset.localizedAlt"
+                [width]="asset.width"
+                [height]="asset.height"
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+            <div class="h-show__copy">
+              <h3>{{ asset.localizedTitle }}</h3>
+              <p>{{ asset.localizedCaption }}</p>
+            </div>
+          </article>
+        }
       </div>
     </section>
 
-    <section class="marketing-section marketing-section--final" *ngIf="useCase">
-      <div class="cta-banner">
-        <div>
-          <p class="marketing-kicker">{{ locale === 'en' ? 'Next step' : 'Siguiente paso' }}</p>
-          <h2>{{ locale === 'en' ? 'See this workflow running with your own sites.' : 'Mira este flujo funcionando con tus propias webs.' }}</h2>
-        </div>
-
-        <div class="wrap-actions">
-          <a class="marketing-button marketing-button--primary" [routerLink]="getMarketingPath(locale, 'contact')">
-            {{ locale === 'en' ? 'Join the waitlist' : 'Únete a la lista de espera' }}
-          </a>
-          <a
-            class="marketing-button marketing-button--ghost"
-            [routerLink]="getMarketingPath(locale, 'use_cases')"
-          >
-            {{ locale === 'en' ? 'All use cases' : 'Todos los casos de uso' }}
-          </a>
-        </div>
+    <section class="marketing-section h-final" *ngIf="useCase">
+      <p class="marketing-kicker">{{ locale === 'en' ? 'Next step' : 'Siguiente paso' }}</p>
+      <h2>{{ locale === 'en' ? 'See this workflow running with your own sites' : 'Mira este flujo funcionando con tus propias webs' }}</h2>
+      <div class="hero-actions">
+        <a class="marketing-button h-final__primary" [routerLink]="getMarketingPath(locale, 'contact')">{{ locale === 'en' ? 'Join the waitlist' : 'Únete a la lista de espera' }}</a>
+        <a class="h-final__link" [routerLink]="getMarketingPath(locale, 'use_cases')">{{ locale === 'en' ? 'All use cases' : 'Todos los casos de uso' }}</a>
       </div>
     </section>
 
