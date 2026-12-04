@@ -59,7 +59,6 @@ export const STUDIO_NAV: StudioNavGroup[] = [
     items: [
       { label: 'Resumen', path: '/studio/overview', icon: 'overview', hint: 'Qué necesita tu atención hoy y cuál es el siguiente paso.' },
       { label: 'Notificaciones', path: '/studio/notifications', icon: 'bell', hint: 'Lee lo que ha pasado y ve directo al elemento.' },
-      { label: 'Search Console', path: '/studio/search-console', icon: 'activity', hint: 'Clics, impresiones, CTR y posición en Google.' },
       { label: 'Oportunidades', path: '/studio/opportunities', icon: 'message', sections: [...OPPORTUNITY_SECTIONS] },
     ],
   },
@@ -96,7 +95,15 @@ export const STUDIO_NAV: StudioNavGroup[] = [
     id: 'results',
     label: 'Resultados',
     icon: 'publications',
-    items: [{ label: 'Resultados', path: '/studio/results', icon: 'publications', hint: 'Cada publicación: publica ya, reintenta, cancela o retira.' }],
+    items: [
+      { label: 'Resultados', path: '/studio/results', icon: 'publications', hint: 'Cada publicación: publica ya, reintenta, cancela o retira.' },
+      { label: 'Search Console', path: '/studio/search-console', icon: 'activity', hint: 'Clics, impresiones, CTR y posición en Google.' },
+      { label: 'Oportunidades SEO', path: '/studio/seo-opportunities', icon: 'competency', hint: 'Qué mejorar o crear, con qué datos y con cuánta confianza.' },
+      {
+        label: 'Trabajos en segundo plano', path: '/studio/activity', icon: 'activity',
+        sections: [{ id: 'active', label: 'En curso' }, { id: 'history', label: 'Historial' }, { id: 'failed', label: 'Fallidos' }],
+      },
+    ],
   },
   {
     id: 'advanced',
@@ -116,7 +123,6 @@ export const STUDIO_NAV: StudioNavGroup[] = [
           { id: 'crawl', label: 'Páginas y rastreo' },
         ],
       },
-      { label: 'Oportunidades SEO', path: '/studio/seo-opportunities', icon: 'competency', heading: 'Inteligencia SEO', hint: 'Qué mejorar o crear, con qué datos y con cuánta confianza.' },
       {
         label: 'Competidores', path: '/studio/competitors', icon: 'globe', heading: 'Inteligencia SEO', hint: 'Con quién compites y qué cubren que tú no.',
         sections: [
@@ -139,10 +145,6 @@ export const STUDIO_NAV: StudioNavGroup[] = [
       {
         label: 'Bandeja', path: '/studio/inbox', icon: 'inbox', heading: 'Fuentes y noticias',
         sections: [{ id: 'inbox', label: 'Historias', aliases: ['stories'] }, { id: 'clusters', label: 'Clústeres' }],
-      },
-      {
-        label: 'Trabajos en segundo plano', path: '/studio/activity', icon: 'activity', heading: 'Operaciones',
-        sections: [{ id: 'active', label: 'En curso' }, { id: 'history', label: 'Historial' }, { id: 'failed', label: 'Fallidos' }],
       },
     ],
   },

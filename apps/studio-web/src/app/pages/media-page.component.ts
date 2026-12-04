@@ -22,7 +22,6 @@ import { formatRelativeTime } from '../utils/content-status';
     <section class="au-page advanced-page advanced-media">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
           <h1 class="au-page__title">{{ 'Biblioteca multimedia' | t }}</h1>
           <p class="au-page__subtitle">{{ 'Imágenes del catálogo editorial, variantes, asignaciones y errores.' | t }}</p>
         </div>

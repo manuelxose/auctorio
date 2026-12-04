@@ -30,7 +30,6 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
     <section class="au-page advanced-page advanced-jobs">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
           <h1 class="au-page__title">{{ 'Trabajos en segundo plano' | t }}</h1>
           <p class="au-page__subtitle">{{ 'Seguimiento de indexaciones, generación, importaciones y distribución.' | t }}</p>
         </div>

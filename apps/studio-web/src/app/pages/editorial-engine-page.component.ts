@@ -48,7 +48,6 @@ const OUTCOME_LABELS: Record<string, string> = {
     <section class="au-page advanced-page advanced-review">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
           <h1 class="au-page__title">{{ 'Cola de revisión editorial' | t }}</h1>
           <p class="au-page__subtitle">
             {{ 'Decisiones sobre contenido ya generado, con hechos, procedencia, calidad y bloqueos.' | t }}

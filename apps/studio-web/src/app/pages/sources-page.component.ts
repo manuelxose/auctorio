@@ -27,7 +27,6 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
     <section class="au-page advanced-page advanced-sources">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
           <h1 class="au-page__title">{{ 'Fuentes y evidencias' | t }}</h1>
           <p class="au-page__subtitle">{{ 'De dónde procede la información, cómo se comprueba y qué entra en el sistema editorial.' | t }}</p>
         </div>

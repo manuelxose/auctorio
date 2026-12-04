@@ -21,14 +21,15 @@ const STAGES: Array<{ key: string; label: string; statuses: string[] }> = [
   styles: [
     `
       .pp { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 8px; overflow-x: auto; padding: 1px 0 8px; scroll-snap-type: x mandatory; }
-      .pp__col { scroll-snap-align: start; min-width: 0; border: 1px solid var(--au-border); border-radius: 12px; background: var(--au-surface-2); min-height: 220px; padding: 10px; display: flex; flex-direction: column; gap: var(--au-s2); max-height: 70vh; }
-      .pp__col h3 { margin: 0; display: flex; justify-content: space-between; font-size: 11px; padding: 3px 2px 4px; }
+      .pp__col { scroll-snap-align: start; min-width: 0; border: 0; border-radius: var(--au-r-md); background: var(--au-surface); min-height: 220px; padding: 12px; display: flex; flex-direction: column; gap: var(--au-s2); max-height: 70vh; }
+      .pp__col h3 { margin: 0; display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; padding: 2px 4px 4px; }
       .pp__col h3 span { color: var(--au-muted); font-variant-numeric: tabular-nums; }
       .pp__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--au-s2); overflow-y: auto; }
-      .pp__card { width: 100%; text-align: left; border: 1px solid var(--au-border); border-left: 3px solid var(--pp-tone, var(--au-border-strong)); border-radius: var(--au-r-sm); background: var(--au-surface); padding: 8px; font: inherit; color: var(--au-text); cursor: pointer; display: grid; gap: 2px; }
+      .pp__card { width: 100%; text-align: left; border: 1px solid var(--au-border); border-radius: 12px; background: var(--au-surface-solid); padding: 12px; font: inherit; color: var(--au-text); cursor: pointer; display: grid; gap: 2px; }
       .pp__card:hover { border-color: var(--au-border-strong); }
+      .pp__card::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pp-tone, var(--au-border-strong)); }
       .pp__card small { color: var(--au-muted); font-size: var(--au-fs-caption); font-variant-numeric: tabular-nums; }
-      .pp__card strong { font-weight: 560; font-size: var(--au-fs-body-sm); overflow-wrap: anywhere; }
+      .pp__card strong { font-weight: 500; font-size: var(--au-fs-body-sm); overflow-wrap: anywhere; }
       .pp__empty { color: var(--au-muted); font-size: var(--au-fs-caption); padding: 4px; }
       .tone-success { --pp-tone: var(--au-success); } .tone-warning { --pp-tone: var(--au-warning); } .tone-danger { --pp-tone: var(--au-danger); }
       .tone-brand { --pp-tone: var(--au-brand); } .tone-info { --pp-tone: var(--au-info); }

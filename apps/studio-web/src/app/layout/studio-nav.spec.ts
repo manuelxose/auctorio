@@ -17,7 +17,7 @@ describe('studio nav (M5)', () => {
   it('keeps the specialist tools under Advanced', () => {
     const advanced = STUDIO_NAV.find((group) => group.id === 'advanced')!;
     expect(advanced.items.map((item) => item.label)).toEqual([
-      'Inteligencia del sitio', 'Oportunidades SEO', 'Competidores', 'Investigación SEO', 'Fuentes', 'Bandeja', 'Trabajos en segundo plano',
+      'Inteligencia del sitio', 'Competidores', 'Investigación SEO', 'Fuentes', 'Bandeja',
     ]);
   });
 
@@ -25,6 +25,7 @@ describe('studio nav (M5)', () => {
     const labels = (id: string) => STUDIO_NAV.find((group) => group.id === id)!.items.map((item) => item.label);
     expect(labels('calendar')).toEqual(['Calendario', 'Plan editorial']);
     expect(labels('articles')).toEqual(['Artículos', 'Redes', 'Cola de revisión', 'Biblioteca multimedia']);
+    expect(labels('results')).toEqual(['Resultados', 'Search Console', 'Oportunidades SEO', 'Trabajos en segundo plano']);
   });
 
   it('lights up the area of deep links', () => {
@@ -52,7 +53,7 @@ describe('studio nav (M5)', () => {
     expect(visible([])).toEqual(base);
     expect(visible(['users.manage', 'workspace.manage'], true)).toEqual(base);
     expect(settings.items.filter((item) => item.sidebar !== false).flatMap((item) => item.sections ?? []).length).toBe(22);
-    expect(STUDIO_NAV.find((group) => group.id === 'advanced')!.items.flatMap((item) => item.sections ?? []).length).toBe(20);
+    expect(STUDIO_NAV.find((group) => group.id === 'advanced')!.items.flatMap((item) => item.sections ?? []).length).toBe(17);
     expect(activeNavItem('/studio/admin/ai')?.item.platformAdminOnly).toBeTrue();
     expect(activeNavItem('/studio/admin/seo')?.item.sections?.map(({ label }) => label)).toContain('Operaciones SEO');
     expect(activeNavItem('/studio/settings/social')?.item.sidebar).toBeFalse();

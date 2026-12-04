@@ -34,7 +34,6 @@ type InboxTab = 'inbox' | 'clusters';
     <section class="au-page advanced-page advanced-inbox">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
           <h1 class="au-page__title">{{ 'Inbox editorial' | t }}</h1>
           <p class="au-page__subtitle">{{ 'Descubrimiento, triage y evidencias: convertir información en propuestas sin ruido.' | t }}</p>
         </div>

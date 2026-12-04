@@ -53,7 +53,6 @@ type View = 'backlog' | 'pipeline';
     <section class="au-page advanced-page advanced-plan">
       <header class="au-page__header au-page__header--split">
         <div>
-          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
           <h1 class="au-page__title">{{ 'Plan editorial' | t }}</h1>
           <p class="au-page__subtitle">{{ 'Backlog de temas, briefs editables y fases de producción. La agenda vive en Calendario.' | t }}</p>
         </div>

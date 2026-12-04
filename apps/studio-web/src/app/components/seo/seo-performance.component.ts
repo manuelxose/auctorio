@@ -64,11 +64,11 @@ export function metricValue(metric: Metric, row: Figures): number | null {
     .tip { position: absolute; top: 8px; transform: translateX(12px); background: var(--au-surface, #fff); border: 1px solid var(--au-border); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.12); padding: 8px 10px; font-size: 12px; display: grid; gap: 4px; pointer-events: none; white-space: nowrap; z-index: 1; }
     .tip.flip { transform: translateX(calc(-100% - 12px)); }
     .tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
-    .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--au-surface-muted, #f1f5f9); }
-    .seg-btn { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--au-muted); white-space: nowrap; }
+    .seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--au-border); border-radius: 999px; }
+    .seg-btn { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 400; color: var(--au-muted); white-space: nowrap; }
     .seg-btn:hover { color: var(--au-text); }
     .seg-btn:focus-visible { outline: 2px solid var(--au-brand); outline-offset: 1px; }
-    .seg-btn.is-active { background: var(--au-surface, #fff); color: var(--au-text); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+    .seg-btn.is-active { background: var(--au-text); border-color: var(--au-text); color: var(--au-bg); }
     .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
     .grid > :only-child { grid-column: 1 / -1; }
     @media (max-width: 1100px) { .grid { grid-template-columns: minmax(0, 1fr); } }

@@ -298,20 +298,6 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
                   <app-icon [name]="item.icon"></app-icon>
                   <span class="au-sb__label">{{ item.label | t }}</span>
                 </a>
-                @if (item.sections && activePath() === item.path) {
-                  <ul class="au-sb__sub" [attr.aria-label]="'Secciones de {page}' | t: { page: (item.label | t) }">
-                    @for (section of item.sections; track section.id) {
-                      <li>
-                        <a class="au-sb__item au-sb__item--sub" [routerLink]="section.path ?? item.path"
-                          [queryParams]="section.path ? null : section.queryParam === 'view' ? { view: section.id, post: null } : { tab: section.id }"
-                          [queryParamsHandling]="section.queryParam === 'view' ? 'merge' : 'replace'"
-                          [class.is-active]="activeSection() === section.id" [attr.aria-current]="activeSection() === section.id ? 'location' : null">
-                          <span class="au-sb__label">{{ section.label | t }}</span>
-                        </a>
-                      </li>
-                    }
-                  </ul>
-                }
               </li>
             </ul>
           </nav>
@@ -377,7 +363,7 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
               <strong>{{ workspaceToolTitle | t }}</strong>
             </div>
           }
-          @if (collapsed() && !isPhone() && activeSections(); as sections) {
+          @if (!(isPhone() && workspaceArea()) && activeSections(); as sections) {
             <nav class="au-sectionbar" [attr.aria-label]="'Secciones de la página' | t">
               @for (section of sections; track section.id) {
                 <a [routerLink]="section.path ?? activePath()"
@@ -488,7 +474,9 @@ export class AppShellComponent implements OnInit, OnDestroy {
   readonly location = signal<{ group: string; title: string }>({ group: 'Studio', title: 'Resumen' });
   /** Area of the current route; routes outside the nav keep the last one. */
   readonly activeArea = signal<StudioNavGroup>(STUDIO_NAV[0]);
-  readonly workspaceArea = () => ['advanced', 'settings', 'admin'].includes(this.activeArea().id);
+  /** Tools moved out of Avanzado into everyday areas keep the layout their pages were built for. */
+  private readonly referenceTools = new Set(['/studio/plan', '/studio/review-queue', '/studio/media', '/studio/seo-opportunities', '/studio/activity']);
+  readonly workspaceArea = () => ['advanced', 'settings', 'admin'].includes(this.activeArea().id) || this.referenceTools.has(this.activePath());
   readonly adminMode = () => this.activeArea().id === 'admin';
   /** One tool in the area (Calendario, Resultados): no sidebar, the page takes the width. */
   readonly solo = () => !this.isPhone() && this.sidebarItems().length <= 1;
@@ -552,7 +540,7 @@ export class AppShellComponent implements OnInit, OnDestroy {
   }
 
   readonly activeSection = signal('');
-  usesAdvancedReference = () => this.activeArea().id === 'advanced';
+  usesAdvancedReference = () => this.activeArea().id === 'advanced' || this.referenceTools.has(this.activePath());
   activeSections = () => this.sidebarItems().find((item) => item.path === this.activePath())?.sections ?? null;
 
   readonly shortcut = this.isMac() ? '⌘K' : 'Ctrl K';

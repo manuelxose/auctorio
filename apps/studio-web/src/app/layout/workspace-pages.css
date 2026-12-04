@@ -56,33 +56,30 @@
 .au-shell--workspace .au-content .au-sectionbar {
   max-width: 1600px;
   margin: 0 auto var(--workspace-gap);
-  padding: 8px 10px;
-  border: 1px solid var(--au-border);
-  border-radius: 12px;
-  background: var(--au-surface-solid);
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .au-shell--workspace .au-content :is(.au-sectionbar a, .au-tab) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 36px;
+  min-height: 32px;
   margin: 0;
-  padding: 4px 10px;
-  border: 1px solid var(--au-border);
-  border-radius: 8px;
-  background: var(--au-surface-2);
+  padding: 4px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
   color: var(--au-muted);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.3;
   text-align: center;
   white-space: normal;
 }
-.au-shell--workspace .au-content :is(.au-sectionbar a, .au-tab):hover { color: var(--au-text); border-color: var(--au-border-strong); }
+.au-shell--workspace .au-content :is(.au-sectionbar a, .au-tab):hover { color: var(--au-text); background: var(--au-surface-2); }
 .au-shell--workspace .au-content :is(.au-sectionbar a, .au-tab).is-active {
-  border-color: transparent;
-  color: var(--au-text);
-  background: var(--au-surface);
+  background: var(--au-text); border-color: var(--au-text); color: var(--au-bg);
 }
 .au-shell--workspace .au-content :is(.au-sectionbar a, .au-tab):focus-visible { outline: 2px solid var(--au-brand); }
 .au-shell--workspace .au-content .workspace-caption { margin: 0 0 10px; color: var(--au-muted); }

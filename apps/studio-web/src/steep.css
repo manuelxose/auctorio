@@ -470,7 +470,7 @@ app-calendar-page .au-btn--secondary { background: transparent; border-color: va
 .au-channel--x,
 html[data-theme='dark'] .au-channel--x { background: var(--au-text); color: var(--au-bg); }
 .au-sectionbar a { border-radius: var(--au-r-full); font-weight: 450; }
-.au-sectionbar a.is-active { background: var(--au-surface); font-weight: 500; }
+.au-sectionbar a.is-active { background: var(--au-text); border-color: var(--au-text); color: var(--au-bg); font-weight: 400; }
 .au-sectionbar a:focus-visible { outline-color: var(--au-brand); }
 
 /* ── Forms: mist fills, ink focus ── */
@@ -514,7 +514,19 @@ html[data-theme='dark'] .au-channel--x { background: var(--au-text); color: var(
 .au-stat { padding: var(--au-s4) var(--au-s5); }
 .au-panel__header { border-bottom-color: var(--au-border); }
 .au-app .au-table-wrap { border-color: var(--au-border); border-radius: var(--au-r-md); background: var(--au-surface-solid); }
-.au-app .au-table th { font-weight: 500; }
+.au-app .au-table th { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--au-table-head-text); background: var(--au-table-head); }
+.au-app .au-table td { border-bottom-color: var(--au-table-row-line); }
+/* A table is a white sheet even when its wrapper is also a mist panel */
+.au-app .au-content .au-panel.au-table-wrap { border: 1px solid var(--au-border); background: var(--au-surface-solid); }
+/* Tabs and segmented controls: pills; the selected one in ink, like the filter strips */
+.au-app .au-tabs { gap: 4px; border: 0; }
+.au-app .au-tab { height: 32px; margin: 0; padding: 0 14px; border: 1px solid transparent; border-radius: var(--au-r-full); background: none; color: var(--au-muted); font-weight: 400; }
+.au-app .au-tab:hover { background: var(--au-surface-2); color: var(--au-text); }
+.au-app .au-tab.is-active { background: var(--au-text); border-color: var(--au-text); color: var(--au-bg); }
+.au-app .au-tab.is-active .au-tab__count { background: rgba(255, 255, 255, 0.18); color: inherit; }
+.au-app :is(.au-segmented, .au-segment) { padding: 3px; border: 1px solid var(--au-border); border-radius: var(--au-r-full); background: none; }
+.au-app :is(.au-segmented__item, .au-segment__item) { border-radius: var(--au-r-full); font-weight: 400; }
+.au-app :is(.au-segmented__item, .au-segment__item).is-active { background: var(--au-text); border-color: var(--au-text); color: var(--au-bg); box-shadow: none; }
 .au-app .au-table td strong,
 .au-app .au-table .au-cell-title__name { font-weight: 500; }
 

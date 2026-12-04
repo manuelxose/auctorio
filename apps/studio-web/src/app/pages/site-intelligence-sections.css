@@ -21,15 +21,15 @@
 .profile-reference .row-desc { color: var(--au-muted); font-size:11px; margin:3px 0 0; }
 .profile-reference .row-icon { width:35px; height:35px; display:grid; place-items:center; border-radius:10px; background:var(--au-surface); color:var(--au-muted); flex:0 0 auto; }
 .profile-reference .row-icon.red { background:var(--au-danger-soft); color:var(--au-danger); }
-.profile-reference .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; }
-.profile-reference .table { width:100%; border-collapse:collapse; font-size:11px; min-width:580px; }
-.profile-reference .table th { background:var(--au-surface); color: var(--au-muted); font-weight: 500; text-align:left; padding:12px; border-bottom:1px solid var(--line); white-space:nowrap; }
-.profile-reference .table td { padding:12px; border-bottom:1px solid var(--au-border); vertical-align:middle; color:var(--au-text); }
+.profile-reference .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:16px; background:var(--au-surface-solid); }
+.profile-reference .table { width:100%; border-collapse:collapse; font-size:13px; min-width:580px; }
+.profile-reference .table th { background:var(--au-table-head); color: var(--au-table-head-text); font-size:12px; font-weight: 400; text-align:left; padding:12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.profile-reference .table td { padding:14px 12px; border-bottom:1px solid var(--au-table-row-line); vertical-align:middle; color:var(--au-text); }
 .profile-reference .table tr:last-child td { border-bottom:0; }
-.profile-reference .table tr:hover td { background:var(--au-surface-solid); }
+.profile-reference .table tr:hover td { background:var(--au-table-row-hover); }
 .profile-reference .table td strong { color:var(--au-text); }
 .profile-reference .table td.actions { text-align:right; white-space:nowrap; }
-.profile-reference .table .smtext { color: var(--au-muted); font-size:10px; }
+.profile-reference .table .smtext { color: var(--au-muted); font-size:12px; }
 .profile-reference .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .profile-reference .pillars { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .profile-reference .pillar { border:1px solid var(--au-border); border-radius:12px; padding:14px; background:var(--au-surface-solid); }
