@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -24,53 +25,53 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
 @Component({
   selector: 'app-activity-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
   template: `
     <section class="au-page advanced-page advanced-jobs">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Auctorio / Herramientas avanzadas</p>
-          <h1 class="au-page__title">Trabajos en segundo plano</h1>
-          <p class="au-page__subtitle">Seguimiento de indexaciones, generación, importaciones y distribución.</p>
+          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
+          <h1 class="au-page__title">{{ 'Trabajos en segundo plano' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Seguimiento de indexaciones, generación, importaciones y distribución.' | t }}</p>
         </div>
-        <div class="au-page__actions"><button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="load()" [disabled]="loading"><app-icon name="refresh"></app-icon>Actualizar</button></div>
+        <div class="au-page__actions"><button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="load()" [disabled]="loading"><app-icon name="refresh"></app-icon>{{ 'Actualizar' | t }}</button></div>
       </header>
 
       <div class="au-banner au-banner--error" *ngIf="loadError">
         <app-icon name="warning"></app-icon>
         <span class="au-banner__text">{{ loadError }}</span>
-        <button class="au-banner__action" type="button" (click)="load()">Reintentar</button>
+        <button class="au-banner__action" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
       </div>
 
-      <dl class="advanced-kpis" aria-label="Resumen de trabajos" *ngIf="!loading && !loadError">
+      <dl class="advanced-kpis" [attr.aria-label]="'Resumen de trabajos' | t" *ngIf="!loading && !loadError">
         <div class="au-stat">
-          <dt class="au-stat__label">Ejecutándose</dt>
+          <dt class="au-stat__label">{{ 'Ejecutándose' | t }}</dt>
           <dd class="au-stat__value">{{ counts['running'] ?? 0 }}</dd>
-          <dd class="au-stat__note">Con progreso registrado</dd>
+          <dd class="au-stat__note">{{ 'Con progreso registrado' | t }}</dd>
         </div>
         <div class="au-stat">
-          <dt class="au-stat__label">En espera</dt>
+          <dt class="au-stat__label">{{ 'En espera' | t }}</dt>
           <dd class="au-stat__value">{{ counts['queued'] ?? 0 }}</dd>
-          <dd class="au-stat__note">Pendientes de ejecución</dd>
+          <dd class="au-stat__note">{{ 'Pendientes de ejecución' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--warning">
-          <dt class="au-stat__label">Fallidos</dt>
+          <dt class="au-stat__label">{{ 'Fallidos' | t }}</dt>
           <dd class="au-stat__value">{{ counts['failed'] ?? 0 }}</dd>
-          <dd class="au-stat__note">Requieren atención</dd>
+          <dd class="au-stat__note">{{ 'Requieren atención' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--good">
-          <dt class="au-stat__label">Completados</dt>
+          <dt class="au-stat__label">{{ 'Completados' | t }}</dt>
           <dd class="au-stat__value">{{ counts['succeeded'] ?? 0 }}</dd>
-          <dd class="au-stat__note">Finalizados correctamente</dd>
+          <dd class="au-stat__note">{{ 'Finalizados correctamente' | t }}</dd>
         </div>
       </dl>
 
       <section class="au-panel au-panel--padded" aria-labelledby="job-progress">
         <div class="advanced-card-header">
-          <h2 class="au-panel__title" id="job-progress">Operaciones y progreso</h2>
-          <p>Consulta la fase, la duración y las acciones disponibles para cada trabajo.</p>
+          <h2 class="au-panel__title" id="job-progress">{{ 'Operaciones y progreso' | t }}</h2>
+          <p>{{ 'Consulta la fase, la duración y las acciones disponibles para cada trabajo.' | t }}</p>
         </div>
-        <div class="au-tabs" role="group" aria-label="Operation status">
+        <div class="au-tabs" role="group" [attr.aria-label]="'Operation status' | t">
           <button
             class="au-tab"
             type="button"
@@ -79,7 +80,7 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
             [attr.aria-pressed]="activeStatus === tab.id"
             (click)="selectStatus(tab.id)"
           >
-            {{ tab.label }}
+            {{ tab.label | t }}
             <span class="au-tab__count" *ngIf="counts[tab.id]">{{ counts[tab.id] }}</span>
           </button>
         </div>
@@ -87,27 +88,27 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
         <div class="au-toolbar advanced-filter-bar" role="search">
           <label class="au-search au-flex-1">
             <app-icon name="search"></app-icon>
-            <input class="au-search__input" type="search" placeholder="Buscar trabajo, tipo o sitio…" [(ngModel)]="search" (input)="debouncedLoad()" aria-label="Search operations" />
+            <input class="au-search__input" type="search" [placeholder]="'Buscar trabajo, tipo o sitio…' | t" [(ngModel)]="search" (input)="debouncedLoad()" [attr.aria-label]="'Search operations' | t" />
           </label>
-          <a class="au-btn au-btn--ghost au-btn--sm" routerLink="." [queryParams]="{ tab: 'failed' }" *ngIf="view !== 'failed'">Ver fallidos</a>
+          <a class="au-btn au-btn--ghost au-btn--sm" routerLink="." [queryParams]="{ tab: 'failed' }" *ngIf="view !== 'failed'">{{ 'Ver fallidos' | t }}</a>
         </div>
 
-        <div class="au-skeleton-list" *ngIf="loading" aria-label="Loading operations">
+        <div class="au-skeleton-list" *ngIf="loading" [attr.aria-label]="'Loading operations' | t">
           <div class="au-skeleton" *ngFor="let _ of [1, 2, 3]" style="height: 64px"></div>
         </div>
 
-        <app-empty-state *ngIf="!loading && !loadError && items.length === 0" icon="activity" title="Ninguna operación coincide" text="Ajusta el estado o la búsqueda para consultar otros trabajos."></app-empty-state>
+        <app-empty-state *ngIf="!loading && !loadError && items.length === 0" icon="activity" [title]="'Ninguna operación coincide' | t" text="Ajusta el estado o la búsqueda para consultar otros trabajos."></app-empty-state>
 
-        <div class="au-panel au-table-wrap au-table-wrap--scrollable" *ngIf="items.length > 0" role="region" aria-label="Background job results" tabindex="0">
+        <div class="au-panel au-table-wrap au-table-wrap--scrollable" *ngIf="items.length > 0" role="region" [attr.aria-label]="'Background job results' | t" tabindex="0">
           <table class="au-table au-table--hover au-table--keep-columns">
             <thead>
               <tr>
-                <th scope="col">Operación</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Progreso</th>
-                <th scope="col">Inicio</th>
-                <th scope="col">Duración</th>
-                <th scope="col" class="au-table__actions"><span class="au-visually-hidden">Actions</span></th>
+                <th scope="col">{{ 'Operación' | t }}</th>
+                <th scope="col">{{ 'Estado' | t }}</th>
+                <th scope="col">{{ 'Progreso' | t }}</th>
+                <th scope="col">{{ 'Inicio' | t }}</th>
+                <th scope="col">{{ 'Duración' | t }}</th>
+                <th scope="col" class="au-table__actions"><span class="au-visually-hidden">{{ 'Actions' | t }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -115,7 +116,7 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
                 <td data-label="Operation">
                   <div class="au-cell-title">
                     <div>
-                      <button class="au-cell-title__name au-link-button" type="button" (click)="openDetail(item)">{{ typeLabel(item.type) }}</button>
+                      <button class="au-cell-title__name au-link-button" type="button" (click)="openDetail(item)">{{ typeLabel(item.type) | t }}</button>
                       <div class="au-cell-title__meta">
                         {{ item.phase || '—' }} · Reintentos: {{ item.retryCount }}
                         <ng-container *ngIf="item.entityType"> · {{ item.entityType }}</ng-container>
@@ -124,7 +125,7 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
                   </div>
                 </td>
                 <td data-label="Status">
-                  <span class="au-badge" [class]="badgeClass(item.status)">{{ statusLabel(item.status) }}</span>
+                  <span class="au-badge" [class]="badgeClass(item.status)">{{ statusLabel(item.status) | t }}</span>
                 </td>
                 <td data-label="Progress">
                   <div class="au-progress" role="progressbar" [attr.aria-valuenow]="item.progress" aria-valuemin="0" aria-valuemax="100">
@@ -133,11 +134,11 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
                   <span class="au-table__meta">{{ item.progress }}%<ng-container *ngIf="item.totalSteps > 0"> · {{ item.completedSteps }}/{{ item.totalSteps }}</ng-container></span>
                 </td>
                 <td data-label="Started">{{ item.startedAt ? (item.startedAt | date: 'short') : 'Queued' }}</td>
-                <td data-label="Duration">{{ durationLabel(item) }}</td>
+                <td data-label="Duration">{{ durationLabel(item) | t }}</td>
                 <td class="au-table__actions">
-                  <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="openDetail(item)">Ver detalle</button>
-                  <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canRetry(item)" (click)="retry(item)">Reintentar</button>
-                  <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canCancel(item)" (click)="cancel(item)">Cancelar</button>
+                  <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="openDetail(item)">{{ 'Ver detalle' | t }}</button>
+                  <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canRetry(item)" (click)="retry(item)">{{ 'Reintentar' | t }}</button>
+                  <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canCancel(item)" (click)="cancel(item)">{{ 'Cancelar' | t }}</button>
                 </td>
               </tr>
             </tbody>
@@ -153,10 +154,10 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
       </section>
 
       <section class="au-panel au-panel--padded advanced-followup" aria-labelledby="job-information">
-        <div class="advanced-card-header"><h2 class="au-panel__title" id="job-information">Información adecuada para usuarios</h2><p>Diagnostica el progreso y consulta las acciones disponibles.</p></div>
+        <div class="advanced-card-header"><h2 class="au-panel__title" id="job-information">{{ 'Información adecuada para usuarios' | t }}</h2><p>{{ 'Diagnostica el progreso y consulta las acciones disponibles.' | t }}</p></div>
         <div class="advanced-grid-2">
-          <div class="advanced-callout"><strong>Progreso de la operación</strong><p>El detalle muestra la fase y los pasos registrados por Studio.</p></div>
-          <div class="advanced-callout"><strong>Fallos y reintentos</strong><p>Abre una operación fallida para ver el diagnóstico y las opciones de reintento.</p></div>
+          <div class="advanced-callout"><strong>{{ 'Progreso de la operación' | t }}</strong><p>{{ 'El detalle muestra la fase y los pasos registrados por Studio.' | t }}</p></div>
+          <div class="advanced-callout"><strong>{{ 'Fallos y reintentos' | t }}</strong><p>{{ 'Abre una operación fallida para ver el diagnóstico y las opciones de reintento.' | t }}</p></div>
         </div>
       </section>
 
@@ -164,30 +165,30 @@ const STATUS_TABS: Array<{ id: OperationStatus | 'all'; label: string }> = [
       <div class="au-drawer-backdrop" *ngIf="detail" (click)="detail = null"></div>
       <aside class="au-drawer" *ngIf="detail" role="dialog" aria-modal="true" [attr.aria-label]="'Operation details: ' + typeLabel(detail.type)">
         <header class="au-drawer__head">
-          <h2 class="au-drawer__title">{{ typeLabel(detail.type) }}</h2>
-          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="detail = null" aria-label="Close details">
+          <h2 class="au-drawer__title">{{ typeLabel(detail.type) | t }}</h2>
+          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="detail = null" [attr.aria-label]="'Close details' | t">
             <app-icon name="close"></app-icon>
           </button>
         </header>
         <dl class="au-detail-grid">
-          <dt>Status</dt><dd>{{ statusLabel(detail.status) }}</dd>
-          <dt>Progress</dt><dd>{{ detail.progress }}% ({{ detail.completedSteps }}/{{ detail.totalSteps }})</dd>
-          <dt>Phase</dt><dd>{{ detail.phase || '—' }}</dd>
-          <dt>Started</dt><dd>{{ detail.startedAt ? (detail.startedAt | date: 'medium') : 'Queued' }}</dd>
-          <dt>Finished</dt><dd>{{ detail.finishedAt ? (detail.finishedAt | date: 'medium') : '—' }}</dd>
-          <dt>Duration</dt><dd>{{ durationLabel(detail) }}</dd>
-          <dt>Retries</dt><dd>{{ detail.retryCount }}</dd>
-          <dt>Type</dt><dd>{{ detail.type }}</dd>
-          <dt>Error code</dt><dd>{{ detail.errorCode || '—' }}</dd>
+          <dt>{{ 'Status' | t }}</dt><dd>{{ statusLabel(detail.status) | t }}</dd>
+          <dt>{{ 'Progress' | t }}</dt><dd>{{ detail.progress }}% ({{ detail.completedSteps }}/{{ detail.totalSteps }})</dd>
+          <dt>{{ 'Phase' | t }}</dt><dd>{{ detail.phase || '—' }}</dd>
+          <dt>{{ 'Started' | t }}</dt><dd>{{ detail.startedAt ? (detail.startedAt | date: 'medium') : 'Queued' }}</dd>
+          <dt>{{ 'Finished' | t }}</dt><dd>{{ detail.finishedAt ? (detail.finishedAt | date: 'medium') : '—' }}</dd>
+          <dt>{{ 'Duration' | t }}</dt><dd>{{ durationLabel(detail) | t }}</dd>
+          <dt>{{ 'Retries' | t }}</dt><dd>{{ detail.retryCount }}</dd>
+          <dt>{{ 'Type' | t }}</dt><dd>{{ detail.type }}</dd>
+          <dt>{{ 'Error code' | t }}</dt><dd>{{ detail.errorCode || '—' }}</dd>
         </dl>
         <div class="au-banner au-banner--error" *ngIf="detail.errorSummary">
           <app-icon name="warning"></app-icon>
           <span class="au-banner__text">{{ detail.errorSummary }}</span>
         </div>
         <div class="au-form__actions">
-          <button class="au-btn au-btn--primary au-btn--sm" type="button" *ngIf="canRetry(detail)" (click)="retry(detail)">Reintentar</button>
-          <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canCancel(detail)" (click)="cancel(detail)">Cancelar</button>
-          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="detail = null">Close</button>
+          <button class="au-btn au-btn--primary au-btn--sm" type="button" *ngIf="canRetry(detail)" (click)="retry(detail)">{{ 'Reintentar' | t }}</button>
+          <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canCancel(detail)" (click)="cancel(detail)">{{ 'Cancelar' | t }}</button>
+          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="detail = null">{{ 'Close' | t }}</button>
         </div>
       </aside>
     </section>

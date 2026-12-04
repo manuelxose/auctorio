@@ -1,3 +1,5 @@
+import { tr } from '../../services/studio-i18n.service';
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -13,7 +15,7 @@ import { AppIconComponent } from '../ui/app-icon.component';
   selector: 'app-search-console-card',
   standalone: true,
   providers: SEO_LOCALE,
-  imports: [CommonModule, AppIconComponent],
+  imports: [TPipe, CommonModule, AppIconComponent],
   styles: [`
     .head, .actions { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 10px; }
     .actions { justify-content: flex-start; margin-top: 12px; }
@@ -24,32 +26,32 @@ import { AppIconComponent } from '../ui/app-icon.component';
     .ident { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .ident h2 { margin: 0; }
     .ident p { margin: 2px 0 0; color: var(--au-muted); }
-    .logo { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, #4285F4 12%, transparent); color: #4285F4; }
-    .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--au-surface-muted, #f1f5f9); color: var(--au-muted); }
+    .logo { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--au-text) 12%, transparent); color: var(--au-muted); }
+    .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--au-surface-muted, var(--au-surface)); color: var(--au-muted); }
     .status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-    .status[data-s="active"] { background: #e6f4ea; color: #137333; }
-    .status[data-s="error"], .status[data-s="revoked"] { background: #fce8e6; color: #a50e0e; }
+    .status[data-s="active"] { background: var(--au-success-soft); color: var(--au-success); }
+    .status[data-s="error"], .status[data-s="revoked"] { background: var(--au-danger-soft); color: var(--au-danger); }
     .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 16px 0 0; }
     .facts > div { padding: 12px 14px; border: 1px solid var(--au-border); border-radius: 12px; min-width: 0; }
     .facts dt { font-size: 12px; color: var(--au-muted); margin-bottom: 4px; }
     .facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
     .facts small { display: block; font-weight: 400; color: var(--au-muted); margin-top: 2px; }
-    .danger { margin-top: 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, #d93025 30%, var(--au-border)); border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .danger { margin-top: 16px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--au-danger) 30%, var(--au-border)); border-radius: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .danger h3 { margin: 0 0 2px; font-size: 14px; }
     .danger p { margin: 0; color: var(--au-muted); }
     .danger .btns { display: flex; flex-wrap: wrap; gap: 8px; }
   `],
   template: `
     <section class="au-panel au-panel--padded" aria-labelledby="sc-title">
-      @if (failed(); as reason) { <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">Reintentar</button></div> }
+      @if (failed(); as reason) { <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">{{ 'Reintentar' | t }}</button></div> }
       @if (connection(); as c) {
         <div class="top">
           <div class="ident">
             <span class="logo" aria-hidden="true"><app-icon name="activity"></app-icon></span>
-            <div><h2 class="au-panel__title" id="sc-title">Conexión con Search Console</h2><p>Datos de Google para este sitio, de solo lectura.</p></div>
+            <div><h2 class="au-panel__title" id="sc-title">{{ 'Conexión con Search Console' | t }}</h2><p>{{ 'Datos de Google para este sitio, de solo lectura.' | t }}</p></div>
           </div>
           <div class="head">
-            <span class="status" [attr.data-s]="c.status">{{ label() }}</span>
+            <span class="status" [attr.data-s]="c.status">{{ label() | t }}</span>
             @if (editable()) {
               @if (c.status === 'active') {
                 <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!!busy() || c.syncing" (click)="sync()"><app-icon name="refresh"></app-icon>{{ busy() === 'sync' || c.syncing ? 'Sincronizando…' : 'Sincronizar ahora' }}</button>
@@ -61,43 +63,43 @@ import { AppIconComponent } from '../ui/app-icon.component';
         </div>
         @if (c.property || c.serviceAccount || c.syncedThrough) {
           <dl class="facts">
-            @if (c.property) { <div><dt>Propiedad</dt><dd>{{ c.property }}</dd></div> }
-            @if (c.serviceAccount) { <div><dt>Cuenta de servicio</dt><dd><code>{{ c.serviceAccount }}</code></dd></div> }
-            @if (c.syncedThrough) { <div><dt>Datos guardados</dt><dd>{{ c.syncedFrom | date: 'd MMM y' }} – {{ c.syncedThrough | date: 'd MMM y' }}<small>{{ c.backfillComplete ? 'Historial completo' : 'Descargando el historial…' }}</small></dd></div> }
-            @if (c.nextSyncAt) { <div><dt>Próxima sincronización</dt><dd>{{ c.nextSyncAt | date: 'd MMM, HH:mm' }}<small>Google publica con 2–3 días de retraso{{ (c.dataAgeDays ?? 0) > 5 ? '; estos tienen ' + c.dataAgeDays + ' días' : '' }}</small></dd></div> }
+            @if (c.property) { <div><dt>{{ 'Propiedad' | t }}</dt><dd>{{ c.property }}</dd></div> }
+            @if (c.serviceAccount) { <div><dt>{{ 'Cuenta de servicio' | t }}</dt><dd><code>{{ c.serviceAccount }}</code></dd></div> }
+            @if (c.syncedThrough) { <div><dt>{{ 'Datos guardados' | t }}</dt><dd>{{ c.syncedFrom | date: 'd MMM y' }} – {{ c.syncedThrough | date: 'd MMM y' }}<small>{{ c.backfillComplete ? 'Historial completo' : 'Descargando el historial…' }}</small></dd></div> }
+            @if (c.nextSyncAt) { <div><dt>{{ 'Próxima sincronización' | t }}</dt><dd>{{ c.nextSyncAt | date: 'd MMM, HH:mm' }}<small>Google publica con 2–3 días de retraso{{ (c.dataAgeDays ?? 0) > 5 ? '; estos tienen ' + c.dataAgeDays + ' días' : '' }}</small></dd></div> }
           </dl>
         }
         @if (form() && editable() && c.status !== 'active') {
           <ol class="steps">
-            <li>En <a href="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com" target="_blank" rel="noopener">Google Cloud</a>, activa la <b>Google Search Console API</b> en tu proyecto.</li>
-            <li>En <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">Cuentas de servicio</a>, crea una cuenta y, en <i>Claves → Añadir clave → JSON</i>, descarga su clave.</li>
-            <li>En <a href="https://search.google.com/search-console/users" target="_blank" rel="noopener">Search Console → Configuración → Usuarios y permisos</a> de la propiedad de este dominio, añade el correo de la cuenta (<code>…@….iam.gserviceaccount.com</code>) con permiso <i>Restringido</i>.</li>
-            <li>Pega aquí el contenido del archivo JSON o elígelo. Se cifra al guardarlo y nunca se vuelve a mostrar.</li>
+            <li>{{ 'En' | t }} <a href="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com" target="_blank" rel="noopener">{{ 'Google Cloud' | t }}</a>{{ ', activa la' | t }} <b>{{ 'Google Search Console API' | t }}</b> {{ 'en tu proyecto.' | t }}</li>
+            <li>{{ 'En' | t }} <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noopener">{{ 'Cuentas de servicio' | t }}</a>{{ ', crea una cuenta y, en' | t }} <i>{{ 'Claves → Añadir clave → JSON' | t }}</i>{{ ', descarga su clave.' | t }}</li>
+            <li>{{ 'En' | t }} <a href="https://search.google.com/search-console/users" target="_blank" rel="noopener">{{ 'Search Console → Configuración → Usuarios y permisos' | t }}</a> {{ 'de la propiedad de este dominio, añade el correo de la cuenta (' | t }}<code>…@….iam.gserviceaccount.com</code>) {{ 'con permiso' | t }} <i>{{ 'Restringido' | t }}</i>.</li>
+            <li>{{ 'Pega aquí el contenido del archivo JSON o elígelo. Se cifra al guardarlo y nunca se vuelve a mostrar.' | t }}</li>
           </ol>
-          <label class="au-label" for="sc-key">Clave JSON de la cuenta de servicio</label>
+          <label class="au-label" for="sc-key">{{ 'Clave JSON de la cuenta de servicio' | t }}</label>
           <textarea id="sc-key" class="au-input" rows="5" spellcheck="false" autocomplete="off" placeholder='{ "type": "service_account", … }' [value]="key()" (input)="key.set($any($event.target).value)"></textarea>
           <div class="actions">
-            <label class="au-btn au-btn--ghost au-btn--sm">Elegir archivo<input type="file" accept=".json,application/json" hidden (change)="readFile($event)"></label>
+            <label class="au-btn au-btn--ghost au-btn--sm">{{ 'Elegir archivo' | t }}<input type="file" accept=".json,application/json" hidden (change)="readFile($event)"></label>
             <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!!busy() || !key().trim()" (click)="connect()">{{ busy() === 'connect' ? 'Verificando con Google…' : 'Verificar y conectar' }}</button>
-            <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="form.set(false); key.set('')">Cancelar</button>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="form.set(false); key.set('')">{{ 'Cancelar' | t }}</button>
           </div>
         }
-        @if (!editable()) { <p>Para conectarlo o desconectarlo hace falta el permiso de integraciones.</p> }
+        @if (!editable()) { <p>{{ 'Para conectarlo o desconectarlo hace falta el permiso de integraciones.' | t }}</p> }
         @if (c.lastError) { <p class="au-error" role="alert">Último error: {{ c.lastError }}. {{ c.nextSyncAt ? 'Próximo intento: ' + (c.nextSyncAt | date: 'd/MM/y, HH:mm') : 'No se reintentará hasta que vuelvas a conectar.' }}</p> }
         @if (c.status === 'pending_property' && editable()) {
-          @if (properties().length) { <div class="actions" role="group" aria-label="Elegir propiedad">@for (item of properties(); track item.property) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="select(item.property)">{{ item.property }}</button> }</div> }
-          @else { <p>La cuenta de servicio no tiene acceso a ninguna propiedad de este dominio.</p> }
+          @if (properties().length) { <div class="actions" role="group" [attr.aria-label]="'Elegir propiedad' | t">@for (item of properties(); track item.property) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="select(item.property)">{{ item.property }}</button> }</div> }
+          @else { <p>{{ 'La cuenta de servicio no tiene acceso a ninguna propiedad de este dominio.' | t }}</p> }
         }
         @if (editable() && c.status !== 'not_connected') {
           <div class="danger" role="group" aria-labelledby="sc-danger">
-            <div><h3 id="sc-danger">Desconectar</h3><p>Deja de sincronizar. Puedes conservar las cifras guardadas o borrarlas para siempre.</p></div>
+            <div><h3 id="sc-danger">{{ 'Desconectar' | t }}</h3><p>{{ 'Deja de sincronizar. Puedes conservar las cifras guardadas o borrarlas para siempre.' | t }}</p></div>
             <div class="btns">
-              <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="disconnect(false)">Desconectar y conservar datos</button>
-              <button class="au-btn au-btn--danger-ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="disconnect(true)">Desconectar y borrar</button>
+              <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="disconnect(false)">{{ 'Desconectar y conservar datos' | t }}</button>
+              <button class="au-btn au-btn--danger-ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="disconnect(true)">{{ 'Desconectar y borrar' | t }}</button>
             </div>
           </div>
         }
-      } @else if (!failed()) { <div class="au-skeleton" style="height: 96px" aria-label="Cargando Search Console"></div> }
+      } @else if (!failed()) { <div class="au-skeleton" style="height: 96px" [attr.aria-label]="'Cargando Search Console' | t"></div> }
     </section>
   `,
 })
@@ -168,7 +170,7 @@ export class SearchConsoleCardComponent {
   sync(): Promise<void> {
     return this.work('sync', async (siteId) => {
       const result = await firstValueFrom(this.api.sync(siteId));
-      if (result.status === 'failed') this.toast.error(`Google no respondió bien: ${result.error}`);
+      if (result.status === 'failed') this.toast.error(tr('Google no respondió bien: {error}', { error: result.error }));
       else this.toast.success(result.days ? `${result.days} día(s) nuevos.` : 'No hay días nuevos.');
     });
   }

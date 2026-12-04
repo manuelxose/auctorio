@@ -1,4 +1,4 @@
-import { STUDIO_NAV, activeNavItem, canSeeNavItem, sectionFor } from './studio-nav';
+import { STUDIO_NAV, activeNavItem, adminItems, canSeeNavItem, sectionFor } from './studio-nav';
 
 describe('studio nav (M5)', () => {
   it('lists every route exactly once', () => {
@@ -8,7 +8,7 @@ describe('studio nav (M5)', () => {
 
   it('groups Artículos and Redes under Publicaciones and Oportunidades under Home', () => {
     const bar = STUDIO_NAV.filter((group) => !group.hidden);
-    expect(bar.map((group) => group.label)).toEqual(['Home', 'Calendar', 'Publicaciones', 'Results', 'Advanced', 'Configuración']);
+    expect(bar.map((group) => group.label)).toEqual(['Inicio', 'Calendario', 'Publicaciones', 'Resultados', 'Avanzado', 'Configuración']);
     expect(bar.find((group) => group.id === 'articles')?.items.map((item) => item.label)).toEqual(['Artículos', 'Redes']);
     expect(bar.find((group) => group.id === 'home')?.items.map((item) => item.label)).toContain('Oportunidades');
     expect(bar.filter((group) => group.end).map((group) => group.id)).toEqual(['advanced', 'settings']);
@@ -17,7 +17,7 @@ describe('studio nav (M5)', () => {
   it('keeps the specialist tools under Advanced', () => {
     const advanced = STUDIO_NAV.find((group) => group.id === 'advanced')!;
     expect(advanced.items.map((item) => item.label)).toEqual([
-      'Site Intelligence', 'Oportunidades SEO', 'Competidores', 'Investigación SEO', 'Fuentes', 'Inbox', 'Plan editorial', 'Cola de revisión', 'Biblioteca multimedia', 'Trabajos en segundo plano',
+      'Inteligencia del sitio', 'Oportunidades SEO', 'Competidores', 'Investigación SEO', 'Fuentes', 'Bandeja', 'Plan editorial', 'Cola de revisión', 'Biblioteca multimedia', 'Trabajos en segundo plano',
     ]);
   });
 
@@ -44,11 +44,8 @@ describe('studio nav (M5)', () => {
       .filter((item) => item.sidebar !== false && canSeeNavItem(item, permissions, platform)).map((item) => item.label);
     const base = ['Sitios', 'Escritura', 'SEO del sitio', 'Modo y ritmo', 'Conexiones', 'Descubrimiento web', 'Herramientas del asistente'];
     expect(visible([])).toEqual(base);
-    expect(visible(['users.manage'])).toEqual([...base, 'Personas', 'Roles y permisos']);
-    expect(visible(['roles.manage'])).toEqual([...base, 'Roles y permisos']);
-    expect(visible(['workspace.manage'])).toEqual([...base, 'Salud del sistema']);
-    expect(visible([], true)).toEqual([...base, 'Administración global']);
-    expect(settings.items.filter((item) => !item.platformAdminOnly && item.sidebar !== false).flatMap((item) => item.sections ?? []).length).toBe(30);
+    expect(visible(['users.manage', 'workspace.manage'], true)).toEqual(base);
+    expect(settings.items.filter((item) => item.sidebar !== false).flatMap((item) => item.sections ?? []).length).toBe(22);
     expect(STUDIO_NAV.find((group) => group.id === 'advanced')!.items.flatMap((item) => item.sections ?? []).length).toBe(27);
     expect(activeNavItem('/studio/admin/ai')?.item.platformAdminOnly).toBeTrue();
     expect(activeNavItem('/studio/admin/seo')?.item.sections?.map(({ label }) => label)).toContain('Operaciones SEO');
@@ -56,5 +53,17 @@ describe('studio nav (M5)', () => {
     expect(sectionFor('/studio/operations', 'workers')).toBe('queues');
     expect(sectionFor('/studio/operations', 'cost')).toBe('costs');
     expect(sectionFor('/studio/sources', 'technical')).toBe('settings');
+  });
+
+  it('keeps team and system tools in the administration mode, by permission', () => {
+    const labels = (permissions: string[], platform = false) => adminItems(permissions, platform).map((item) => item.label);
+    expect(STUDIO_NAV.find((group) => group.id === 'admin')?.hidden).toBeTrue();
+    expect(labels([])).toEqual([]);
+    expect(labels(['users.manage'])).toEqual(['Personas', 'Roles y permisos']);
+    expect(labels(['roles.manage'])).toEqual(['Roles y permisos']);
+    expect(labels(['workspace.manage'])).toEqual(['Salud del sistema']);
+    expect(labels([], true)).toEqual(['Administración global']);
+    expect(activeNavItem('/studio/settings/team')?.group.id).toBe('admin');
+    expect(activeNavItem('/studio/admin/ai')?.group.id).toBe('admin');
   });
 });

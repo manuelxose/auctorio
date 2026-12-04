@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { Component, input, linkedSignal, output, signal } from '@angular/core';
 import { AppIconComponent } from './ui/app-icon.component';
 
@@ -6,15 +7,15 @@ export type SocialSlide = { headline?: string; body?: string; imageUrl?: string 
 @Component({
   selector: 'app-social-carousel',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [TPipe, AppIconComponent],
   template: `
     @if (slides()[position()]; as slide) {
       @if (studioGallery()) {
-        <section aria-roledescription="carrusel" aria-label="Vistas de la publicación"
+        <section aria-roledescription="carrusel" [attr.aria-label]="'Vistas de la publicación' | t"
           (keydown.arrowleft)="move(-1, $event)" (keydown.arrowright)="move(1, $event)">
           <div class="preview-stage">
             @if (slides().length > 1) {
-              <button class="stage-arrow previous" type="button" aria-label="Diapositiva anterior" [disabled]="position() === 0" (click)="move(-1)">
+              <button class="stage-arrow previous" type="button" [attr.aria-label]="'Diapositiva anterior' | t" [disabled]="position() === 0" (click)="move(-1)">
                 <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-chevron-left" /></svg>
               </button>
             }
@@ -30,12 +31,12 @@ export type SocialSlide = { headline?: string; body?: string; imageUrl?: string 
               }
             </div>
             @if (slides().length > 1) {
-              <button class="stage-arrow next" type="button" aria-label="Diapositiva siguiente" [disabled]="position() === slides().length - 1" (click)="move(1)">
+              <button class="stage-arrow next" type="button" [attr.aria-label]="'Diapositiva siguiente' | t" [disabled]="position() === slides().length - 1" (click)="move(1)">
                 <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-chevron-right" /></svg>
               </button>
             }
           </div>
-          <div class="thumbnails" role="group" aria-label="Elegir diapositiva">
+          <div class="thumbnails" role="group" [attr.aria-label]="'Elegir diapositiva' | t">
             @for (preview of slides(); track $index) {
               <button class="thumbnail" type="button" [class.active]="position() === $index"
                 [attr.aria-current]="position() === $index ? 'true' : null"
@@ -46,8 +47,8 @@ export type SocialSlide = { headline?: string; body?: string; imageUrl?: string 
               </button>
             }
             @if (canAddSlide()) {
-              <button class="add-thumbnail" type="button" aria-label="Añadir diapositiva" [disabled]="busy()" (click)="addSlide.emit()">
-                <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-plus" /></svg>Añadir
+              <button class="add-thumbnail" type="button" [attr.aria-label]="'Añadir diapositiva' | t" [disabled]="busy()" (click)="addSlide.emit()">
+                <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-plus" /></svg>{{ 'Añadir' | t }}
               </button>
             }
           </div>
@@ -58,10 +59,10 @@ export type SocialSlide = { headline?: string; body?: string; imageUrl?: string 
             </div>
             @if (slides().length > 1) {
               <div class="gallery-nav">
-                <button class="square-button" type="button" aria-label="Anterior" [disabled]="position() === 0" (click)="move(-1)">
+                <button class="square-button" type="button" [attr.aria-label]="'Anterior' | t" [disabled]="position() === 0" (click)="move(-1)">
                   <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-chevron-left" /></svg>
                 </button>
-                <button class="square-button" type="button" aria-label="Siguiente" [disabled]="position() === slides().length - 1" (click)="move(1)">
+                <button class="square-button" type="button" [attr.aria-label]="'Siguiente' | t" [disabled]="position() === slides().length - 1" (click)="move(1)">
                   <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-chevron-right" /></svg>
                 </button>
               </div>
@@ -69,7 +70,7 @@ export type SocialSlide = { headline?: string; body?: string; imageUrl?: string 
           </div>
         </section>
       } @else {
-      <section class="viewer" [class.viewer--backward]="direction() < 0" aria-roledescription="carrusel" aria-label="Vistas de la publicación"
+      <section class="viewer" [class.viewer--backward]="direction() < 0" aria-roledescription="carrusel" [attr.aria-label]="'Vistas de la publicación' | t"
         (keydown.arrowleft)="move(-1, $event)" (keydown.arrowright)="move(1, $event)">
         <figure class="stage">
           @for (frame of [position()]; track frame) {
@@ -95,17 +96,17 @@ export type SocialSlide = { headline?: string; body?: string; imageUrl?: string 
           </div>
           @if (slides().length > 1) {
             <div class="arrows">
-              <button class="au-btn au-btn--secondary" type="button" aria-label="Diapositiva anterior" (click)="move(-1)">
+              <button class="au-btn au-btn--secondary" type="button" [attr.aria-label]="'Diapositiva anterior' | t" (click)="move(-1)">
                 <app-icon name="chevron-left"></app-icon>
               </button>
-              <button class="au-btn au-btn--secondary" type="button" aria-label="Diapositiva siguiente" (click)="move(1)">
+              <button class="au-btn au-btn--secondary" type="button" [attr.aria-label]="'Diapositiva siguiente' | t" (click)="move(1)">
                 <app-icon name="chevron-right"></app-icon>
               </button>
             </div>
           }
         </div>
         @if (slides().length > 1) {
-          <div class="previews" role="group" aria-label="Elegir diapositiva">
+          <div class="previews" role="group" [attr.aria-label]="'Elegir diapositiva' | t">
             @for (preview of slides(); track $index) {
               <button type="button" class="preview" [attr.aria-current]="position() === $index ? 'true' : null"
                 [attr.aria-label]="'Diapositiva ' + ($index + 1) + (preview.headline ? ' · ' + preview.headline : '')" (click)="select($index)">

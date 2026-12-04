@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ type SortKey = 'date-asc' | 'date-desc' | 'priority' | 'title';
 @Component({
   selector: 'app-plan-backlog-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppIconComponent],
+  imports: [TPipe, CommonModule, FormsModule, AppIconComponent],
   styles: [
     `
       .pb__tools { display: flex; flex-wrap: wrap; gap: var(--au-s2); align-items: end; margin-bottom: var(--au-s3); }
@@ -26,13 +27,13 @@ type SortKey = 'date-asc' | 'date-desc' | 'priority' | 'title';
       .pb__bulk strong { margin-right: var(--au-s2); }
       .pb__shift { display: inline-flex; gap: var(--au-s1); align-items: center; }
       .pb__shift input { width: 72px; }
-      .pb__group { margin: var(--au-s3) 0 var(--au-s1); font-size: var(--au-fs-body-sm); font-weight: 600; color: var(--au-text-2); display: flex; gap: var(--au-s2); align-items: baseline; }
+      .pb__group { margin: var(--au-s3) 0 var(--au-s1); font-size: var(--au-fs-body-sm); font-weight: 500; color: var(--au-text-2); display: flex; gap: var(--au-s2); align-items: baseline; }
       .pb__group small { color: var(--au-muted); font-weight: 400; }
       .pb__list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--au-border); border-radius: 10px; overflow-x: auto; background: var(--au-surface); }
-      .pb__row { display: grid; grid-template-columns: 22px minmax(185px, 1fr) 105px 105px 82px; gap: 11px; align-items: center; padding: 11px; min-width: 545px; border-top: 1px solid var(--au-border); }
+      .pb__row { display: grid; grid-template-columns: 22px minmax(185px, 1fr) 105px 105px 82px; gap: 12px; align-items: center; padding: 12px; min-width: 545px; border-top: 1px solid var(--au-border); }
       .pb__row:first-child { border-top: 0; }
       .pb__row.is-selected { background: var(--au-surface-selected); }
-      .pb__row--head { font-size: 11px; color: #81798c; font-weight: 770; background: #f8f6fa; }
+      .pb__row--head { font-size: 11px; color: var(--au-muted); font-weight: 500; background: var(--au-surface); }
       .pb__when { font-variant-numeric: tabular-nums; font-size: var(--au-fs-body-sm); color: var(--au-text-2); }
       .pb__title:focus-visible { outline: 2px solid var(--au-brand); outline-offset: 2px; }
       .pb__title { text-align: left; border: 0; background: transparent; font: inherit; color: var(--au-text); cursor: pointer; padding: 2px 0; min-width: 0; }
@@ -47,79 +48,79 @@ type SortKey = 'date-asc' | 'date-desc' | 'priority' | 'title';
   template: `
     <div class="pb__tools">
       <label class="au-field pb__search">
-        <span class="au-field__label">Search</span>
-        <input class="au-input" type="search" [(ngModel)]="query" (ngModelChange)="apply()" placeholder="Title, topic, keyword" />
+        <span class="au-field__label">{{ 'Search' | t }}</span>
+        <input class="au-input" type="search" [(ngModel)]="query" (ngModelChange)="apply()" [placeholder]="'Title, topic, keyword' | t" />
       </label>
       <label class="au-field">
-        <span class="au-field__label">Status</span>
+        <span class="au-field__label">{{ 'Status' | t }}</span>
         <select class="au-select" [(ngModel)]="statusFilter" (ngModelChange)="apply()">
-          <option value="">All</option>
-          <option *ngFor="let status of statuses" [value]="status">{{ label(status) }}</option>
+          <option value="">{{ 'All' | t }}</option>
+          <option *ngFor="let status of statuses" [value]="status">{{ label(status) | t }}</option>
         </select>
       </label>
       <label class="au-field">
-        <span class="au-field__label">Channel</span>
+        <span class="au-field__label">{{ 'Channel' | t }}</span>
         <select class="au-select" [(ngModel)]="channelFilter" (ngModelChange)="apply()">
-          <option value="">All</option>
-          <option value="website">Website</option>
-          <option value="x">X</option>
-          <option value="instagram">Instagram</option>
+          <option value="">{{ 'All' | t }}</option>
+          <option value="website">{{ 'Website' | t }}</option>
+          <option value="x">{{ 'X' | t }}</option>
+          <option value="instagram">{{ 'Instagram' | t }}</option>
         </select>
       </label>
       <label class="au-field">
-        <span class="au-field__label">Content type</span>
+        <span class="au-field__label">{{ 'Content type' | t }}</span>
         <select class="au-select" [(ngModel)]="typeFilter" (ngModelChange)="apply()">
-          <option value="">All</option>
+          <option value="">{{ 'All' | t }}</option>
           <option *ngFor="let type of contentTypes" [value]="type">{{ type }}</option>
         </select>
       </label>
       <label class="au-field">
-        <span class="au-field__label">Group by</span>
+        <span class="au-field__label">{{ 'Group by' | t }}</span>
         <select class="au-select" [(ngModel)]="groupBy" (ngModelChange)="apply()">
-          <option value="none">No grouping</option>
-          <option value="day">Day</option>
-          <option value="week">Week</option>
-          <option value="status">Status</option>
-          <option value="cluster">Cluster</option>
-          <option value="contentType">Content type</option>
+          <option value="none">{{ 'No grouping' | t }}</option>
+          <option value="day">{{ 'Day' | t }}</option>
+          <option value="week">{{ 'Week' | t }}</option>
+          <option value="status">{{ 'Status' | t }}</option>
+          <option value="cluster">{{ 'Cluster' | t }}</option>
+          <option value="contentType">{{ 'Content type' | t }}</option>
         </select>
       </label>
       <label class="au-field">
-        <span class="au-field__label">Sort</span>
+        <span class="au-field__label">{{ 'Sort' | t }}</span>
         <select class="au-select" [(ngModel)]="sortBy" (ngModelChange)="apply()">
-          <option value="date-asc">Date, earliest first</option>
-          <option value="date-desc">Date, latest first</option>
-          <option value="priority">Priority, highest first</option>
-          <option value="title">Title A–Z</option>
+          <option value="date-asc">{{ 'Date, earliest first' | t }}</option>
+          <option value="date-desc">{{ 'Date, latest first' | t }}</option>
+          <option value="priority">{{ 'Priority, highest first' | t }}</option>
+          <option value="title">{{ 'Title A–Z' | t }}</option>
         </select>
       </label>
     </div>
 
-    <div class="pb__bulk" *ngIf="selected.size > 0" role="region" aria-label="Bulk actions">
+    <div class="pb__bulk" *ngIf="selected.size > 0" role="region" [attr.aria-label]="'Bulk actions' | t">
       <strong>{{ selected.size }} selected</strong>
-      <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy" (click)="emit('approve')"><app-icon name="circle-check"></app-icon> Approve</button>
-      <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy" (click)="emit('reject')">Reject</button>
+      <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy" (click)="emit('approve')"><app-icon name="circle-check"></app-icon> {{ 'Approve' | t }}</button>
+      <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy" (click)="emit('reject')">{{ 'Reject' | t }}</button>
       <span class="pb__shift">
-        <label class="au-sr-only" for="pb-shift">Days to move</label>
+        <label class="au-sr-only" for="pb-shift">{{ 'Days to move' | t }}</label>
         <input id="pb-shift" class="au-input" type="number" min="-60" max="60" [(ngModel)]="shiftDays" />
         <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy || !shiftDays" (click)="emitShift()">Move {{ shiftDays >= 0 ? '+' : '' }}{{ shiftDays }} day{{ shiftDays === 1 || shiftDays === -1 ? '' : 's' }}</button>
       </span>
-      <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy" (click)="emit('regenerate')"><app-icon name="refresh"></app-icon> Regenerate</button>
-      <button class="au-btn au-btn--danger-ghost au-btn--sm" type="button" [disabled]="busy" (click)="emit('delete')"><app-icon name="trash"></app-icon> Delete</button>
-      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="clear()">Clear selection</button>
+      <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy" (click)="emit('regenerate')"><app-icon name="refresh"></app-icon> {{ 'Regenerate' | t }}</button>
+      <button class="au-btn au-btn--danger-ghost au-btn--sm" type="button" [disabled]="busy" (click)="emit('delete')"><app-icon name="trash"></app-icon> {{ 'Delete' | t }}</button>
+      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="clear()">{{ 'Clear selection' | t }}</button>
     </div>
 
     <p class="au-muted pb__count" role="status" aria-live="polite">
       {{ filtered.length }} of {{ items.length }} items
-      <button *ngIf="filtered.length" class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="selectShown()">Select all shown</button>
+      <button *ngIf="filtered.length" class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="selectShown()">{{ 'Select all shown' | t }}</button>
     </p>
 
     <ng-container *ngFor="let group of groups">
-      <h3 class="pb__group" *ngIf="groupBy !== 'none'">{{ group.label }} <small>{{ group.items.length }}</small></h3>
-      <ul class="pb__list" tabindex="0" aria-label="Propuestas del plan">
+      <h3 class="pb__group" *ngIf="groupBy !== 'none'">{{ group.label | t }} <small>{{ group.items.length }}</small></h3>
+      <ul class="pb__list" tabindex="0" [attr.aria-label]="'Propuestas del plan' | t">
         <li class="pb__row pb__row--head">
           <input class="pb__check" type="checkbox" [checked]="allSelected(group.items)" (change)="toggleAll(group.items, $event)" [attr.aria-label]="'Select all ' + group.items.length + (group.label ? ' in ' + group.label : '')" />
-          <span aria-hidden="true">Brief / palabra clave</span><span aria-hidden="true">Estado</span><span aria-hidden="true">Fecha propuesta</span><span aria-hidden="true">Canal</span>
+          <span aria-hidden="true">{{ 'Brief / palabra clave' | t }}</span><span aria-hidden="true">{{ 'Estado' | t }}</span><span aria-hidden="true">{{ 'Fecha propuesta' | t }}</span><span aria-hidden="true">{{ 'Canal' | t }}</span>
         </li>
         <li class="pb__row" *ngFor="let item of group.items; trackBy: trackId" [class.is-selected]="selected.has(item.id)">
           <input class="pb__check" type="checkbox" [checked]="selected.has(item.id)" (change)="toggle(item.id)" [attr.aria-label]="'Select ' + title(item)" />
@@ -127,7 +128,7 @@ type SortKey = 'date-asc' | 'date-desc' | 'priority' | 'title';
             <strong>{{ title(item) }}</strong>
             <small>{{ [item.topicCluster, item.contentType, item.primaryKeyword].filter(truthy).join(' · ') || 'No cluster or keyword yet' }}</small>
           </button>
-          <span class="pb__status"><span class="au-badge" [class]="'au-badge au-badge--' + tone(item.status)">{{ label(item.status) }}</span></span>
+          <span class="pb__status"><span class="au-badge" [class]="'au-badge au-badge--' + tone(item.status)">{{ label(item.status) | t }}</span></span>
           <span class="pb__when">{{ when(item) }}</span>
           <span class="pb__channel au-muted">{{ channel(item.channel) }}</span>
         </li>

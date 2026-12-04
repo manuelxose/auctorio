@@ -1,3 +1,5 @@
+import { tr } from '../services/studio-i18n.service';
+import { StudioI18nService, TPipe } from '../services/studio-i18n.service';
 import { KeywordWhyComponent } from '../components/planning/keyword-why.component';
 import { PlanDecisionGuideComponent } from '../components/planning/plan-decision-guide.component';
 import type { PlanItemSelectionView } from '../models/planning.models';
@@ -28,32 +30,32 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 @Component({
   selector: 'app-calendar-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, KeywordWhyComponent, PlanDecisionGuideComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, KeywordWhyComponent, PlanDecisionGuideComponent],
   template: `
     <section class="cal">
       <header class="cal-head">
         <div>
-          <h1 class="cal-head__title">Calendar</h1>
-          <p class="cal-head__sub">{{ siteName }} · Times in {{ timeZone }}</p>
-          <a *ngIf="automationLabel" class="au-badge au-badge--neutral" routerLink="/studio/automation" aria-label="Automation policy">{{ automationLabel }}</a>
+          <h1 class="cal-head__title">{{ 'Calendar' | t }}</h1>
+          <p class="cal-head__sub">{{ siteName }} · {{ 'Times in' | t }} {{ timeZone }}</p>
+          <a *ngIf="automationLabel" class="au-badge au-badge--neutral" routerLink="/studio/automation" [attr.aria-label]="'Automation policy' | t">{{ automationLabel }}</a>
         </div>
         <div class="cal-head__actions">
           <button class="au-btn au-btn--secondary" type="button" (click)="openSchedule()">
             <app-icon name="calendar"></app-icon>
-            Schedule a publication
+            {{ 'Schedule a publication' | t }}
           </button>
           <button class="au-btn au-btn--primary" type="button" (click)="openKeywords()">
             <app-icon name="plus"></app-icon>
-            Add keywords
+            {{ 'Add keywords' | t }}
           </button>
         </div>
       </header>
 
-      <div class="cal-states" role="group" aria-label="Filter by state">
+      <div class="cal-states" role="group" [attr.aria-label]="'Filter by state' | t">
         @for (chip of chipFilters; track chip.key) {
           <button type="button" class="cal-state" [attr.data-chip]="chip.key" [attr.aria-pressed]="chipFilter === chip.key" (click)="setChip(chip.key)">
             @if (chip.key !== 'all') { <i class="cal-dot" aria-hidden="true"></i> }
-            <span class="cal-state__label">{{ chip.label }}</span>
+            <span class="cal-state__label">{{ chip.label | t }}</span>
             <span class="cal-state__count">{{ chipCount(chip.key) }}</span>
           </button>
         }
@@ -61,25 +63,25 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 
       <div class="cal-bar">
         <div class="cal-bar__nav">
-          <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="goToday()">Today</button>
-          <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="move(-1)" aria-label="Previous period">
+          <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="goToday()">{{ 'Today' | t }}</button>
+          <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="move(-1)" [attr.aria-label]="'Previous period' | t">
             <app-icon name="chevron-left"></app-icon>
           </button>
-          <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="move(1)" aria-label="Next period">
+          <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="move(1)" [attr.aria-label]="'Next period' | t">
             <app-icon name="chevron-right"></app-icon>
           </button>
           <h2 class="cal-bar__range" aria-live="polite">{{ rangeLabel }}</h2>
         </div>
         <div class="cal-bar__tools">
-          <select class="au-select cal-bar__select" [(ngModel)]="channelFilter" (ngModelChange)="load()" aria-label="Filter by channel">
-            <option value="">All channels</option>
-            <option value="website">Website</option>
-            <option value="x">X</option>
-            <option value="instagram">Instagram</option>
+          <select class="au-select cal-bar__select" [(ngModel)]="channelFilter" (ngModelChange)="load()" [attr.aria-label]="'Filter by channel' | t">
+            <option value="">{{ 'All channels' | t }}</option>
+            <option value="website">{{ 'Website' | t }}</option>
+            <option value="x">{{ 'X' | t }}</option>
+            <option value="instagram">{{ 'Instagram' | t }}</option>
           </select>
-          <div class="cal-views" role="group" aria-label="View">
+          <div class="cal-views" role="group" [attr.aria-label]="'View' | t">
             @for (view of views; track view.key) {
-              <button class="cal-view" [class.is-active]="view.key === viewMode" [attr.aria-pressed]="view.key === viewMode" type="button" (click)="setView(view.key)">{{ view.label }}</button>
+              <button class="cal-view" [class.is-active]="view.key === viewMode" [attr.aria-pressed]="view.key === viewMode" type="button" (click)="setView(view.key)">{{ view.label | t }}</button>
             }
           </div>
         </div>
@@ -89,7 +91,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
         <div class="au-banner au-banner--error">
           <app-icon name="warning"></app-icon>
           <span class="au-banner__text">{{ error }}</span>
-          <button class="au-banner__action" type="button" (click)="load()">Retry</button>
+          <button class="au-banner__action" type="button" (click)="load()">{{ 'Retry' | t }}</button>
         </div>
       }
       @if (notice) {
@@ -99,7 +101,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
         </div>
       }
       @if (!keywordMetrics) {
-        <p class="cal-note"><app-icon name="info"></app-icon> Volume and difficulty show "—" until a keyword data provider is connected. Until then the AI picks plan keywords</p>
+        <p class="cal-note"><app-icon name="info"></app-icon> {{ 'Volume and difficulty show "—" until a keyword data provider is connected. Until then the AI picks plan keywords' | t }}</p>
       }
       <p class="au-sr-only" role="status" aria-live="polite">{{ moveResult }}</p>
 
@@ -117,19 +119,19 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
               @let preview = compactDayEvents(day.events);
               @for (event of preview; track event.id) {
                 @if (event.channel !== 'website' && (!$index || preview[$index - 1].channel === 'website')) {
-                  <span class="cal-channel-heading">Redes sociales</span>
+                  <span class="cal-channel-heading">{{ 'Redes sociales' | t }}</span>
                 }
                 <button type="button" class="cal-ev" [class.is-proposal]="event.kind !== 'publication'" [attr.data-chip]="event.chip"
                   [draggable]="canDrag(event)" (dragstart)="onDragStart($event, event)" (dragend)="onDragEnd($event)"
                   (click)="openPeek(event)" [title]="event.title" [attr.aria-label]="ariaLabel(event)">
                   <i class="cal-dot" aria-hidden="true"></i>
-                  <span class="cal-ev__text"><span class="cal-ev__time">{{ timeLabel(event.scheduledFor) }}</span>
-                    @if (event.channel !== 'website') { {{ channelLabel(event.channel) }} · } {{ event.title }}
+                  <span class="cal-ev__text"><span class="cal-ev__time">{{ timeLabel(event.scheduledFor) | t }}</span>
+                    @if (event.channel !== 'website') { {{ channelLabel(event.channel) | t }} · } {{ event.title }}
                   </span>
                 </button>
               }
               @if (day.events.length > preview.length) {
-                <button type="button" class="cal-cell__more" (click)="focusDay(day.date)">+{{ day.events.length - preview.length }} more</button>
+                <button type="button" class="cal-cell__more" (click)="focusDay(day.date)">+{{ day.events.length - preview.length }} {{ 'more' | t }}</button>
               }
             </div>
           }
@@ -143,25 +145,25 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
           @for (day of dayColumns; track day.date.getTime()) {
             <div class="cal-week__col" [class.is-today]="isToday(day.date)" [class.is-past]="isPast(day.date)" (dragover)="$event.preventDefault()" (drop)="onDropOnDay($event, day.date)">
               <button type="button" class="cal-week__head" (click)="focusDay(day.date)" [attr.aria-label]="'Open ' + dayLabel(day.date)">
-                <span class="cal-week__dow">{{ day.date.toLocaleDateString('en-US', { weekday: 'short' }) }}</span>
+                <span class="cal-week__dow">{{ day.date.toLocaleDateString(locale, { weekday: 'short' }) }}</span>
                 <span class="cal-week__num">{{ day.date.getDate() }}</span>
               </button>
               <div class="cal-week__body">
                 @for (event of day.events; track event.id) {
                   @if (event.channel !== 'website' && (!$index || day.events[$index - 1].channel === 'website')) {
-                    <span class="cal-channel-heading">Redes sociales</span>
+                    <span class="cal-channel-heading">{{ 'Redes sociales' | t }}</span>
                   }
                   <button type="button" class="cal-card" [class.is-proposal]="event.kind !== 'publication'" [attr.data-chip]="event.chip"
                     [draggable]="canDrag(event)" (dragstart)="onDragStart($event, event)" (dragend)="onDragEnd($event)"
                     (dragover)="$event.preventDefault()" (drop)="onDropOnCard($event, event)" (click)="openPeek(event)" [attr.aria-label]="ariaLabel(event)">
-                    <span class="cal-card__top"><i class="cal-dot" aria-hidden="true"></i>{{ timeLabel(event.scheduledFor) }}<span class="cal-card__chan">{{ channelLabel(event.channel) }}</span></span>
+                    <span class="cal-card__top"><i class="cal-dot" aria-hidden="true"></i>{{ timeLabel(event.scheduledFor) | t }}<span class="cal-card__chan">{{ channelLabel(event.channel) | t }}</span></span>
                     <span class="cal-card__title">{{ event.title }}</span>
                     @if (event.kind === 'plan_item' && event.primaryKeyword) {
                       <ng-container *ngTemplateOutlet="metricsTpl; context: { $implicit: event }"></ng-container>
                     }
                   </button>
                 } @empty {
-                  <span class="cal-week__empty">Nothing planned</span>
+                  <span class="cal-week__empty">{{ 'Nothing planned' | t }}</span>
                 }
               </div>
             </div>
@@ -173,26 +175,26 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
       @if (viewMode === 'list' || viewMode === 'day') {
         <div class="cal-agenda">
           @if (visibleEvents.length === 0) {
-            <app-empty-state icon="calendar" title="Nothing scheduled in this period" text="Add keywords to fill the calendar, or schedule a publication."></app-empty-state>
+            <app-empty-state icon="calendar" [title]="'Nothing scheduled in this period' | t" text="Add keywords to fill the calendar, or schedule a publication."></app-empty-state>
           }
           @for (group of groupedEvents; track group.label) {
             <section class="cal-agenda__group">
-              <h3 class="cal-agenda__date">{{ group.label }}</h3>
+              <h3 class="cal-agenda__date">{{ group.label | t }}</h3>
               @for (entry of group.entries; track entry.item.id) {
                 @if (entry.item.channel !== 'website' && (!$index || group.entries[$index - 1].item.channel === 'website')) {
-                  <h4 class="cal-channel-heading cal-channel-heading--agenda">Redes sociales</h4>
+                  <h4 class="cal-channel-heading cal-channel-heading--agenda">{{ 'Redes sociales' | t }}</h4>
                 }
                 <div class="cal-row" [class.is-proposal]="entry.item.kind !== 'publication'" [attr.data-chip]="entry.item.chip"
                   role="group" [attr.aria-label]="ariaLabel(entry.item)"
                   [draggable]="canDrag(entry.item)" (dragstart)="onDragStart($event, entry.item)" (dragend)="onDragEnd($event)"
                   (dragover)="$event.preventDefault()" (drop)="onDropOnCard($event, entry.item)">
-                  <span class="cal-row__time" [title]="utcLabel(entry.item.scheduledFor)">{{ timeLabel(entry.item.scheduledFor) }}</span>
+                  <span class="cal-row__time" [title]="utcLabel(entry.item.scheduledFor)">{{ timeLabel(entry.item.scheduledFor) | t }}</span>
                   <span class="cal-row__state"><i class="cal-dot" aria-hidden="true"></i>{{ entry.item.chip ? chipLabel(entry.item.chip) : statusLabel(entry.item) }}</span>
                   <button type="button" class="cal-row__main" (click)="openPeek(entry.item)">
                     <span class="cal-row__title">{{ entry.item.title }}</span>
                     <span class="cal-row__meta">
-                      {{ kindLabel(entry.item) }} · {{ channelLabel(entry.item.channel) }} · {{ entry.item.destination }}
-                      @if (entry.item.contentType) { · {{ typeLabel(entry.item.contentType) }} }
+                      {{ kindLabel(entry.item) | t }} · {{ channelLabel(entry.item.channel) | t }} · {{ entry.item.destination }}
+                      @if (entry.item.contentType) { · {{ typeLabel(entry.item.contentType) | t }} }
                       @if (entry.item.automated) { · automatic }
                     </span>
                     @if (entry.item.lastError) { <span class="cal-row__error">{{ entry.item.lastError }}</span> }
@@ -204,12 +206,12 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
                   </span>
                   <span class="cal-row__actions">
                     @if (isQueuedBrief(entry.item)) {
-                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="openInstructions(entry.item)">Instructions</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="openInstructions(entry.item)">{{ 'Instructions' | t }}</button>
                     }
                     @if (entry.item.socialContentId) {
-                      <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/social" [queryParams]="{ tab: entry.item.channel, post: entry.item.socialContentId }">Ver post</a>
+                      <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/social" [queryParams]="{ tab: entry.item.channel, post: entry.item.socialContentId }">{{ 'Ver post' | t }}</a>
                     } @else if (entry.item.projectId) {
-                      <a class="au-btn au-btn--ghost au-btn--sm" [routerLink]="['/studio/content', entry.item.projectId]">Open</a>
+                      <a class="au-btn au-btn--ghost au-btn--sm" [routerLink]="['/studio/content', entry.item.projectId]">{{ 'Open' | t }}</a>
                     }
                     <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="openPeek(entry.item)" [attr.aria-label]="'More for ' + entry.item.title">
                       <app-icon name="dots"></app-icon>
@@ -223,9 +225,9 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
       }
 
       <p class="cal-legend">
-        <span class="cal-legend__item"><i class="cal-legend__swatch is-proposal" aria-hidden="true"></i>Dashed: proposal or social draft</span>
-        <span class="cal-legend__item"><i class="cal-legend__swatch" aria-hidden="true"></i>Solid: scheduled publication</span>
-        <span class="cal-legend__item">Drag an article to another day to move it</span>
+        <span class="cal-legend__item"><i class="cal-legend__swatch is-proposal" aria-hidden="true"></i>{{ 'Dashed: proposal or social draft' | t }}</span>
+        <span class="cal-legend__item"><i class="cal-legend__swatch" aria-hidden="true"></i>{{ 'Solid: scheduled publication' | t }}</span>
+        <span class="cal-legend__item">{{ 'Drag an article to another day to move it' | t }}</span>
       </p>
     </section>
 
@@ -243,21 +245,21 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
       @if (peek; as event) {
         <div class="cal-sheet__inner">
           <header class="cal-sheet__head">
-            <span class="cal-sheet__state" [attr.data-chip]="event.chip"><i class="cal-dot" aria-hidden="true"></i>{{ event.chip ? chipLabel(event.chip) : statusLabel(event) }} · {{ kindLabel(event) }}</span>
-            <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="closePeek()" aria-label="Close"><app-icon name="close"></app-icon></button>
+            <span class="cal-sheet__state" [attr.data-chip]="event.chip"><i class="cal-dot" aria-hidden="true"></i>{{ event.chip ? chipLabel(event.chip) : statusLabel(event) }} · {{ kindLabel(event) | t }}</span>
+            <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="closePeek()" [attr.aria-label]="'Close' | t"><app-icon name="close"></app-icon></button>
           </header>
           <h2 class="cal-sheet__title" id="peek-title">{{ event.title }}</h2>
           <dl class="cal-facts">
             <div><dt>{{ event.kind === 'social_draft' ? 'Suggested slot' : 'When' }}</dt><dd>{{ peekWhen(event) }}</dd></div>
-            <div><dt>Where</dt><dd>{{ channelLabel(event.channel) }} · {{ event.destination }}</dd></div>
+            <div><dt>{{ 'Where' | t }}</dt><dd>{{ channelLabel(event.channel) | t }} · {{ event.destination }}</dd></div>
             @if (event.rewriteOf; as rw) {
-              <div><dt>Reescritura de</dt><dd>@if (rw.url) { <a [href]="rw.url" target="_blank" rel="noopener">{{ rw.source ?? rw.url }}</a> } @else { {{ rw.source ?? 'fuente' }} }</dd></div>
+              <div><dt>{{ 'Reescritura de' | t }}</dt><dd>@if (rw.url) { <a [href]="rw.url" target="_blank" rel="noopener">{{ rw.source ?? rw.url }}</a> } @else { {{ rw.source ?? 'fuente' }} }</dd></div>
             }
-            @if (event.contentType) { <div><dt>Type</dt><dd>{{ typeLabel(event.contentType) }}</dd></div> }
+            @if (event.contentType) { <div><dt>{{ 'Type' | t }}</dt><dd>{{ typeLabel(event.contentType) | t }}</dd></div> }
             @if (event.primaryKeyword) {
-              <div><dt>Keyword</dt><dd>{{ event.primaryKeyword }}</dd></div>
-              <div><dt>Difficulty</dt><dd class="cal-facts__num" [attr.data-tone]="difficultyTone(event.keywordDifficulty)">{{ event.keywordDifficulty ?? '—' }}{{ difficultyText(event.keywordDifficulty) }}</dd></div>
-              <div><dt>Volume</dt><dd class="cal-facts__num">{{ event.searchVolume != null ? (event.searchVolume | number) + ' / mo' : '—' }}</dd></div>
+              <div><dt>{{ 'Keyword' | t }}</dt><dd>{{ event.primaryKeyword }}</dd></div>
+              <div><dt>{{ 'Difficulty' | t }}</dt><dd class="cal-facts__num" [attr.data-tone]="difficultyTone(event.keywordDifficulty)">{{ event.keywordDifficulty ?? '—' }}{{ difficultyText(event.keywordDifficulty) }}</dd></div>
+              <div><dt>{{ 'Volume' | t }}</dt><dd class="cal-facts__num">{{ event.searchVolume != null ? (event.searchVolume | number) + ' / mo' : '—' }}</dd></div>
             }
           </dl>
           @if (event.lastError) { <p class="cal-sheet__error"><app-icon name="warning"></app-icon>{{ event.lastError }}</p> }
@@ -269,7 +271,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
                 {{ event.kind === 'social_draft' ? 'Review social post' : 'View social post' }}
               </a>
             } @else if (event.projectId) {
-              <a class="au-btn au-btn--primary" [routerLink]="['/studio/content', event.projectId]" (click)="closePeek()">Open article</a>
+              <a class="au-btn au-btn--primary" [routerLink]="['/studio/content', event.projectId]" (click)="closePeek()">{{ 'Open article' | t }}</a>
             }
             @if (event.kind === 'plan_item') {
               <a class="au-btn au-btn--secondary" routerLink="/studio/plan" [queryParams]="{ plan: event.planId, item: event.id }" (click)="closePeek()">
@@ -284,25 +286,25 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 
           @if (event.kind === 'plan_item') {
             <details class="cal-why" (toggle)="loadWhy($event, event)">
-              <summary><app-icon name="info"></app-icon>Por qué está en el plan y cómo decide Auctorio</summary>
+              <summary><app-icon name="info"></app-icon>{{ 'Por qué está en el plan y cómo decide Auctorio' | t }}</summary>
               @if (why?.item?.id === event.id) {
                 <app-keyword-why [view]="why"></app-keyword-why>
                 <app-plan-decision-guide [view]="why"></app-plan-decision-guide>
               } @else if (whyError) {
                 <p class="cal-sheet__error">{{ whyError }}</p>
                 <app-plan-decision-guide></app-plan-decision-guide>
-              } @else { <p>Cargando…</p> }
+              } @else { <p>{{ 'Cargando…' | t }}</p> }
             </details>
           }
 
-          <div class="cal-sheet__list" role="group" aria-label="Article actions">
+          <div class="cal-sheet__list" role="group" [attr.aria-label]="'Article actions' | t">
             @if (isQueuedBrief(event)) {
-              <button type="button" class="cal-action" (click)="openInstructions(event)"><app-icon name="edit"></app-icon>Instructions for the writer</button>
-              <button type="button" class="cal-action" (click)="startTopic(event)" [attr.aria-expanded]="topicId === event.id"><app-icon name="refresh"></app-icon>Change topic</button>
+              <button type="button" class="cal-action" (click)="openInstructions(event)"><app-icon name="edit"></app-icon>{{ 'Instructions for the writer' | t }}</button>
+              <button type="button" class="cal-action" (click)="startTopic(event)" [attr.aria-expanded]="topicId === event.id"><app-icon name="refresh"></app-icon>{{ 'Change topic' | t }}</button>
               @if (topicId === event.id) {
                 <form class="cal-inline" (ngSubmit)="confirmTopic(event)" (keydown.escape)="$event.stopPropagation(); topicId = ''">
                   <label class="au-field au-mb-0">
-                    <span class="au-field__label">New keyword</span>
+                    <span class="au-field__label">{{ 'New keyword' | t }}</span>
                     <input class="au-input" type="text" name="topic" maxlength="120" [(ngModel)]="topicText" required />
                   </label>
                   <button class="au-btn au-btn--primary au-btn--sm" type="submit" [disabled]="!topicText.trim() || topicSaving">{{ topicSaving ? 'Saving…' : 'Change' }}</button>
@@ -310,19 +312,19 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
               }
             }
             @if (event.kind !== 'social_draft' && event.status !== 'published' && event.status !== 'canceled') {
-              <button type="button" class="cal-action" (click)="startMove(event)" [attr.aria-expanded]="movingId === event.id"><app-icon name="clock"></app-icon>Move to another date</button>
+              <button type="button" class="cal-action" (click)="startMove(event)" [attr.aria-expanded]="movingId === event.id"><app-icon name="clock"></app-icon>{{ 'Move to another date' | t }}</button>
               @if (movingId === event.id) {
                 <form class="cal-inline" (ngSubmit)="confirmMove(event)" (keydown.escape)="$event.stopPropagation(); cancelMove()">
                   <label class="au-field au-mb-0">
                     <span class="au-field__label">Move to ({{ timeZone }})</span>
                     <input class="au-input" type="datetime-local" name="moveTo" [(ngModel)]="moveTo" required />
                   </label>
-                  <button class="au-btn au-btn--primary au-btn--sm" type="submit" [disabled]="!moveTo">Move</button>
+                  <button class="au-btn au-btn--primary au-btn--sm" type="submit" [disabled]="!moveTo">{{ 'Move' | t }}</button>
                 </form>
               }
             }
             @if (isQueuedBrief(event)) {
-              <button type="button" class="cal-action cal-action--danger" (click)="deleteItem(event)"><app-icon name="trash"></app-icon>Delete</button>
+              <button type="button" class="cal-action cal-action--danger" (click)="deleteItem(event)"><app-icon name="trash"></app-icon>{{ 'Delete' | t }}</button>
             }
           </div>
         </div>
@@ -331,10 +333,10 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 
     <dialog #keywordsDialog class="au-dialog cal-dialog" aria-labelledby="keywords-title">
       <form (ngSubmit)="addKeywords()">
-        <h2 class="au-dialog__title" id="keywords-title">Add keywords</h2>
-        <p class="au-dialog__body">One per line, up to 50. Each becomes an article on the next free day. Repeats, close variants and off-topic ones are skipped</p>
+        <h2 class="au-dialog__title" id="keywords-title">{{ 'Add keywords' | t }}</h2>
+        <p class="au-dialog__body">{{ 'One per line, up to 50. Each becomes an article on the next free day. Repeats, close variants and off-topic ones are skipped' | t }}</p>
         <label class="au-field">
-          <span class="au-field__label">Keywords</span>
+          <span class="au-field__label">{{ 'Keywords' | t }}</span>
           <textarea class="au-input cal-dialog__area" name="keywords" rows="8" [(ngModel)]="keywordsText" required aria-describedby="keywords-count"></textarea>
           <span class="au-hint" id="keywords-count">{{ keywordList.length }} / 50{{ keywordList.length > 50 ? ' (too many)' : '' }}</span>
         </label>
@@ -349,7 +351,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
           </div>
         }
         <div class="au-dialog__actions">
-          <button class="au-btn au-btn--secondary" type="button" (click)="keywordsDialog.close()">Close</button>
+          <button class="au-btn au-btn--secondary" type="button" (click)="keywordsDialog.close()">{{ 'Close' | t }}</button>
           <button class="au-btn au-btn--primary" type="submit" [disabled]="addingKeywords || !keywordList.length || keywordList.length > 50">
             {{ addingKeywords ? 'Adding…' : 'Add to calendar' }}
           </button>
@@ -359,39 +361,39 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 
     <dialog #scheduleDialog class="au-dialog cal-dialog" aria-labelledby="schedule-title">
       <form (ngSubmit)="createFromCalendar()">
-        <h2 class="au-dialog__title" id="schedule-title">Schedule a publication</h2>
-        <p class="au-dialog__body">Social channels need an approved social piece on the content</p>
+        <h2 class="au-dialog__title" id="schedule-title">{{ 'Schedule a publication' | t }}</h2>
+        <p class="au-dialog__body">{{ 'Social channels need an approved social piece on the content' | t }}</p>
         <label class="au-field">
-          <span class="au-field__label">Content</span>
+          <span class="au-field__label">{{ 'Content' | t }}</span>
           <select class="au-select" name="projectId" [(ngModel)]="draft.projectId" required>
-            <option value="" disabled>Select content</option>
+            <option value="" disabled>{{ 'Select content' | t }}</option>
             @for (project of projects; track project.id) { <option [value]="project.id">{{ project.title }}</option> }
           </select>
         </label>
         <label class="au-field">
-          <span class="au-field__label">Channel</span>
+          <span class="au-field__label">{{ 'Channel' | t }}</span>
           <select class="au-select" name="channel" [(ngModel)]="draft.channel">
             <option value="website">Website ({{ siteName }})</option>
-            <option value="x">X</option>
-            <option value="instagram">Instagram</option>
+            <option value="x">{{ 'X' | t }}</option>
+            <option value="instagram">{{ 'Instagram' | t }}</option>
           </select>
         </label>
         @if (draft.channel !== 'website') {
           <label class="au-field">
-            <span class="au-field__label">Account</span>
+            <span class="au-field__label">{{ 'Account' | t }}</span>
             <select class="au-select" name="accountId" [(ngModel)]="draft.accountId">
-              <option value="">Default account</option>
+              <option value="">{{ 'Default account' | t }}</option>
               @for (account of accountsForChannel; track account.id) { <option [value]="account.id">{{ account.displayName }}</option> }
             </select>
           </label>
         }
         <label class="au-field">
-          <span class="au-field__label">When</span>
+          <span class="au-field__label">{{ 'When' | t }}</span>
           <input class="au-input" type="datetime-local" name="scheduledFor" [(ngModel)]="draft.scheduledFor" required aria-describedby="schedule-tz" />
           <span class="au-hint" id="schedule-tz">{{ timeZone }}</span>
         </label>
         <div class="au-dialog__actions">
-          <button class="au-btn au-btn--secondary" type="button" (click)="scheduleDialog.close()">Cancel</button>
+          <button class="au-btn au-btn--secondary" type="button" (click)="scheduleDialog.close()">{{ 'Cancel' | t }}</button>
           <button class="au-btn au-btn--primary" type="submit" [disabled]="creating">{{ creating ? 'Scheduling…' : 'Schedule' }}</button>
         </div>
       </form>
@@ -400,19 +402,19 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
     <dialog #instructionsDialog class="au-dialog cal-dialog" aria-labelledby="instructions-title" (close)="instructionsFor = null">
       @if (instructionsFor; as item) {
         <form (ngSubmit)="saveInstructions()">
-          <h2 class="au-dialog__title" id="instructions-title">Instructions for the writer</h2>
+          <h2 class="au-dialog__title" id="instructions-title">{{ 'Instructions for the writer' | t }}</h2>
           <p class="au-dialog__body">{{ item.title }}</p>
           <label class="au-field">
-            <span class="au-field__label">Instructions</span>
-            <textarea class="au-input" name="instructions" rows="5" maxlength="2000" [(ngModel)]="instructions.text" placeholder="What to cover, what to avoid, the tone"></textarea>
+            <span class="au-field__label">{{ 'Instructions' | t }}</span>
+            <textarea class="au-input" name="instructions" rows="5" maxlength="2000" [(ngModel)]="instructions.text" [placeholder]="'What to cover, what to avoid, the tone' | t"></textarea>
           </label>
           <label class="au-field">
-            <span class="au-field__label">Reference URL (optional)</span>
-            <input class="au-input" type="url" name="referenceUrl" maxlength="500" [(ngModel)]="instructions.url" placeholder="https://" aria-describedby="reference-hint" />
-            <span class="au-hint" id="reference-hint">A page to take as a model. It is not copied</span>
+            <span class="au-field__label">{{ 'Reference URL (optional)' | t }}</span>
+            <input class="au-input" type="url" name="referenceUrl" maxlength="500" [(ngModel)]="instructions.url" [placeholder]="'https://' | t" aria-describedby="reference-hint" />
+            <span class="au-hint" id="reference-hint">{{ 'A page to take as a model. It is not copied' | t }}</span>
           </label>
           <div class="au-dialog__actions">
-            <button class="au-btn au-btn--secondary" type="button" (click)="closeInstructions()">Cancel</button>
+            <button class="au-btn au-btn--secondary" type="button" (click)="closeInstructions()">{{ 'Cancel' | t }}</button>
             <button class="au-btn au-btn--primary" type="submit" [disabled]="instructions.saving">{{ instructions.saving ? 'Saving…' : 'Save' }}</button>
           </div>
         </form>
@@ -424,7 +426,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
     /* Agenda */
     .cal-agenda { border: 1px solid var(--cal-line); border-radius: var(--cal-r); background: var(--cal-cell); overflow: hidden; }
     .cal-agenda__group + .cal-agenda__group { border-top: 1px solid var(--cal-line); }
-    .cal-channel-heading { display: block; margin: 4px 0; padding: 4px 6px; border-top: 1px solid var(--cal-line); color: var(--au-muted); font-size: 12px; font-weight: 600; }
+    .cal-channel-heading { display: block; margin: 4px 0; padding: 4px 6px; border-top: 1px solid var(--cal-line); color: var(--au-muted); font-size: 12px; font-weight: 500; }
     .cal-channel-heading--agenda { margin: 0; padding: 8px 12px; }
     .cal-agenda__date { position: sticky; top: 0; z-index: 1; margin: 0; padding: 12px 16px 8px; background: var(--cal-cell); font-size: 13px; font-weight: 500; color: var(--au-text-2); }
     .cal-row { display: grid; grid-template-columns: 56px 112px minmax(0, 1fr) minmax(0, 320px) auto; align-items: center; gap: 16px; padding: 8px 16px; border-top: 1px solid var(--cal-line); transition: background-color .15s ease; }
@@ -463,7 +465,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
     .cal-sheet__inner { display: flex; flex-direction: column; gap: 20px; padding: 20px 24px 32px; }
     .cal-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .cal-sheet__state { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--au-muted); }
-    .cal-sheet__title { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; }
+    .cal-sheet__title { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 500; }
     .cal-facts { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--cal-line); }
     .cal-facts div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--cal-line); font-size: 13px; }
     .cal-facts dt { color: var(--au-muted); }
@@ -473,7 +475,7 @@ const COMPACT = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
     .cal-sheet__error app-icon, .cal-sheet__link app-icon { width: 16px; height: 16px; flex: none; }
     .cal-sheet__link { display: flex; gap: 8px; font-size: 13px; color: var(--au-brand); overflow-wrap: anywhere; }
     .cal-sheet__actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .cal-why { border-top: 1px solid var(--cal-line); padding: 12px 0; display: grid; gap: 12px; } .cal-why > summary { display: flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 600; }
+    .cal-why { border-top: 1px solid var(--cal-line); padding: 12px 0; display: grid; gap: 12px; } .cal-why > summary { display: flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 500; }
     .cal-sheet__list { display: flex; flex-direction: column; border-top: 1px solid var(--cal-line); }
     .cal-action { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; border: 0; border-bottom: 1px solid var(--cal-line); background: none; color: var(--au-text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; transition: background-color .15s ease; }
     .cal-action:hover { background: var(--au-surface-2); }
@@ -494,6 +496,8 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly planning = inject(PlanningApiService);
   private readonly appContext = inject(AppContextService);
   private readonly toast = inject(ToastService);
+  private readonly i18n = inject(StudioI18nService);
+  get locale(): string { return this.i18n.lang() === 'es' ? 'es-ES' : 'en-US'; }
   private readonly context = inject(EditorialContextService);
   private readonly confirm = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute, { optional: true });
@@ -508,7 +512,8 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
     { key: 'day', label: 'Day' },
     { key: 'list', label: 'List' },
   ];
-  readonly weekdayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  // 2024-01-01 was a Monday
+  get weekdayNames(): string[] { return [0, 1, 2, 3, 4, 5, 6].map((i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(this.locale, { timeZone: 'UTC', weekday: 'short' })); }
   viewMode: CalendarView = 'next30';
   readonly chipFilters: Array<{ key: ChipFilter; label: string }> = [
     { key: 'all', label: 'All' },
@@ -562,11 +567,11 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
   get rangeLabel(): string {
     const { from, to } = this.range();
     const last = new Date(to.getTime() - 1);
-    if (this.viewMode === 'month') return from.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    if (this.viewMode === 'day') return from.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    if (this.viewMode === 'month') return from.toLocaleDateString(this.locale, { month: 'long', year: 'numeric' });
+    if (this.viewMode === 'day') return from.toLocaleDateString(this.locale, { weekday: 'long', month: 'long', day: 'numeric' });
     const sameYear = from.getFullYear() === last.getFullYear();
-    const start = from.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
-    return `${start} – ${last.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    const start = from.toLocaleDateString(this.locale, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+    return `${start} – ${last.toLocaleDateString(this.locale, { month: 'short', day: 'numeric', year: 'numeric' })}`;
   }
 
   ngOnInit(): void {
@@ -659,7 +664,7 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
         const state = policy.state === 'paused' ? 'Paused'
           : policy.state === 'degraded' ? 'Degraded'
           : policy.enabled ? 'Enabled' : 'Disabled';
-        this.automationLabel = `${mode} · ${state}`;
+        this.automationLabel = `${this.i18n.t(mode)} · ${this.i18n.t(state)}`;
       },
       error: () => (this.automationLabel = ''),
     });
@@ -694,7 +699,7 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
     return Array.from(byDate.entries())
       .sort(([a], [b]) => (a === 'unscheduled' ? 1 : b === 'unscheduled' ? -1 : a.localeCompare(b)))
       .map(([key, entries]) => ({
-        label: key === 'unscheduled' ? 'Unscheduled' : new Date(`${key}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }),
+        label: key === 'unscheduled' ? 'Unscheduled' : new Date(`${key}T12:00:00Z`).toLocaleDateString(this.locale, { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }),
         entries: entries.sort(this.compareDayEvents).map((item) => ({ item })),
       }));
   }
@@ -749,7 +754,7 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   dayLabel(date: Date): string {
-    return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    return date.toLocaleDateString(this.locale, { weekday: 'long', month: 'long', day: 'numeric' });
   }
 
   ariaLabel(event: CalendarEvent): string {
@@ -772,7 +777,7 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   peekWhen(event: CalendarEvent): string {
     if (!event.scheduledFor) return 'Unscheduled';
-    const day = new Date(`${localDate(event.scheduledFor, this.timeZone)}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+    const day = new Date(`${localDate(event.scheduledFor, this.timeZone)}T12:00:00Z`).toLocaleDateString(this.locale, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
     return `${day}, ${localTime(event.scheduledFor, this.timeZone)} (${this.timeZone})`;
   }
 
@@ -885,7 +890,7 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async deleteItem(event: CalendarEvent): Promise<void> {
     this.closePeek();
-    const ok = await this.confirm.confirm({ title: 'Delete this article?', message: `"${event.title}" leaves the calendar. Nothing has been written for it yet.`, confirmLabel: 'Delete', danger: true });
+    const ok = await this.confirm.confirm({ title: 'Delete this article?', message: tr('"{title}" leaves the calendar. Nothing has been written for it yet.', { title: event.title }), confirmLabel: 'Delete', danger: true });
     if (!ok) return;
     this.planning.deleteItem(event.id).subscribe({
       next: () => {
@@ -926,7 +931,7 @@ export class CalendarPageComponent implements OnInit, AfterViewInit, OnDestroy {
         this.keywordsResult = result;
         if (result.created.length) {
           this.keywordsText = '';
-          this.toast.success(`${result.created.length} article${result.created.length === 1 ? '' : 's'} added to the calendar.`);
+          this.toast.success(tr(result.created.length === 1 ? '{count} article added to the calendar.' : '{count} articles added to the calendar.', { count: result.created.length }));
           this.load(true);
         }
       },

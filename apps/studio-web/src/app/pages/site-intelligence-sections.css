@@ -1,51 +1,51 @@
 /* Pilares, señales SEO e inventario de advanced.css. */
-.profile-reference .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; margin:0 0 17px; }
-.profile-reference .kpi { border:1px solid #e8e2eb; border-radius:13px; background:var(--paper); padding:16px 16px 13px; box-shadow:var(--sh); min-width:0; }
-.profile-reference .kpi .top { display:flex; align-items:center; gap:7px; font-size:11px; color: #5c5a78; font-weight:650; }
-.profile-reference .kpi .top app-icon { color:#8a75bf; }
-.profile-reference .kpi .number { font-size:27px; line-height:1.1; font-weight:800; letter-spacing:-.025em; margin:10px 0 6px; font-variant-numeric:tabular-nums; }
-.profile-reference .kpi .foot { font-size:10px; color: #5c5a78; }
+.profile-reference .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:0 0 16px; }
+.profile-reference .kpi { border:1px solid var(--au-border); border-radius:13px; background:var(--paper); padding:16px 16px 12px; box-shadow:var(--sh); min-width:0; }
+.profile-reference .kpi .top { display:flex; align-items:center; gap:8px; font-size:11px; color: var(--au-muted); font-weight: 500; }
+.profile-reference .kpi .top app-icon { color:var(--au-muted); }
+.profile-reference .kpi .number { font-size:27px; line-height:1.1; font-weight: 500; letter-spacing:-.025em; margin:10px 0 6px; font-variant-numeric:tabular-nums; }
+.profile-reference .kpi .foot { font-size:10px; color: var(--au-muted); }
 .profile-reference .badge.danger { background:var(--redbg); color:var(--red); }
-.profile-reference .filter-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 13px; }
+.profile-reference .filter-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
 .profile-reference .search { min-width:180px; flex:1 1 240px; position:relative; }
-.profile-reference .search app-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); color: #5c5a78; width:14px; height:14px; }
+.profile-reference .search app-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); color: var(--au-muted); width:14px; height:14px; }
 .profile-reference .search input { padding-left:34px; }
-.profile-reference .meter { height:7px; background:#ece9f2; border-radius:9px; overflow:hidden; }
+.profile-reference .meter { height:7px; background:var(--au-surface); border-radius:9px; overflow:hidden; }
 .profile-reference .meter span { display:block; height:100%; background:var(--au-brand); border-radius:9px; max-width:100%; }
 .profile-reference .row-list { list-style:none; margin:0; padding:0; }
-.profile-reference .row-list>li { padding:12px 0; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:13px; min-width:0; }
+.profile-reference .row-list>li { padding:12px 0; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; }
 .profile-reference .row-list>li:last-child { border:0; }
 .profile-reference .row-main { min-width:0; display:flex; align-items:flex-start; gap:10px; }
 .profile-reference .row-main>div { min-width:0; }
-.profile-reference .row-title { display:block; font-weight:770; font-size:12px; color:#29233c; line-height:1.4; }
-.profile-reference .row-desc { color: #5c5a78; font-size:11px; margin:3px 0 0; }
-.profile-reference .row-icon { width:35px; height:35px; display:grid; place-items:center; border-radius:10px; background:#f1ecff; color:#6753d3; flex:0 0 auto; }
-.profile-reference .row-icon.red { background:#fff0ef; color:#bb5c57; }
+.profile-reference .row-title { display:block; font-weight: 500; font-size:12px; color:var(--au-text); line-height:1.4; }
+.profile-reference .row-desc { color: var(--au-muted); font-size:11px; margin:3px 0 0; }
+.profile-reference .row-icon { width:35px; height:35px; display:grid; place-items:center; border-radius:10px; background:var(--au-surface); color:var(--au-muted); flex:0 0 auto; }
+.profile-reference .row-icon.red { background:var(--au-danger-soft); color:var(--au-danger); }
 .profile-reference .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:10px; }
 .profile-reference .table { width:100%; border-collapse:collapse; font-size:11px; min-width:580px; }
-.profile-reference .table th { background:#f8f6fa; color: #5c5a78; font-weight:770; text-align:left; padding:11px; border-bottom:1px solid var(--line); white-space:nowrap; }
-.profile-reference .table td { padding:11px; border-bottom:1px solid #f0edf1; vertical-align:middle; color:#4f475e; }
+.profile-reference .table th { background:var(--au-surface); color: var(--au-muted); font-weight: 500; text-align:left; padding:12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.profile-reference .table td { padding:12px; border-bottom:1px solid var(--au-border); vertical-align:middle; color:var(--au-text); }
 .profile-reference .table tr:last-child td { border-bottom:0; }
-.profile-reference .table tr:hover td { background:#fdfbff; }
-.profile-reference .table td strong { color:#2c2542; }
+.profile-reference .table tr:hover td { background:var(--au-surface-solid); }
+.profile-reference .table td strong { color:var(--au-text); }
 .profile-reference .table td.actions { text-align:right; white-space:nowrap; }
-.profile-reference .table .smtext { color: #5c5a78; font-size:10px; }
+.profile-reference .table .smtext { color: var(--au-muted); font-size:10px; }
 .profile-reference .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .profile-reference .pillars { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.profile-reference .pillar { border:1px solid #eae3ef; border-radius:12px; padding:14px; background:#fff; }
+.profile-reference .pillar { border:1px solid var(--au-border); border-radius:12px; padding:14px; background:var(--au-surface-solid); }
 .profile-reference .pillar-h { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
-.profile-reference .pillar h3 { margin:0; font-size:13px; font-weight:780; }
-.profile-reference .pillar p { color: #5c5a78; font-size:11px; margin:5px 0 12px; }
+.profile-reference .pillar h3 { margin:0; font-size:13px; font-weight: 500; }
+.profile-reference .pillar p { color: var(--au-muted); font-size:11px; margin:4px 0 12px; }
 .profile-reference .pillar-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
-.profile-reference .tag-list { display:flex; flex-wrap:wrap; gap:5px; margin-top:10px; }
-.profile-reference .tag-list span { background:#f4f2f7; border-radius:7px; padding:3px 7px; color: #5c5a78; font-size:10px; }
+.profile-reference .tag-list { display:flex; flex-wrap:wrap; gap:4px; margin-top:10px; }
+.profile-reference .tag-list span { background:var(--au-surface); border-radius:7px; padding:3px 8px; color: var(--au-muted); font-size:10px; }
 
 .profile-reference { --red: #b91c1c; --redbg: #fff0ef; }
 .profile-reference .kpi dd { margin-inline: 0; }
 .profile-reference .kpi app-icon { width: 14px; height: 14px; }
 .profile-reference .pillar-h > div { min-width: 0; overflow-wrap: anywhere; }
 .profile-reference .pillar .meter { margin-top: 8px; }
-.profile-reference .pillar-foot { color: #5c5a78; font-size: 11px; }
+.profile-reference .pillar-foot { color: var(--au-muted); font-size: 11px; }
 .profile-reference .row-icon app-icon { width: 16px; height: 16px; }
 .profile-reference .search { min-width: min(100%, 180px); }
 .profile-reference .search .input { padding-left: 34px; }

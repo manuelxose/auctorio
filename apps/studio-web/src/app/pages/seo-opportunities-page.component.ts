@@ -1,3 +1,5 @@
+import { tr } from '../services/studio-i18n.service';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +20,7 @@ const PAGE_SIZE = 25;
   selector: 'app-seo-opportunities-page',
   standalone: true,
   providers: SEO_LOCALE,
-  imports: [CommonModule, FormsModule, AppDrawerDirective, RouterLink, AppIconComponent, AppEmptyStateComponent, AppPagerComponent],
+  imports: [TPipe, CommonModule, FormsModule, AppDrawerDirective, RouterLink, AppIconComponent, AppEmptyStateComponent, AppPagerComponent],
   styles: [`
     .so-table { min-width: 860px; }
     .so-title { max-width: 260px; }
@@ -41,87 +43,87 @@ const PAGE_SIZE = 25;
     <section class="au-page advanced-page advanced-jobs">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Auctorio / Inteligencia SEO</p>
-          <h1 class="au-page__title">Oportunidades SEO</h1>
-          <p class="au-page__subtitle">Qué hacer en tu sitio, con qué datos se decide y con cuánta confianza.</p>
+          <p class="au-page__eyebrow">{{ 'Auctorio / Inteligencia SEO' | t }}</p>
+          <h1 class="au-page__title">{{ 'Oportunidades SEO' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Qué hacer en tu sitio, con qué datos se decide y con cuánta confianza.' | t }}</p>
         </div>
         <div class="au-page__actions">
-          <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/settings/seo" [queryParams]="{ tab: 'optimization' }">Qué se valora</a>
+          <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/settings/seo" [queryParams]="{ tab: 'optimization' }">{{ 'Qué se valora' | t }}</a>
           @if (canManage()) { <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!!busy()" (click)="analyze()"><app-icon name="refresh"></app-icon>{{ busy() === 'analyze' ? 'Analizando…' : 'Analizar ahora' }}</button> }
         </div>
       </header>
 
       @if (failed(); as reason) {
-        <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">Reintentar</button></div>
+        <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">{{ 'Reintentar' | t }}</button></div>
       } @else if (loaded()) {
-        <dl class="advanced-kpis" aria-label="Resumen de oportunidades">
-          <div class="au-stat"><dt class="au-stat__label">Abiertas</dt><dd class="au-stat__value">{{ count('open') }}</dd><dd class="au-stat__note">Esperan tu decisión</dd></div>
-          <div class="au-stat"><dt class="au-stat__label">Aprobadas</dt><dd class="au-stat__value">{{ count('approved') + count('planned') }}</dd><dd class="au-stat__note">Por hacer o en el plan</dd></div>
-          <div class="au-stat"><dt class="au-stat__label">En espera</dt><dd class="au-stat__value">{{ count('deferred') }}</dd><dd class="au-stat__note">Aplazadas o frenadas por las protecciones</dd></div>
-          <div class="au-stat advanced-stat--good"><dt class="au-stat__label">Hechas</dt><dd class="au-stat__value">{{ count('completed') }}</dd><dd class="au-stat__note">Con su resultado en medición</dd></div>
+        <dl class="advanced-kpis" [attr.aria-label]="'Resumen de oportunidades' | t">
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Abiertas' | t }}</dt><dd class="au-stat__value">{{ count('open') }}</dd><dd class="au-stat__note">{{ 'Esperan tu decisión' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Aprobadas' | t }}</dt><dd class="au-stat__value">{{ count('approved') + count('planned') }}</dd><dd class="au-stat__note">{{ 'Por hacer o en el plan' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'En espera' | t }}</dt><dd class="au-stat__value">{{ count('deferred') }}</dd><dd class="au-stat__note">{{ 'Aplazadas o frenadas por las protecciones' | t }}</dd></div>
+          <div class="au-stat advanced-stat--good"><dt class="au-stat__label">{{ 'Hechas' | t }}</dt><dd class="au-stat__value">{{ count('completed') }}</dd><dd class="au-stat__note">{{ 'Con su resultado en medición' | t }}</dd></div>
         </dl>
       }
 
       @if (connection(); as c) {
         @if (c.status !== 'active') {
-          <div class="au-banner au-banner--info" role="status"><app-icon name="info"></app-icon><span class="au-banner__text">{{ c.configured ? 'Search Console no está conectado: solo se ven oportunidades del sitio, los competidores y la investigación.' : 'Esta plataforma no tiene configurado Search Console: solo se ven oportunidades del sitio, los competidores y la investigación.' }}</span><a class="au-banner__action" routerLink="/studio/settings/seo" [queryParams]="{ tab: 'data' }">Ajustes</a></div>
+          <div class="au-banner au-banner--info" role="status"><app-icon name="info"></app-icon><span class="au-banner__text">{{ c.configured ? 'Search Console no está conectado: solo se ven oportunidades del sitio, los competidores y la investigación.' : 'Esta plataforma no tiene configurado Search Console: solo se ven oportunidades del sitio, los competidores y la investigación.' }}</span><a class="au-banner__action" routerLink="/studio/settings/seo" [queryParams]="{ tab: 'data' }">{{ 'Ajustes' | t }}</a></div>
         }
       }
 
       <section class="au-panel au-panel--padded" aria-labelledby="so-list">
         <div class="advanced-card-header">
-          <h2 class="au-panel__title" id="so-list">Trabajo propuesto</h2>
-          <p>La puntuación ordena el trabajo; no es una probabilidad de posicionar.</p>
+          <h2 class="au-panel__title" id="so-list">{{ 'Trabajo propuesto' | t }}</h2>
+          <p>{{ 'La puntuación ordena el trabajo; no es una probabilidad de posicionar.' | t }}</p>
         </div>
-        <div class="au-tabs" role="group" aria-label="Estado">
+        <div class="au-tabs" role="group" [attr.aria-label]="'Estado' | t">
           @for (key of tabs(); track key) {
             <button class="au-tab" type="button" [class.is-active]="status() === key" [attr.aria-pressed]="status() === key" (click)="status.set(key); page.set(1)">{{ plural(statuses[key]) }} <span class="au-tab__count">{{ count(key) }}</span></button>
           }
         </div>
         <div class="au-toolbar advanced-filter-bar" role="search">
-          <label class="au-search au-flex-1"><app-icon name="search"></app-icon><input class="au-search__input" type="search" placeholder="Buscar consulta o página…" aria-label="Buscar oportunidades" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(1)" /></label>
-          <select class="au-select" aria-label="Crear o mejorar" [ngModel]="work()" (ngModelChange)="work.set($event); page.set(1)"><option value="">Crear y mejorar</option><option value="create">Crear contenido</option><option value="improve">Mejorar lo existente</option></select>
-          <select class="au-select" aria-label="Acción" [ngModel]="action()" (ngModelChange)="action.set($event); page.set(1)">
-            <option value="">Todas las acciones</option>
+          <label class="au-search au-flex-1"><app-icon name="search"></app-icon><input class="au-search__input" type="search" [placeholder]="'Buscar consulta o página…' | t" [attr.aria-label]="'Buscar oportunidades' | t" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(1)" /></label>
+          <select class="au-select" [attr.aria-label]="'Crear o mejorar' | t" [ngModel]="work()" (ngModelChange)="work.set($event); page.set(1)"><option value="">{{ 'Crear y mejorar' | t }}</option><option value="create">{{ 'Crear contenido' | t }}</option><option value="improve">{{ 'Mejorar lo existente' | t }}</option></select>
+          <select class="au-select" [attr.aria-label]="'Acción' | t" [ngModel]="action()" (ngModelChange)="action.set($event); page.set(1)">
+            <option value="">{{ 'Todas las acciones' | t }}</option>
             @for (key of actionKeys(); track key) { <option [value]="key">{{ actions[key] ?? key }}</option> }
           </select>
-          <select class="au-select" aria-label="Intención" [ngModel]="intent()" (ngModelChange)="intent.set($event); page.set(1)"><option value="">Toda intención</option><option value="unknown">Sin intención conocida</option>@for (key of intentKeys(); track key) { <option [value]="key">{{ intents[key] ?? key }}</option> }</select>
-          @if (marketKeys().length > 1) { <select class="au-select" aria-label="Mercado" [ngModel]="market()" (ngModelChange)="market.set($event); page.set(1)"><option value="">Todos los mercados</option>@for (key of marketKeys(); track key) { <option [value]="key">{{ key }}</option> }</select> }
-          <select class="au-select" aria-label="Confianza" [ngModel]="confidence()" (ngModelChange)="confidence.set($event); page.set(1)"><option value="">Toda confianza</option><option value="high">Confianza 50 o más</option><option value="low">Confianza menor de 50</option><option value="unknown">Confianza desconocida</option></select>
-          <select class="au-select" aria-label="Ordenar" [ngModel]="sort()" (ngModelChange)="sort.set($event); page.set(1)"><option value="priority">Prioridad</option><option value="score">Puntuación</option><option value="relevance">Relevancia para el negocio</option><option value="value">Valor potencial</option><option value="confidence">Confianza</option></select>
+          <select class="au-select" [attr.aria-label]="'Intención' | t" [ngModel]="intent()" (ngModelChange)="intent.set($event); page.set(1)"><option value="">{{ 'Toda intención' | t }}</option><option value="unknown">{{ 'Sin intención conocida' | t }}</option>@for (key of intentKeys(); track key) { <option [value]="key">{{ intents[key] ?? key }}</option> }</select>
+          @if (marketKeys().length > 1) { <select class="au-select" [attr.aria-label]="'Mercado' | t" [ngModel]="market()" (ngModelChange)="market.set($event); page.set(1)"><option value="">{{ 'Todos los mercados' | t }}</option>@for (key of marketKeys(); track key) { <option [value]="key">{{ key }}</option> }</select> }
+          <select class="au-select" [attr.aria-label]="'Confianza' | t" [ngModel]="confidence()" (ngModelChange)="confidence.set($event); page.set(1)"><option value="">{{ 'Toda confianza' | t }}</option><option value="high">{{ 'Confianza 50 o más' | t }}</option><option value="low">{{ 'Confianza menor de 50' | t }}</option><option value="unknown">{{ 'Confianza desconocida' | t }}</option></select>
+          <select class="au-select" [attr.aria-label]="'Ordenar' | t" [ngModel]="sort()" (ngModelChange)="sort.set($event); page.set(1)"><option value="priority">{{ 'Prioridad' | t }}</option><option value="score">{{ 'Puntuación' | t }}</option><option value="relevance">{{ 'Relevancia para el negocio' | t }}</option><option value="value">{{ 'Valor potencial' | t }}</option><option value="confidence">{{ 'Confianza' | t }}</option></select>
         </div>
 
-        @if (!loaded()) { <div class="au-skeleton-list" aria-label="Cargando oportunidades">@for (row of [1, 2, 3]; track row) { <div class="au-skeleton" style="height: 52px"></div> }</div> }
+        @if (!loaded()) { <div class="au-skeleton-list" [attr.aria-label]="'Cargando oportunidades' | t">@for (row of [1, 2, 3]; track row) { <div class="au-skeleton" style="height: 52px"></div> }</div> }
         @else if (!shown().length && !failed()) {
-          <app-empty-state icon="competency" title="Ninguna oportunidad coincide" [text]="items().length ? 'Cambia el estado, los filtros o la búsqueda.' : 'Analiza el sitio, conecta Search Console o investiga para encontrar oportunidades.'"></app-empty-state>
+          <app-empty-state icon="competency" [title]="'Ninguna oportunidad coincide' | t" [text]="items().length ? 'Cambia el estado, los filtros o la búsqueda.' : 'Analiza el sitio, conecta Search Console o investiga para encontrar oportunidades.'"></app-empty-state>
         }
         @if (truncated()) { <p class="so-guard">Se muestran las {{ items().length }} con más prioridad de {{ total() }}.</p> }
         @if (shown().length) {
-          <div class="au-panel au-table-wrap au-table-wrap--scrollable" role="region" aria-label="Oportunidades SEO" tabindex="0">
+          <div class="au-panel au-table-wrap au-table-wrap--scrollable" role="region" [attr.aria-label]="'Oportunidades SEO' | t" tabindex="0">
             <table class="au-table au-table--hover au-table--keep-columns so-table">
               <thead>
                 <tr>
-                  <th scope="col">Oportunidad</th>
-                  <th scope="col">Acción</th>
-                  <th scope="col">Intención</th>
-                  <th scope="col" class="au-num">Relevancia</th>
-                  <th scope="col" class="au-num">Valor potencial</th>
-                  <th scope="col">Puntuación</th>
-                  <th scope="col">Confianza</th>
-                  <th scope="col" class="au-table__actions"><span class="au-visually-hidden">Acciones</span></th>
+                  <th scope="col">{{ 'Oportunidad' | t }}</th>
+                  <th scope="col">{{ 'Acción' | t }}</th>
+                  <th scope="col">{{ 'Intención' | t }}</th>
+                  <th scope="col" class="au-num">{{ 'Relevancia' | t }}</th>
+                  <th scope="col" class="au-num">{{ 'Valor potencial' | t }}</th>
+                  <th scope="col">{{ 'Puntuación' | t }}</th>
+                  <th scope="col">{{ 'Confianza' | t }}</th>
+                  <th scope="col" class="au-table__actions"><span class="au-visually-hidden">{{ 'Acciones' | t }}</span></th>
                 </tr>
               </thead>
               <tbody>
                 @for (item of paged(); track item.id) {
                   <tr [class.is-selected]="open() === item.id">
                     <td class="so-title">
-                      <button class="au-cell-title__name au-link-button" type="button" [title]="label(item)" (click)="show(item.id)">{{ label(item) }}</button>
+                      <button class="au-cell-title__name au-link-button" type="button" [title]="label(item)" (click)="show(item.id)">{{ label(item) | t }}</button>
                       @if (item.targetUrl; as url) { <a class="au-cell-title__meta" [href]="url" [title]="url" target="_blank" rel="noopener noreferrer">{{ path(url) }}</a> }
                       @else { <span class="au-cell-title__meta">Página nueva{{ item.market ? ' · ' + item.market : '' }}</span> }
                       @for (guard of item.explanation?.safeguards ?? []; track guard.code) { <p class="so-guard">{{ guard.detail }}</p> }
                     </td>
                     <td><span class="au-badge" [ngClass]="badge(item)">{{ actions[proposed(item)] ?? proposed(item) }}</span></td>
-                    <td>{{ intentLabel(item) }}</td>
+                    <td>{{ intentLabel(item) | t }}</td>
                     <td class="au-num">{{ relevance(item) === null ? 'Sin dato' : (relevance(item)! * 100 | number: '1.0-0') + ' %' }}</td>
                     <td class="au-num">{{ potential(item) === null ? 'Sin dato' : '+' + (potential(item) | number) + ' clics' }}</td>
                     <td>@if (item.score !== null) { <div class="so-score"><strong>{{ item.score }}</strong><div class="au-progress" aria-hidden="true"><span class="au-progress__bar" [style.width.%]="item.score"></span></div></div> } @else { Sin puntuar }</td>
@@ -129,9 +131,9 @@ const PAGE_SIZE = 25;
                     <td class="au-table__actions">
                       @if (canManage()) {
                         @if (item.status === 'open') { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, creates(item) ? 'plan' : 'approved')">{{ creates(item) ? 'Al plan' : 'Aprobar' }}</button> }
-                        @if (item.status === 'approved' && creates(item)) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'plan')">Al plan</button> }
-                        @if (item.status === 'approved' && revisable(item)) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'revise')">Preparar revisión</button> }
-                        @if (item.status === 'dismissed' || item.status === 'deferred') { <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'open')">Reabrir</button> }
+                        @if (item.status === 'approved' && creates(item)) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'plan')">{{ 'Al plan' | t }}</button> }
+                        @if (item.status === 'approved' && revisable(item)) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'revise')">{{ 'Preparar revisión' | t }}</button> }
+                        @if (item.status === 'dismissed' || item.status === 'deferred') { <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'open')">{{ 'Reabrir' | t }}</button> }
                       }
                     </td>
                   </tr>
@@ -147,30 +149,30 @@ const PAGE_SIZE = 25;
         <div class="au-drawer-backdrop" (click)="close()"></div>
         <aside class="au-drawer" appDrawer (closed)="close()" aria-labelledby="so-detail-title">
           <header class="au-drawer__head">
-            <h2 class="au-drawer__title" id="so-detail-title">{{ label(item) }}</h2>
-            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="close()" aria-label="Cerrar detalle"><app-icon name="close"></app-icon></button>
+            <h2 class="au-drawer__title" id="so-detail-title">{{ label(item) | t }}</h2>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="close()" [attr.aria-label]="'Cerrar detalle' | t"><app-icon name="close"></app-icon></button>
           </header>
           <dl class="so-facts">
-            <dt>Estado</dt><dd>{{ statuses[item.status] ?? item.status }} · {{ stages[item.stage] ?? item.stage }}</dd>
-            <dt>Origen</dt><dd>{{ origins[item.source] ?? item.source }}{{ item.analyzedAt ? ', valorada el ' + (item.analyzedAt | date: 'd/MM/y') : '' }}</dd>
-            <dt>Intención</dt><dd>{{ intentLabel(item) }}</dd>
-            @if (item.market) { <dt>Mercado</dt><dd>{{ item.market }}</dd> }
-            <dt>Acción</dt><dd>{{ actions[proposed(item)] ?? proposed(item) }}</dd>
-            @if (item.targetUrl; as url) { <dt>Página</dt><dd><a [href]="url" target="_blank" rel="noopener noreferrer">{{ path(url) }}</a></dd> }
-            <dt>Puntuación</dt><dd>{{ item.score ?? 'desconocida' }}</dd>
-            <dt>Confianza</dt><dd>{{ item.confidence ?? 'desconocida' }}</dd>
-            <dt>Esfuerzo</dt><dd>{{ efforts[item.explanation?.effort ?? ''] ?? 'desconocido' }}</dd>
+            <dt>{{ 'Estado' | t }}</dt><dd>{{ statuses[item.status] ?? item.status }} · {{ stages[item.stage] ?? item.stage }}</dd>
+            <dt>{{ 'Origen' | t }}</dt><dd>{{ origins[item.source] ?? item.source }}{{ item.analyzedAt ? ', valorada el ' + (item.analyzedAt | date: 'd/MM/y') : '' }}</dd>
+            <dt>{{ 'Intención' | t }}</dt><dd>{{ intentLabel(item) | t }}</dd>
+            @if (item.market) { <dt>{{ 'Mercado' | t }}</dt><dd>{{ item.market }}</dd> }
+            <dt>{{ 'Acción' | t }}</dt><dd>{{ actions[proposed(item)] ?? proposed(item) }}</dd>
+            @if (item.targetUrl; as url) { <dt>{{ 'Página' | t }}</dt><dd><a [href]="url" target="_blank" rel="noopener noreferrer">{{ path(url) }}</a></dd> }
+            <dt>{{ 'Puntuación' | t }}</dt><dd>{{ item.score ?? 'desconocida' }}</dd>
+            <dt>{{ 'Confianza' | t }}</dt><dd>{{ item.confidence ?? 'desconocida' }}</dd>
+            <dt>{{ 'Esfuerzo' | t }}</dt><dd>{{ efforts[item.explanation?.effort ?? ''] ?? 'desconocido' }}</dd>
           </dl>
           @if (item.explanation; as why) {
             <div class="so-detail">
               <p>{{ why.why }}</p>
               @for (guard of why.safeguards; track guard.code) { <p class="advanced-callout">{{ guard.detail }}</p> }
-              <div><h3>Por qué esta acción</h3><p>{{ why.action.reason }}</p></div>
-              <div><h3>Datos</h3><ul>@for (entry of why.evidence; track $index) { <li>{{ entry.metric }}: <strong>{{ entry.value ?? 'sin dato' }}</strong> <small>{{ data[entry.kind] }}{{ entry.period ? ' · ' + entry.period : '' }}{{ entry.note ? ' · ' + entry.note : '' }}</small></li> }</ul></div>
+              <div><h3>{{ 'Por qué esta acción' | t }}</h3><p>{{ why.action.reason }}</p></div>
+              <div><h3>{{ 'Datos' | t }}</h3><ul>@for (entry of why.evidence; track $index) { <li>{{ entry.metric }}: <strong>{{ entry.value ?? 'sin dato' }}</strong> <small>{{ data[entry.kind] }}{{ entry.period ? ' · ' + entry.period : '' }}{{ entry.note ? ' · ' + entry.note : '' }}</small></li> }</ul></div>
               <div><h3>Puntuación ({{ why.score.coverage * 100 | number: '1.0-0' }} % conocido)</h3><ul>@for (part of why.factors; track part.key) { <li>{{ factors[part.key] }}: <strong>{{ part.value === null ? 'desconocido' : (part.value * 100 | number: '1.0-0') + ' %' }}</strong> <small>{{ data[part.kind] }} · {{ part.detail }}</small></li> }</ul></div>
-              <div><h3>Confianza</h3><ul>@for (reason of why.confidence.reasons; track $index) { <li>{{ reason }}</li> }</ul></div>
-              @if (why.expected.clicks28d !== null) { <div><h3>Estimación</h3><p>Unos {{ why.expected.clicks28d | number }} clics más en 28 días {{ why.expected.scenario }}. Es un escenario, no una promesa.</p></div> }
-              @if (why.risks.length) { <div><h3>Riesgos</h3><ul>@for (risk of why.risks; track $index) { <li>{{ risk }}</li> }</ul></div> }
+              <div><h3>{{ 'Confianza' | t }}</h3><ul>@for (reason of why.confidence.reasons; track $index) { <li>{{ reason }}</li> }</ul></div>
+              @if (why.expected.clicks28d !== null) { <div><h3>{{ 'Estimación' | t }}</h3><p>Unos {{ why.expected.clicks28d | number }} clics más en 28 días {{ why.expected.scenario }}. Es un escenario, no una promesa.</p></div> }
+              @if (why.risks.length) { <div><h3>{{ 'Riesgos' | t }}</h3><ul>@for (risk of why.risks; track $index) { <li>{{ risk }}</li> }</ul></div> }
               <p><small>{{ why.externalData.detail }}</small></p>
               @for (done of item.actions; track done.actedAt) {
                 <div>
@@ -178,7 +180,7 @@ const PAGE_SIZE = 25;
                   @for (result of evaluations(done.evaluations); track result.window) {
                     <p>{{ result.window }} días: {{ result.pre.clicks | number }} → {{ result.post.clicks | number }} clics. {{ outcomes[result.outcome] }}</p>
                     <p><small>{{ result.uncertainty.join(' ') }}</small></p>
-                  } @empty { <p>Aún no hay 28 días completos que comparar.</p> }
+                  } @empty { <p>{{ 'Aún no hay 28 días completos que comparar.' | t }}</p> }
                 </div>
               }
             </div>
@@ -187,21 +189,21 @@ const PAGE_SIZE = 25;
             <div class="so-actions">
               @if (item.status === 'open') {
                 <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, creates(item) ? 'plan' : 'approved')">{{ creates(item) ? 'Llevar al plan' : 'Aprobar' }}</button>
-                @if (creates(item)) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'approved')">Aprobar sin planificar</button> }
-                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'deferred')">Aplazar</button>
-                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'dismissed')">Descartar</button>
+                @if (creates(item)) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'approved')">{{ 'Aprobar sin planificar' | t }}</button> }
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'deferred')">{{ 'Aplazar' | t }}</button>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'dismissed')">{{ 'Descartar' | t }}</button>
               }
               @if (item.status === 'approved') {
-                @if (creates(item)) { <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'plan')">Llevar al plan</button> }
-                @if (revisable(item)) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'revise')">Preparar revisión</button> }
-                <label class="au-field"><span class="au-field__label">Fecha del cambio</span><input class="au-input" type="date" [max]="today" [(ngModel)]="doneOn" /></label>
-                <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy() || !doneOn" (click)="act(item, 'done')">Marcar como hecha</button>
-                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'open')">Reabrir</button>
+                @if (creates(item)) { <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'plan')">{{ 'Llevar al plan' | t }}</button> }
+                @if (revisable(item)) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'revise')">{{ 'Preparar revisión' | t }}</button> }
+                <label class="au-field"><span class="au-field__label">{{ 'Fecha del cambio' | t }}</span><input class="au-input" type="date" [max]="today" [(ngModel)]="doneOn" /></label>
+                <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy() || !doneOn" (click)="act(item, 'done')">{{ 'Marcar como hecha' | t }}</button>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'open')">{{ 'Reabrir' | t }}</button>
               }
-              @if (item.status === 'dismissed' || item.status === 'deferred') { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'open')">Reabrir</button> }
-              @if (researchable(item)) { <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/seo-research" [queryParams]="{ topic: item.query ?? item.topic }">Investigar más</a> }
+              @if (item.status === 'dismissed' || item.status === 'deferred') { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(item, 'open')">{{ 'Reabrir' | t }}</button> }
+              @if (researchable(item)) { <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/seo-research" [queryParams]="{ topic: item.query ?? item.topic }">{{ 'Investigar más' | t }}</a> }
             </div>
-          } @else { <p class="so-guard">Tu rol puede consultarlas, pero no decidir sobre ellas.</p> }
+          } @else { <p class="so-guard">{{ 'Tu rol puede consultarlas, pero no decidir sobre ellas.' | t }}</p> }
         </aside>
       }
     </section>
@@ -377,7 +379,7 @@ export class SeoOpportunitiesPageComponent {
   analyze(): Promise<void> {
     return this.run('analyze', async (siteId) => {
       const result = await firstValueFrom(this.api.analyze(siteId));
-      this.toast.success(`${result.open} oportunidad(es) abiertas${result.firstPartyData ? '' : '. Aún no hay datos suficientes de Search Console'}.`);
+      this.toast.success(tr(result.firstPartyData ? '{open} oportunidad(es) abiertas.' : '{open} oportunidad(es) abiertas. Aún no hay datos suficientes de Search Console.', { open: result.open }));
     });
   }
   act(item: SeoOpportunity, action: SeoDecision | 'plan' | 'done' | 'revise'): Promise<void> {

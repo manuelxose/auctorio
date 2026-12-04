@@ -23,7 +23,7 @@
 
 /* Header */
 .sp-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-.sp-head__title { font-size: 28px; line-height: 1.15; font-weight: 600; margin: 0; }
+.sp-head__title { font-size: 28px; line-height: 1.15; font-weight: 500; margin: 0; }
 .sp-head__sub { margin: 4px 0 0; color: var(--au-muted); font-size: 13px; }
 .sp-head__actions { display: flex; gap: 8px; flex-wrap: wrap; }
 

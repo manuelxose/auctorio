@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -18,13 +19,13 @@ const SCOPE_LABEL: Record<CopilotCompetency['scope'], string> = {
 @Component({
   selector: 'app-competencies-page',
   standalone: true,
-  imports: [DatePipe, AppIconComponent],
+  imports: [TPipe, DatePipe, AppIconComponent],
   template: `
     <section class="au-page comp-settings">
     <header class="au-page__header">
-      <div><p class="au-page__eyebrow">Settings · Assistant</p>
-      <h1 class="au-page__title">Assistant tools</h1>
-      <p class="au-page__subtitle">What the copilot can do with your Studio data. Read tools answer from computed data. Write tools only prepare a change: nothing happens until you confirm it, and every confirmed change is audited.</p>
+      <div><p class="au-page__eyebrow">{{ 'Settings · Assistant' | t }}</p>
+      <h1 class="au-page__title">{{ 'Assistant tools' | t }}</h1>
+      <p class="au-page__subtitle">{{ 'What the copilot can do with your Studio data. Read tools answer from computed data. Write tools only prepare a change: nothing happens until you confirm it, and every confirmed change is audited.' | t }}</p>
       </div>
     </header>
 
@@ -33,24 +34,24 @@ const SCOPE_LABEL: Record<CopilotCompetency['scope'], string> = {
     }
 
     <section class="au-panel" aria-labelledby="comp-tools" [hidden]="!showTab('tools')">
-      <div class="au-panel__header"><h2 id="comp-tools" class="au-panel__title">Editorial tools</h2></div>
+      <div class="au-panel__header"><h2 id="comp-tools" class="au-panel__title">{{ 'Editorial tools' | t }}</h2></div>
       <div class="au-table-wrap"><table class="au-table">
         <thead>
           <tr>
-            <th scope="col">Tool</th>
-            <th scope="col">Type</th>
-            <th scope="col">Needs</th>
-            <th scope="col">Permission</th>
-            <th scope="col">Confirmation</th>
+            <th scope="col">{{ 'Tool' | t }}</th>
+            <th scope="col">{{ 'Type' | t }}</th>
+            <th scope="col">{{ 'Needs' | t }}</th>
+            <th scope="col">{{ 'Permission' | t }}</th>
+            <th scope="col">{{ 'Confirmation' | t }}</th>
           </tr>
         </thead>
         <tbody>
           @for (tool of tools(); track tool.name) {
             <tr>
-              <td data-label="Tool"><strong>{{ tool.label }}</strong><div class="au-muted">{{ tool.description }}</div></td>
+              <td data-label="Tool"><strong>{{ tool.label | t }}</strong><div class="au-muted">{{ tool.description }}</div></td>
               <td data-label="Type"><span class="au-badge" [class.au-badge--neutral]="tool.kind === 'read'">{{ tool.kind === 'read' ? 'Read' : 'Write' }}</span></td>
               <td data-label="Needs">{{ tool.needs }}</td>
-              <td data-label="Permission"><code>{{ tool.permission }}</code>@if (!tool.allowed) { <span class="au-muted"> · not in your role</span> }</td>
+              <td data-label="Permission"><code>{{ tool.permission }}</code>@if (!tool.allowed) { <span class="au-muted"> {{ '· not in your role' | t }}</span> }</td>
               <td data-label="Confirmation">{{ tool.confirmation ? 'Required' : 'Not needed' }}</td>
             </tr>
           } @empty {
@@ -61,35 +62,35 @@ const SCOPE_LABEL: Record<CopilotCompetency['scope'], string> = {
     </section>
 
     <section class="au-panel" aria-labelledby="comp-registry" [hidden]="!showTab('tools')">
-      <div class="au-panel__header"><h2 id="comp-registry" class="au-panel__title">Registry</h2></div>
+      <div class="au-panel__header"><h2 id="comp-registry" class="au-panel__title">{{ 'Registry' | t }}</h2></div>
       <div class="au-table-wrap"><table class="au-table">
         <thead>
           <tr>
-            <th scope="col">Competency</th>
-            <th scope="col">Needs</th>
-            <th scope="col">Permission</th>
-            <th scope="col" class="au-num">Runs</th>
-            <th scope="col">Last run</th>
-            <th scope="col"><span class="au-sr-only">Action</span></th>
+            <th scope="col">{{ 'Competency' | t }}</th>
+            <th scope="col">{{ 'Needs' | t }}</th>
+            <th scope="col">{{ 'Permission' | t }}</th>
+            <th scope="col" class="au-num">{{ 'Runs' | t }}</th>
+            <th scope="col">{{ 'Last run' | t }}</th>
+            <th scope="col"><span class="au-sr-only">{{ 'Action' | t }}</span></th>
           </tr>
         </thead>
         <tbody>
           @for (item of rows(); track item.key) {
             <tr>
               <td data-label="Competency">
-                <strong>{{ item.label }}</strong>
+                <strong>{{ item.label | t }}</strong>
                 <div class="au-muted">{{ item.description }}</div>
               </td>
-              <td data-label="Needs">{{ scopeLabel(item.scope) }}</td>
-              <td data-label="Permission"><code>{{ item.permission }}</code>@if (!item.allowed) { <span class="au-muted"> · not in your role</span> }</td>
+              <td data-label="Needs">{{ scopeLabel(item.scope) | t }}</td>
+              <td data-label="Permission"><code>{{ item.permission }}</code>@if (!item.allowed) { <span class="au-muted"> {{ '· not in your role' | t }}</span> }</td>
               <td class="au-num" data-label="Runs">{{ item.runs }}@if (item.failed) { <span class="au-muted"> ({{ item.failed }} failed)</span> }</td>
               <td data-label="Last run">{{ item.lastRunAt ? (item.lastRunAt | date: 'short') : '—' }}</td>
               <td>
                 @if (item.scope === 'project') {
-                  <span class="au-muted">Run from an article</span>
+                  <span class="au-muted">{{ 'Run from an article' | t }}</span>
                 } @else {
                   <button class="au-btn au-btn--sm" type="button" [disabled]="!item.allowed" (click)="run(item)">
-                    <app-icon name="play"></app-icon> Run
+                    <app-icon name="play"></app-icon> {{ 'Run' | t }}
                   </button>
                 }
               </td>
@@ -102,16 +103,16 @@ const SCOPE_LABEL: Record<CopilotCompetency['scope'], string> = {
     </section>
 
     <section class="au-panel" aria-labelledby="comp-history" [hidden]="!showTab('runs')">
-      <div class="au-panel__header"><h2 id="comp-history" class="au-panel__title">Your recent runs</h2></div>
+      <div class="au-panel__header"><h2 id="comp-history" class="au-panel__title">{{ 'Your recent runs' | t }}</h2></div>
       <div class="au-table-wrap"><table class="au-table">
         <thead>
           <tr>
-            <th scope="col">When</th>
-            <th scope="col">Competency</th>
-            <th scope="col">Status</th>
-            <th scope="col">Model</th>
-            <th scope="col" class="au-num">Tokens</th>
-            <th scope="col" class="au-num">Time</th>
+            <th scope="col">{{ 'When' | t }}</th>
+            <th scope="col">{{ 'Competency' | t }}</th>
+            <th scope="col">{{ 'Status' | t }}</th>
+            <th scope="col">{{ 'Model' | t }}</th>
+            <th scope="col" class="au-num">{{ 'Tokens' | t }}</th>
+            <th scope="col" class="au-num">{{ 'Time' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -125,7 +126,7 @@ const SCOPE_LABEL: Record<CopilotCompetency['scope'], string> = {
               <td class="au-num" data-label="Time">{{ run.durationMs !== null ? (run.durationMs / 1000).toFixed(1) + ' s' : '—' }}</td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="au-muted">No runs yet. Ask the copilot or run a competency above.</td></tr>
+            <tr><td colspan="6" class="au-muted">{{ 'No runs yet. Ask the copilot or run a competency above.' | t }}</td></tr>
           }
         </tbody>
       </table></div>

@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, HostListener, OnInit, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -73,7 +74,7 @@ const FORMAT_LABELS: Record<SiteSocialPost['contentType'], string> = {
 @Component({
   selector: 'app-social-page',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, SocialCarouselComponent],
+  imports: [TPipe, DatePipe, FormsModule, RouterLink, SocialCarouselComponent],
   templateUrl: './social-page.component.html',
 })
 export class SocialPageComponent implements OnInit {

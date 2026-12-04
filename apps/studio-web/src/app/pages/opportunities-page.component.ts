@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -25,7 +26,7 @@ const SEARCH_ERRORS: Record<string, string> = {
 @Component({
   selector: 'app-opportunities-page',
   standalone: true,
-  imports: [AppIconComponent, DatePipe, FormsModule, NgTemplateOutlet, RouterLink],
+  imports: [TPipe, AppIconComponent, DatePipe, FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl: './opportunities-page.component.html',
   styleUrls: ['./opportunities-page.component.css', './opportunities-config.css', './opportunities-detail.css'],
 })

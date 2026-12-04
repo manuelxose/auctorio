@@ -1,3 +1,5 @@
+import { tr } from '../services/studio-i18n.service';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,72 +17,72 @@ import { formatRelativeTime } from '../utils/content-status';
 @Component({
   selector: 'app-media-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
   template: `
     <section class="au-page advanced-page advanced-media">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Auctorio / Herramientas avanzadas</p>
-          <h1 class="au-page__title">Biblioteca multimedia</h1>
-          <p class="au-page__subtitle">Imágenes del catálogo editorial, variantes, asignaciones y errores.</p>
+          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
+          <h1 class="au-page__title">{{ 'Biblioteca multimedia' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Imágenes del catálogo editorial, variantes, asignaciones y errores.' | t }}</p>
         </div>
-        <div class="au-page__actions"><a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">Ver artículos</a></div>
+        <div class="au-page__actions"><a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">{{ 'Ver artículos' | t }}</a></div>
       </header>
 
-      <dl class="advanced-kpis" aria-label="Resumen de recursos" *ngIf="loaded && !loadError">
+      <dl class="advanced-kpis" [attr.aria-label]="'Resumen de recursos' | t" *ngIf="loaded && !loadError">
         <div class="au-stat">
-          <dt class="au-stat__label">Recursos</dt>
+          <dt class="au-stat__label">{{ 'Recursos' | t }}</dt>
           <dd class="au-stat__value">{{ total }}</dd>
-          <dd class="au-stat__note">Con los filtros actuales</dd>
+          <dd class="au-stat__note">{{ 'Con los filtros actuales' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--good">
-          <dt class="au-stat__label">Listos</dt>
+          <dt class="au-stat__label">{{ 'Listos' | t }}</dt>
           <dd class="au-stat__value">{{ readyOnPage }}</dd>
-          <dd class="au-stat__note">Entre los recursos cargados</dd>
+          <dd class="au-stat__note">{{ 'Entre los recursos cargados' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--warning">
-          <dt class="au-stat__label">Requieren atención</dt>
+          <dt class="au-stat__label">{{ 'Requieren atención' | t }}</dt>
           <dd class="au-stat__value">{{ needsAttentionOnPage }}</dd>
-          <dd class="au-stat__note">Fallidos o reintentables</dd>
+          <dd class="au-stat__note">{{ 'Fallidos o reintentables' | t }}</dd>
         </div>
         <div class="au-stat">
-          <dt class="au-stat__label">Sin utilizar</dt>
+          <dt class="au-stat__label">{{ 'Sin utilizar' | t }}</dt>
           <dd class="au-stat__value">{{ unusedOnPage }}</dd>
-          <dd class="au-stat__note">Recursos cargados sin artículo</dd>
+          <dd class="au-stat__note">{{ 'Recursos cargados sin artículo' | t }}</dd>
         </div>
       </dl>
 
       <section class="au-panel au-panel--padded" aria-labelledby="media-gallery">
         <div class="advanced-card-header">
-          <h2 class="au-panel__title" id="media-gallery">Explorar recursos</h2>
-          <p>Abre un recurso para consultar sus variantes y su uso.</p>
+          <h2 class="au-panel__title" id="media-gallery">{{ 'Explorar recursos' | t }}</h2>
+          <p>{{ 'Abre un recurso para consultar sus variantes y su uso.' | t }}</p>
         </div>
         <div class="au-toolbar advanced-filter-bar">
           <label class="au-search">
             <app-icon name="search"></app-icon>
-            <input class="au-input au-input--search" type="search" aria-label="Buscar entre los recursos cargados" placeholder="Buscar recurso o artículo…" [(ngModel)]="search" />
+            <input class="au-input au-input--search" type="search" [attr.aria-label]="'Buscar entre los recursos cargados' | t" [placeholder]="'Buscar recurso o artículo…' | t" [(ngModel)]="search" />
           </label>
-          <div class="au-segmented" role="group" aria-label="Asset status filters">
-            <button class="au-segmented__item" [class.is-active]="statusFilter === ''" [attr.aria-pressed]="statusFilter === ''" type="button" (click)="setStatus('')">Todos</button>
-            <button class="au-segmented__item" [class.is-active]="statusFilter === 'done'" [attr.aria-pressed]="statusFilter === 'done'" type="button" (click)="setStatus('done')">Listos</button>
-            <button class="au-segmented__item" [class.is-active]="statusFilter === 'failed'" [attr.aria-pressed]="statusFilter === 'failed'" type="button" (click)="setStatus('failed')">Con errores</button>
+          <div class="au-segmented" role="group" [attr.aria-label]="'Asset status filters' | t">
+            <button class="au-segmented__item" [class.is-active]="statusFilter === ''" [attr.aria-pressed]="statusFilter === ''" type="button" (click)="setStatus('')">{{ 'Todos' | t }}</button>
+            <button class="au-segmented__item" [class.is-active]="statusFilter === 'done'" [attr.aria-pressed]="statusFilter === 'done'" type="button" (click)="setStatus('done')">{{ 'Listos' | t }}</button>
+            <button class="au-segmented__item" [class.is-active]="statusFilter === 'failed'" [attr.aria-pressed]="statusFilter === 'failed'" type="button" (click)="setStatus('failed')">{{ 'Con errores' | t }}</button>
           </div>
           <label class="au-checkbox">
             <input type="checkbox" [(ngModel)]="unusedOnly" (ngModelChange)="load()" />
-            Solo sin utilizar
+            {{ 'Solo sin utilizar' | t }}
           </label>
           <div class="au-toolbar__spacer"></div>
           <button class="au-btn au-btn--danger-ghost au-btn--sm" type="button" (click)="bulkRemove()" [disabled]="selectedIds.size === 0">
             <app-icon name="trash"></app-icon>
             Eliminar seleccionados ({{ selectedIds.size }})
           </button>
-          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="selectedIds.clear()" [disabled]="selectedIds.size === 0">Limpiar selección</button>
+          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="selectedIds.clear()" [disabled]="selectedIds.size === 0">{{ 'Limpiar selección' | t }}</button>
         </div>
 
         <div class="au-banner au-banner--error" *ngIf="loadError">
           <app-icon name="warning"></app-icon>
           <span class="au-banner__text">{{ loadError }}</span>
-          <button class="au-banner__action" type="button" (click)="load()">Retry</button>
+          <button class="au-banner__action" type="button" (click)="load()">{{ 'Retry' | t }}</button>
         </div>
 
         <app-empty-state
@@ -89,7 +91,7 @@ import { formatRelativeTime } from '../utils/content-status';
           [title]="statusFilter || unusedOnly || search.trim() ? 'Ningún recurso coincide con los filtros' : 'Tu biblioteca multimedia está vacía'"
           [text]="statusFilter || unusedOnly || search.trim() ? 'Cambia los filtros para ver más recursos.' : 'Genera una imagen desde un artículo para verla aquí.'"
         >
-          <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">Ver artículos</a>
+          <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">{{ 'Ver artículos' | t }}</a>
         </app-empty-state>
 
         <div class="au-media-grid" *ngIf="visibleItems.length > 0">
@@ -115,11 +117,11 @@ import { formatRelativeTime } from '../utils/content-status';
               <div class="au-media-card__actions">
                 <a class="au-btn au-btn--ghost au-btn--sm" *ngIf="item.project" [routerLink]="['/studio/content', item.project.id]">
                   <app-icon name="content"></app-icon>
-                  Abrir artículo
+                  {{ 'Abrir artículo' | t }}
                 </a>
                 <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="item.status === 'failed' || item.status === 'retryable'" (click)="retry(item)">
                   <app-icon name="refresh"></app-icon>
-                  Reintentar
+                  {{ 'Reintentar' | t }}
                 </button>
                 <button class="au-btn au-btn--danger-ghost au-btn--icon au-btn--sm" type="button" (click)="remove(item)" [attr.aria-label]="'Delete asset'">
                   <app-icon name="trash"></app-icon>
@@ -132,23 +134,23 @@ import { formatRelativeTime } from '../utils/content-status';
       </section>
 
       @if (selected) {
-        <div class="au-media-lightbox" role="dialog" aria-modal="true" aria-label="Media details" (click)="onLightboxScrim($event)" (keydown)="onLightboxKey($event)" tabindex="0">
+        <div class="au-media-lightbox" role="dialog" aria-modal="true" [attr.aria-label]="'Media details' | t" (click)="onLightboxScrim($event)" (keydown)="onLightboxKey($event)" tabindex="0">
           <div class="au-media-lightbox__panel">
             <div class="au-between">
               <h2 class="au-panel__title">{{ selected.project?.title || 'Recurso generado' }}</h2>
-              <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="selected = null" aria-label="Close media details">
+              <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="selected = null" [attr.aria-label]="'Close media details' | t">
                 <app-icon name="close"></app-icon>
-                Close
+                {{ 'Close' | t }}
               </button>
             </div>
             <img *ngIf="selected.assetUrl" [src]="selected.assetUrl" [alt]="selected.prompt || 'Recurso generado'" />
             <dl class="au-kv">
-              <dt>Dimensions</dt><dd>{{ selected.width || '—' }} × {{ selected.height || '—' }}</dd>
-              <dt>Provider</dt><dd>{{ selected.provider || '—' }} / {{ selected.model || '—' }}</dd>
-              <dt>Status</dt><dd>{{ selected.status }}</dd>
-              <dt>Prompt</dt><dd>{{ selected.prompt || '—' }}</dd>
-              <dt>Variants</dt><dd>{{ selected.variants.length }}</dd>
-              <dt>Used by</dt><dd><a class="au-link" *ngIf="selected.project" [routerLink]="['/studio/content', selected.project.id]">{{ selected.project.title }}</a><span class="au-muted" *ngIf="!selected.project">Unused</span></dd>
+              <dt>{{ 'Dimensions' | t }}</dt><dd>{{ selected.width || '—' }} × {{ selected.height || '—' }}</dd>
+              <dt>{{ 'Provider' | t }}</dt><dd>{{ selected.provider || '—' }} / {{ selected.model || '—' }}</dd>
+              <dt>{{ 'Status' | t }}</dt><dd>{{ selected.status }}</dd>
+              <dt>{{ 'Prompt' | t }}</dt><dd>{{ selected.prompt || '—' }}</dd>
+              <dt>{{ 'Variants' | t }}</dt><dd>{{ selected.variants.length }}</dd>
+              <dt>{{ 'Used by' | t }}</dt><dd><a class="au-link" *ngIf="selected.project" [routerLink]="['/studio/content', selected.project.id]">{{ selected.project.title }}</a><span class="au-muted" *ngIf="!selected.project">{{ 'Unused' | t }}</span></dd>
             </dl>
           </div>
         </div>
@@ -263,7 +265,7 @@ export class MediaPageComponent implements OnInit, OnDestroy {
   private async confirmBulkRemove(): Promise<void> {
     const count = this.selectedIds.size;
     const confirmed = await this.confirm.confirm({
-      title: `Delete ${count} selected asset${count === 1 ? '' : 's'}?`,
+      title: tr(count === 1 ? 'Delete {count} selected asset?' : 'Delete {count} selected assets?', { count }),
       message: 'Assets currently used by an article are protected and will not be deleted. The result reports any failures.',
       confirmLabel: 'Delete assets',
       danger: true,

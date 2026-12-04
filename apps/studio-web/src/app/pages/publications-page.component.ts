@@ -1,3 +1,6 @@
+import { tr } from '../services/studio-i18n.service';
+import { studioLocale } from '../services/studio-locale';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,29 +21,29 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
 @Component({
   selector: 'app-publications-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
   styleUrls: ['./studio-page-kit.css'],
   template: `
     <section class="sp">
       <header class="sp-head">
         <div>
-          <h1 class="sp-head__title">Results</h1>
-          <p class="sp-head__sub">{{ siteName }} · every publication and where it lives. Dates are changed in Calendar</p>
+          <h1 class="sp-head__title">{{ 'Results' | t }}</h1>
+          <p class="sp-head__sub">{{ siteName }} · {{ 'every publication and where it lives. Dates are changed in Calendar' | t }}</p>
         </div>
         <div class="sp-head__actions">
-          <a class="au-btn au-btn--secondary" routerLink="/studio/calendar"><app-icon name="calendar"></app-icon>Open calendar</a>
+          <a class="au-btn au-btn--secondary" routerLink="/studio/calendar"><app-icon name="calendar"></app-icon>{{ 'Open calendar' | t }}</a>
         </div>
       </header>
 
       @if (projectId) {
-        <p class="sp-note"><app-icon name="filter"></app-icon>Showing the publications of one article · <a routerLink="/studio/results">Show all</a></p>
+        <p class="sp-note"><app-icon name="filter"></app-icon>{{ 'Showing the publications of one article ·' | t }} <a routerLink="/studio/results">{{ 'Show all' | t }}</a></p>
       }
 
-      <div class="sp-states" role="group" aria-label="Filter by state">
+      <div class="sp-states" role="group" [attr.aria-label]="'Filter by state' | t">
         @for (state of stateFilters; track state.key) {
           <button type="button" class="sp-state" [attr.data-tone]="state.tone" [attr.aria-pressed]="stateKey === state.key" (click)="setState(state.key)">
             @if (state.key !== 'all') { <i class="sp-dot" aria-hidden="true"></i> }
-            {{ state.label }}
+            {{ state.label | t }}
             <span class="sp-state__count">{{ counts[state.key] ?? '·' }}</span>
           </button>
         }
@@ -49,22 +52,22 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
       <div class="sp-bar">
         <label class="sp-search">
           <app-icon name="search"></app-icon>
-          <input class="au-input" type="search" placeholder="Search title or URL" aria-label="Search publications" [(ngModel)]="filters.search" (ngModelChange)="searchChanged()" (keyup.enter)="applyFilters()" />
+          <input class="au-input" type="search" [placeholder]="'Search title or URL' | t" [attr.aria-label]="'Search publications' | t" [(ngModel)]="filters.search" (ngModelChange)="searchChanged()" (keyup.enter)="applyFilters()" />
         </label>
-        <select class="au-select" [(ngModel)]="filters.channel" (ngModelChange)="applyFilters()" aria-label="Filter by channel">
-          <option value="">All channels</option>
-          <option value="website">Website</option>
-          <option value="x">X</option>
-          <option value="instagram">Instagram</option>
+        <select class="au-select" [(ngModel)]="filters.channel" (ngModelChange)="applyFilters()" [attr.aria-label]="'Filter by channel' | t">
+          <option value="">{{ 'All channels' | t }}</option>
+          <option value="website">{{ 'Website' | t }}</option>
+          <option value="x">{{ 'X' | t }}</option>
+          <option value="instagram">{{ 'Instagram' | t }}</option>
         </select>
         <span class="sp-bar__spacer"></span>
-        <select class="au-select" [(ngModel)]="sort" (ngModelChange)="applyFilters()" aria-label="Sort publications">
-          <option value="scheduled-desc">Latest date first</option>
-          <option value="scheduled-asc">Earliest date first</option>
-          <option value="created-desc">Recently created</option>
-          <option value="updated-desc">Recently updated</option>
+        <select class="au-select" [(ngModel)]="sort" (ngModelChange)="applyFilters()" [attr.aria-label]="'Sort publications' | t">
+          <option value="scheduled-desc">{{ 'Latest date first' | t }}</option>
+          <option value="scheduled-asc">{{ 'Earliest date first' | t }}</option>
+          <option value="created-desc">{{ 'Recently created' | t }}</option>
+          <option value="updated-desc">{{ 'Recently updated' | t }}</option>
         </select>
-        <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="refresh()" [disabled]="loading" aria-label="Refresh"><app-icon name="refresh"></app-icon></button>
+        <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="refresh()" [disabled]="loading" [attr.aria-label]="'Refresh' | t"><app-icon name="refresh"></app-icon></button>
       </div>
 
       @if (error) {
@@ -75,20 +78,20 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
         @if (loading && items.length === 0) {
           @for (row of [1, 2, 3]; track row) { <div class="sp-skeleton" aria-hidden="true"></div> }
         } @else if (items.length === 0) {
-          <app-empty-state icon="publications" title="No publications match these filters" text="Articles appear here once they are scheduled or published.">
-            <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">Open articles</a>
+          <app-empty-state icon="publications" [title]="'No publications match these filters' | t" text="Articles appear here once they are scheduled or published.">
+            <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">{{ 'Open articles' | t }}</a>
           </app-empty-state>
         } @else {
           <table class="sp-table">
             <thead>
               <tr>
-                <th style="width: 88px"><span class="au-sr-only">Image</span></th>
-                <th>Publication</th>
-                <th>Status</th>
-                <th class="sp-hide-md">Where</th>
-                <th>Date</th>
-                <th class="sp-hide-lg">Updated</th>
-                <th class="sp-col-menu"><span class="au-sr-only">Actions</span></th>
+                <th style="width: 88px"><span class="au-sr-only">{{ 'Image' | t }}</span></th>
+                <th>{{ 'Publication' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+                <th class="sp-hide-md">{{ 'Where' | t }}</th>
+                <th>{{ 'Date' | t }}</th>
+                <th class="sp-hide-lg">{{ 'Updated' | t }}</th>
+                <th class="sp-col-menu"><span class="au-sr-only">{{ 'Actions' | t }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -105,9 +108,9 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
                     }
                   </td>
                   <td>
-                    <span class="sp-status" [attr.data-tone]="statusTone(item.status)"><i class="sp-dot" aria-hidden="true"></i>{{ statusWord(item.status) }}</span>
+                    <span class="sp-status" [attr.data-tone]="statusTone(item.status)"><i class="sp-dot" aria-hidden="true"></i>{{ statusWord(item.status) | t }}</span>
                     @if (item.status === 'published') {
-                      <span class="sp-meta" [class.sp-meta--danger]="item.metadata?.verification?.state === 'failed'">{{ verificationLabel(item) }}</span>
+                      <span class="sp-meta" [class.sp-meta--danger]="item.metadata?.verification?.state === 'failed'">{{ verificationLabel(item) | t }}</span>
                     } @else if (item.failureReason || item.lastError) {
                       <span class="sp-meta sp-meta--danger">{{ item.failureReason ? failureReasonLabel(item.failureReason) : item.lastError }}</span>
                     }
@@ -118,9 +121,9 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
                   </td>
                   <td>
                     <span class="sp-num">{{ dateLabel(item.publishedAt || item.scheduledFor) }}</span>
-                    <span class="sp-meta">{{ item.publishedAt ? 'Published' : item.scheduledFor ? 'Scheduled' : 'No date' }}</span>
+                    <span class="sp-meta">{{ (item.publishedAt ? 'Published' : item.scheduledFor ? 'Scheduled' : 'No date') | t }}</span>
                   </td>
-                  <td class="sp-hide-lg sp-muted sp-num">{{ dateLabel(item.updatedAt) }}</td>
+                  <td class="sp-hide-lg sp-muted sp-num">{{ dateLabel(item.updatedAt) | t }}</td>
                   <td class="sp-col-menu" (click)="$event.stopPropagation()">
                     <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="inspect(item)" [attr.aria-label]="'Actions for ' + titleOf(item)"><app-icon name="dots"></app-icon></button>
                   </td>
@@ -129,11 +132,11 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
             </tbody>
           </table>
           <div class="sp-pager">
-            <span>{{ rangeStart }}–{{ rangeEnd }} of {{ total }}</span>
+            <span>{{ rangeStart }}–{{ rangeEnd }} {{ 'of' | t }} {{ total }}</span>
             @if (totalPages > 1) {
               <span class="sp-pager__btns">
-                <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="page <= 1" (click)="goPage(page - 1)" aria-label="Previous page"><app-icon name="chevron-left"></app-icon></button>
-                <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="page >= totalPages" (click)="goPage(page + 1)" aria-label="Next page"><app-icon name="chevron-right"></app-icon></button>
+                <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="page <= 1" (click)="goPage(page - 1)" [attr.aria-label]="'Previous page' | t"><app-icon name="chevron-left"></app-icon></button>
+                <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="page >= totalPages" (click)="goPage(page + 1)" [attr.aria-label]="'Next page' | t"><app-icon name="chevron-right"></app-icon></button>
               </span>
             }
           </div>
@@ -141,12 +144,12 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
       </section>
     </section>
 
-    <dialog #sheet class="sp-sheet" aria-labelledby="pub-title" aria-label="Publication details" (close)="selected = null" (click)="onBackdrop($event)">
+    <dialog #sheet class="sp-sheet" aria-labelledby="pub-title" [attr.aria-label]="'Publication details' | t" (close)="selected = null" (click)="onBackdrop($event)">
       @if (selected; as pub) {
         <div class="sp-sheet__inner">
           <header class="sp-sheet__head">
             <span class="sp-sheet__state" [attr.data-tone]="statusTone(pub.status)"><i class="sp-dot" aria-hidden="true"></i>{{ statusWord(pub.status) }} · {{ pub.channel }}</span>
-            <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="closeSheet()" aria-label="Close publication details"><app-icon name="close"></app-icon></button>
+            <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="closeSheet()" [attr.aria-label]="'Close publication details' | t"><app-icon name="close"></app-icon></button>
           </header>
           <h2 class="sp-sheet__title" id="pub-title">{{ titleOf(pub) }}</h2>
           @if (pub.externalUrl) {
@@ -155,30 +158,30 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
           @if (pub.lastError) { <p class="sp-sheet__error"><app-icon name="warning"></app-icon>{{ pub.lastError }}</p> }
 
           <div class="sp-sheet__actions">
-            @if (pub.status === 'failed') { <button class="au-btn au-btn--primary" type="button" (click)="retry(pub)"><app-icon name="refresh"></app-icon>Retry</button> }
-            @if (pub.status === 'scheduled' || pub.status === 'ready' || pub.status === 'draft') { <button class="au-btn au-btn--primary" type="button" (click)="publishNow(pub)"><app-icon name="play"></app-icon>Publish now</button> }
-            <a class="au-btn au-btn--secondary" [routerLink]="['/studio/content', pub.projectId]" (click)="closeSheet()">Open article</a>
-            @if (canEdit(pub)) { <a class="au-btn au-btn--secondary" routerLink="/studio/calendar" (click)="closeSheet()"><app-icon name="calendar"></app-icon>Change date</a> }
+            @if (pub.status === 'failed') { <button class="au-btn au-btn--primary" type="button" (click)="retry(pub)"><app-icon name="refresh"></app-icon>{{ 'Retry' | t }}</button> }
+            @if (pub.status === 'scheduled' || pub.status === 'ready' || pub.status === 'draft') { <button class="au-btn au-btn--primary" type="button" (click)="publishNow(pub)"><app-icon name="play"></app-icon>{{ 'Publish now' | t }}</button> }
+            <a class="au-btn au-btn--secondary" [routerLink]="['/studio/content', pub.projectId]" (click)="closeSheet()">{{ 'Open article' | t }}</a>
+            @if (canEdit(pub)) { <a class="au-btn au-btn--secondary" routerLink="/studio/calendar" (click)="closeSheet()"><app-icon name="calendar"></app-icon>{{ 'Change date' | t }}</a> }
           </div>
 
           <dl class="sp-facts">
-            <div><dt>Where</dt><dd>{{ pub.channel }} · {{ destination(pub) }}</dd></div>
-            <div><dt>Scheduled</dt><dd class="sp-num">{{ pub.scheduledFor ? dateLabel(pub.scheduledFor) : 'Not scheduled' }}</dd></div>
-            <div><dt>Published</dt><dd class="sp-num">{{ dateLabel(pub.publishedAt) }}</dd></div>
-            <div><dt>Verification</dt><dd>{{ verificationLabel(pub) }}</dd></div>
-            <div><dt>Attempts</dt><dd class="sp-num">{{ pub.attempts?.length || 0 }}</dd></div>
-            @if (pub.failureReason) { <div><dt>Reason</dt><dd>{{ failureReasonLabel(pub.failureReason) }}</dd></div> }
-            <div><dt>Remote record</dt><dd class="sp-num">{{ pub.externalId || 'None yet' }}</dd></div>
+            <div><dt>{{ 'Where' | t }}</dt><dd>{{ pub.channel }} · {{ destination(pub) }}</dd></div>
+            <div><dt>{{ 'Scheduled' | t }}</dt><dd class="sp-num">{{ pub.scheduledFor ? dateLabel(pub.scheduledFor) : ('Not scheduled' | t) }}</dd></div>
+            <div><dt>{{ 'Published' | t }}</dt><dd class="sp-num">{{ dateLabel(pub.publishedAt) | t }}</dd></div>
+            <div><dt>{{ 'Verification' | t }}</dt><dd>{{ verificationLabel(pub) | t }}</dd></div>
+            <div><dt>{{ 'Attempts' | t }}</dt><dd class="sp-num">{{ pub.attempts?.length || 0 }}</dd></div>
+            @if (pub.failureReason) { <div><dt>{{ 'Reason' | t }}</dt><dd>{{ failureReasonLabel(pub.failureReason) | t }}</dd></div> }
+            <div><dt>{{ 'Remote record' | t }}</dt><dd class="sp-num">{{ pub.externalId || 'None yet' }}</dd></div>
           </dl>
 
           @if (pub.attempts?.length) {
             <div>
-              <h3 class="sp-sheet__section">Attempt history</h3>
+              <h3 class="sp-sheet__section">{{ 'Attempt history' | t }}</h3>
               <dl class="sp-facts">
                 @for (attempt of pub.attempts; track attempt.id) {
                   <div [attr.data-tone]="statusTone(attempt.status)">
                     <dt>Attempt {{ attempt.attemptNumber }}</dt>
-                    <dd><span class="sp-status"><i class="sp-dot" aria-hidden="true"></i>{{ statusWord(attempt.status) }}</span> <span class="sp-muted sp-num">· {{ dateLabel(attempt.startedAt) }}</span>
+                    <dd><span class="sp-status"><i class="sp-dot" aria-hidden="true"></i>{{ statusWord(attempt.status) }}</span> <span class="sp-muted sp-num">· {{ dateLabel(attempt.startedAt) | t }}</span>
                       @if (attempt.error) { <span class="sp-meta sp-meta--danger">{{ attempt.error }}</span> }
                     </dd>
                   </div>
@@ -187,10 +190,10 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
             </div>
           }
 
-          <div class="sp-actions" role="group" aria-label="More actions">
-            @if (pub.status === 'scheduled') { <button type="button" class="sp-action" (click)="cancel(pub)"><app-icon name="close"></app-icon>Cancel publication</button> }
-            @if (pub.status === 'published') { <button type="button" class="sp-action" (click)="unpublish(pub)"><app-icon name="arrow-down"></app-icon>Unpublish</button> }
-            @if (pub.status !== 'deleted') { <button type="button" class="sp-action sp-action--danger" (click)="remove(pub)"><app-icon name="trash"></app-icon>Delete record</button> }
+          <div class="sp-actions" role="group" [attr.aria-label]="'More actions' | t">
+            @if (pub.status === 'scheduled') { <button type="button" class="sp-action" (click)="cancel(pub)"><app-icon name="close"></app-icon>{{ 'Cancel publication' | t }}</button> }
+            @if (pub.status === 'published') { <button type="button" class="sp-action" (click)="unpublish(pub)"><app-icon name="arrow-down"></app-icon>{{ 'Unpublish' | t }}</button> }
+            @if (pub.status !== 'deleted') { <button type="button" class="sp-action sp-action--danger" (click)="remove(pub)"><app-icon name="trash"></app-icon>{{ 'Delete record' | t }}</button> }
           </div>
         </div>
       }
@@ -206,7 +209,7 @@ type SortKey = 'scheduled-desc' | 'scheduled-asc' | 'created-desc' | 'updated-de
     .sp-sheet__inner { display: flex; flex-direction: column; gap: 20px; padding: 20px 24px 32px; }
     .sp-sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .sp-sheet__state { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--au-muted); }
-    .sp-sheet__title { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; }
+    .sp-sheet__title { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 500; }
     .sp-sheet__error { display: flex; gap: 8px; margin: 0; color: var(--au-danger); font-size: 13px; }
     .sp-sheet__error app-icon, .sp-sheet__link app-icon { width: 16px; height: 16px; flex: none; }
     .sp-sheet__link { display: flex; gap: 8px; font-size: 13px; color: var(--au-brand); overflow-wrap: anywhere; }
@@ -439,7 +442,7 @@ export class PublicationsPageComponent implements OnInit, OnDestroy {
   }
 
   dateLabel(value: string | null | undefined): string {
-    return value ? new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+    return value ? new Date(value).toLocaleString(studioLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
   }
 
   /** After an action: refresh the list, the counts and the open sheet. */
@@ -468,7 +471,7 @@ export class PublicationsPageComponent implements OnInit, OnDestroy {
   async cancel(item: StudioPublication): Promise<void> {
     this.closeSheet();
     const confirmed = await this.confirm.confirm({
-      title: `Cancel this scheduled ${item.channel} publication?`,
+      title: tr('Cancel this scheduled {channel} publication?', { channel: item.channel }),
       message: 'The scheduled publication is removed and will not run.',
       confirmLabel: 'Cancel publication',
       danger: true,
@@ -484,8 +487,8 @@ export class PublicationsPageComponent implements OnInit, OnDestroy {
     this.closeSheet();
     const destination = this.destination(item);
     const confirmed = await this.confirm.confirm({
-      title: `Unpublish from ${destination}?`,
-      message: `${item.channel === 'website' ? 'The remote article is removed' : 'The remote post is deleted'} on ${destination}. This cannot be undone automatically.`,
+      title: tr('Unpublish from {destination}?', { destination: destination }),
+      message: tr(item.channel === 'website' ? 'The remote article is removed on {destination}. This cannot be undone automatically.' : 'The remote post is deleted on {destination}. This cannot be undone automatically.', { destination }),
       confirmLabel: 'Unpublish',
       danger: true,
     });

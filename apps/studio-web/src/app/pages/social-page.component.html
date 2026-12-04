@@ -1,28 +1,28 @@
 <link rel="stylesheet" href="/social-studio.css" />
 <div class="social-reference">
   <div class="app-shell">
-    <h1 class="social-sr-only">{{ channelLabel() }}</h1>
-    <nav class="channel-tabs" aria-label="Canales de redes">
+    <h1 class="social-sr-only">{{ channelLabel() | t }}</h1>
+    <nav class="channel-tabs" [attr.aria-label]="'Canales de redes' | t">
       @for (section of channels; track section.id) {
         <a class="channel-tab" routerLink="/studio/social" [queryParams]="{ tab: section.id }"
           [class.active]="channel() === section.id" [attr.aria-current]="channel() === section.id ? 'page' : null">
           <span class="channel-logo" [class.channel-logo--instagram]="section.id === 'instagram'">
             <svg class="ico" aria-hidden="true"><use [attr.href]="'/social-studio-icons.svg#soc-logo-' + section.id" /></svg>
           </span>
-          {{ section.label }}
+          {{ section.label | t }}
         </a>
       }
     </nav>
 
     @if (!postId() && !loadError() && !loading()) {
-      <section class="stats-grid" aria-label="Resumen de publicaciones">
+      <section class="stats-grid" [attr.aria-label]="'Resumen de publicaciones' | t">
         @for (status of filters; track status.id) {
           <button class="stat-card" type="button"
             [class.selected]="view() === 'posts' && filter() === status.id"
             [attr.aria-pressed]="view() === 'posts' && filter() === status.id"
             (click)="showPosts(status.id)">
             <span class="stat-icon" [class]="status.tone"><svg class="ico" aria-hidden="true"><use [attr.href]="'/social-studio-icons.svg#soc-i-' + status.icon" /></svg></span>
-            <span class="stat-content"><span class="stat-label">{{ status.label }}</span><strong>{{ counts()[status.id] }}</strong></span>
+            <span class="stat-content"><span class="stat-label">{{ status.label | t }}</span><strong>{{ counts()[status.id] }}</strong></span>
             @if (status.id === 'all') {
               <span class="stat-side"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-chart" /></svg></span>
             } @else {
@@ -32,7 +32,7 @@
         }
         <div class="stat-card stat-readonly">
           <span class="stat-icon clean"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-trend" /></svg></span>
-          <span class="stat-content"><span class="stat-label">Tasa de publicación</span><strong>{{ percent(counts().published) }}%</strong></span>
+          <span class="stat-content"><span class="stat-label">{{ 'Tasa de publicación' | t }}</span><strong>{{ percent(counts().published) }}%</strong></span>
           <svg class="ico info-icon" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-info" /></svg>
         </div>
       </section>
@@ -41,11 +41,11 @@
     <div class="workspace" [attr.aria-busy]="loading() || busy()">
       <button class="outline-button mobile-menu" type="button" aria-controls="social-sidebar"
         [attr.aria-expanded]="mobileOpen()" (click)="mobileOpen.set(!mobileOpen())">
-        <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-menu" /></svg> Publicaciones
+        <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-menu" /></svg> {{ 'Publicaciones' | t }}
       </button>
       <aside id="social-sidebar" class="sidebar" [class.open]="mobileOpen()">
-        <div class="sidebar-heading"><h2>Publicaciones en {{ channelLabel() }}</h2><span class="count-tag">{{ visiblePosts().length }}</span></div>
-        <div class="post-list" role="group" aria-label="Elegir publicación">
+        <div class="sidebar-heading"><h2>Publicaciones en {{ channelLabel() | t }}</h2><span class="count-tag">{{ visiblePosts().length }}</span></div>
+        <div class="post-list" role="group" [attr.aria-label]="'Elegir publicación' | t">
           @for (post of visiblePosts(); track post.id) {
             <button class="post-item" type="button" [class.active]="selected()?.id === post.id && (view() === 'posts' || view() === 'drafts')"
               [attr.aria-pressed]="selected()?.id === post.id && (view() === 'posts' || view() === 'drafts')" (click)="select(post)">
@@ -62,27 +62,27 @@
               </span>
             </button>
           } @empty {
-            @if (!loading()) { <p class="empty-sidebar">No hay publicaciones en esta vista.</p> }
+            @if (!loading()) { <p class="empty-sidebar">{{ 'No hay publicaciones en esta vista.' | t }}</p> }
           }
         </div>
       </aside>
 
       <section class="editor-panel" [attr.aria-label]="'Publicaciones en ' + channelLabel()" [attr.aria-busy]="loading() || busy()">
         @if (loadError()) {
-          <div class="empty-state" role="status"><p>No se pudieron cargar las publicaciones.</p><button class="outline-button" type="button" (click)="loadPosts()">Reintentar</button></div>
+          <div class="empty-state" role="status"><p>{{ 'No se pudieron cargar las publicaciones.' | t }}</p><button class="outline-button" type="button" (click)="loadPosts()">{{ 'Reintentar' | t }}</button></div>
         } @else if (loading() && !posts().length) {
-          <div class="empty-state" role="status">Cargando publicaciones…</div>
+          <div class="empty-state" role="status">{{ 'Cargando publicaciones…' | t }}</div>
         } @else if (view() === 'templates') {
           <section class="view-layout">
-            <h3>Plantillas de publicación</h3>
+            <h3>{{ 'Plantillas de publicación' | t }}</h3>
             @if (loadingTemplates()) {
-              <p role="status">Cargando artículos…</p>
+              <p role="status">{{ 'Cargando artículos…' | t }}</p>
             } @else if (templateError()) {
-              <p role="status">No se pudieron cargar los artículos.</p>
-              <button class="outline-button" type="button" (click)="loadTemplateSources()">Reintentar</button>
+              <p role="status">{{ 'No se pudieron cargar los artículos.' | t }}</p>
+              <button class="outline-button" type="button" (click)="loadTemplateSources()">{{ 'Reintentar' | t }}</button>
             } @else if (templateSources().length) {
               <div class="field social-template-source">
-                <label for="social-template-source">Artículo de origen</label>
+                <label for="social-template-source">{{ 'Artículo de origen' | t }}</label>
                 <select #source id="social-template-source" class="form-control">
                   @for (sourceProject of templateSources(); track sourceProject.id) { <option [value]="sourceProject.id">{{ sourceProject.title }}</option> }
                 </select>
@@ -91,24 +91,24 @@
                 @for (template of templates(); track template.format) {
                   <button class="post-item" type="button" [disabled]="busy()" (click)="createFromTemplate(template.format, source.value)">
                     <span class="post-thumb"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-layers" /></svg></span>
-                    <span class="post-text"><strong>{{ template.label }}</strong><small>{{ template.description }}</small></span>
+                    <span class="post-text"><strong>{{ template.label | t }}</strong><small>{{ template.description }}</small></span>
                   </button>
                 }
               </div>
             } @else {
-              <p>Selecciona un artículo para generar su primera publicación social.</p>
-              <a class="outline-button" routerLink="/studio/content">Ver artículos</a>
+              <p>{{ 'Selecciona un artículo para generar su primera publicación social.' | t }}</p>
+              <a class="outline-button" routerLink="/studio/content">{{ 'Ver artículos' | t }}</a>
             }
           </section>
         } @else if (view() === 'stats') {
           <section class="view-layout">
-            <h3>Estadísticas de {{ channelLabel() }}</h3>
-            <p>Estado editorial de las publicaciones cargadas.</p>
+            <h3>Estadísticas de {{ channelLabel() | t }}</h3>
+            <p>{{ 'Estado editorial de las publicaciones cargadas.' | t }}</p>
             <div class="chart-bars" aria-hidden="true">
               @for (status of filters; track status.id) { <div [style.height.%]="percent(counts()[status.id])"></div> }
             </div>
             <div class="social-chart-legend">
-              @for (status of filters; track status.id) { <span>{{ status.label }} <strong>{{ counts()[status.id] }}</strong></span> }
+              @for (status of filters; track status.id) { <span>{{ status.label | t }} <strong>{{ counts()[status.id] }}</strong></span> }
             </div>
           </section>
         } @else if (selected(); as post) {
@@ -119,47 +119,47 @@
                   <div class="post-meta">{{ formatLabels[current.contentType] }} <span class="dot-separator">·</span> {{ current.createdAt | date: 'd MMM yyyy' }}</div>
                   <div class="post-name-row">
                     <h2>{{ current.title || current.projectTitle }}</h2>
-                    <button class="title-edit" type="button" aria-label="Editar título" [disabled]="busy()" (click)="showDialog('rename', dialogElement)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-edit" /></svg></button>
+                    <button class="title-edit" type="button" [attr.aria-label]="'Editar título' | t" [disabled]="busy()" (click)="showDialog('rename', dialogElement)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-edit" /></svg></button>
                   </div>
                 </div>
                 <div class="editor-actions">
                   <span class="status-pill" [class.scheduled]="current.publication?.status === 'scheduled'"
                     [class.published]="current.publication?.status === 'published'" data-testid="post-state">{{ state(current) }}</span>
                   <div class="more-wrapper">
-                    <button class="square-button" type="button" aria-label="Más opciones" aria-controls="social-post-menu"
+                    <button class="square-button" type="button" [attr.aria-label]="'Más opciones' | t" aria-controls="social-post-menu"
                       [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-dots" /></svg></button>
                     @if (menuOpen()) {
                       <div id="social-post-menu" class="more-menu">
-                        <a [routerLink]="['/studio/content', current.projectId]"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-link" /></svg>Abrir artículo de origen</a>
-                        <button type="button" [disabled]="busy()" (click)="showDialog('rename', dialogElement)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-edit" /></svg>Renombrar</button>
+                        <a [routerLink]="['/studio/content', current.projectId]"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-link" /></svg>{{ 'Abrir artículo de origen' | t }}</a>
+                        <button type="button" [disabled]="busy()" (click)="showDialog('rename', dialogElement)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-edit" /></svg>{{ 'Renombrar' | t }}</button>
                         @if (current.generationStatus === 'done' && current.threadPosition === null) {
-                          <button type="button" [disabled]="busy()" (click)="duplicate(current)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-copy" /></svg>Duplicar publicación</button>
+                          <button type="button" [disabled]="busy()" (click)="duplicate(current)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-copy" /></svg>{{ 'Duplicar publicación' | t }}</button>
                         }
                         @if (isDraft(current) || current.generationStatus === 'failed') {
-                          <button type="button" [disabled]="busy()" (click)="menuOpen.set(false); regenerate(current)">Regenerar</button>
+                          <button type="button" [disabled]="busy()" (click)="menuOpen.set(false); regenerate(current)">{{ 'Regenerar' | t }}</button>
                         }
-                        @if (isDraft(current)) { <button type="button" [disabled]="busy()" (click)="menuOpen.set(false); reject(current)">Rechazar</button> }
+                        @if (isDraft(current)) { <button type="button" [disabled]="busy()" (click)="menuOpen.set(false); reject(current)">{{ 'Rechazar' | t }}</button> }
                         @if (canDelete(current)) {
-                          <button type="button" [disabled]="busy()" (click)="showDialog('delete', dialogElement)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-trash" /></svg>Eliminar borrador</button>
+                          <button type="button" [disabled]="busy()" (click)="showDialog('delete', dialogElement)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-trash" /></svg>{{ 'Eliminar borrador' | t }}</button>
                         }
                       </div>
                     }
                   </div>
                   @if (current.generationStatus === 'done' && current.threadPosition === null) {
-                    <button class="square-button" type="button" aria-label="Duplicar publicación" title="Duplicar" [disabled]="busy()" (click)="duplicate(current)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-copy" /></svg></button>
+                    <button class="square-button" type="button" [attr.aria-label]="'Duplicar publicación' | t" [title]="'Duplicar' | t" [disabled]="busy()" (click)="duplicate(current)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-copy" /></svg></button>
                   }
                   @if (canDelete(current)) {
-                    <button class="square-button" type="button" aria-label="Eliminar borrador" title="Eliminar" [disabled]="busy()" (click)="showDialog('delete', dialogElement)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-trash" /></svg></button>
+                    <button class="square-button" type="button" [attr.aria-label]="'Eliminar borrador' | t" [title]="'Eliminar' | t" [disabled]="busy()" (click)="showDialog('delete', dialogElement)"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-trash" /></svg></button>
                   }
                   @if (isDraft(current)) {
-                    <button class="primary-button" type="button" [disabled]="busy()" (click)="approve(current, caption())"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-check" /></svg>Aprobar</button>
+                    <button class="primary-button" type="button" [disabled]="busy()" (click)="approve(current, caption())"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-check" /></svg>{{ 'Aprobar' | t }}</button>
                   } @else if (canSchedule(current)) {
                     <button class="primary-button" type="button" (click)="inspector.set('schedule')"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-calendar" /></svg>{{ current.publication?.status === 'scheduled' ? 'Reprogramar' : 'Programar' }}</button>
                   }
                 </div>
               </header>
               <div class="editor-columns">
-                <section class="gallery-panel" aria-label="Vista previa">
+                <section class="gallery-panel" [attr.aria-label]="'Vista previa' | t">
                   @let canAddSlide = current.contentType === 'instagram_carousel' && isDraft(current) && !current.publication && slides(current).length < 10;
                   @if (slides(current).length) {
                     <app-social-carousel [slides]="slides(current)" [studioGallery]="true" [canAddSlide]="canAddSlide"
@@ -167,7 +167,7 @@
                   } @else {
                     @if (imageUrl(current); as cover) { <img class="social-cover" [src]="cover" alt="Portada del artículo" /> }
                     @if (current.contentType === 'x_thread' && caption()) {
-                      <ol class="social-thread" aria-label="Vista previa del hilo">
+                      <ol class="social-thread" [attr.aria-label]="'Vista previa del hilo' | t">
                         @for (part of threadParts(caption()); track $index) { <li><span aria-hidden="true">{{ $index + 1 }}</span><p>{{ part }}</p></li> }
                       </ol>
                     } @else if (channel() === 'instagram' && current.contentType === 'instagram_story' && caption()) {
@@ -177,19 +177,19 @@
                     } @else if (caption()) {
                       <div class="caption-preview"><p>{{ caption() }}</p></div>
                     } @else {
-                      <div class="empty-state">La vista previa aparecerá cuando termine la generación.</div>
+                      <div class="empty-state">{{ 'La vista previa aparecerá cuando termine la generación.' | t }}</div>
                     }
                     @if (canAddSlide) {
-                      <button class="secondary-action" type="button" [disabled]="busy()" (click)="showDialog('slide', dialogElement)">Añadir diapositiva</button>
+                      <button class="secondary-action" type="button" [disabled]="busy()" (click)="showDialog('slide', dialogElement)">{{ 'Añadir diapositiva' | t }}</button>
                     }
                   }
                 </section>
 
-                <section class="inspector-panel" aria-label="Detalles de la publicación">
-                  <div class="inspector-tabs" role="group" aria-label="Secciones de edición">
+                <section class="inspector-panel" [attr.aria-label]="'Detalles de la publicación' | t">
+                  <div class="inspector-tabs" role="group" [attr.aria-label]="'Secciones de edición' | t">
                     @for (tab of inspectors; track tab.id) {
                       <button class="inspector-tab" type="button" [class.active]="inspector() === tab.id" [attr.aria-pressed]="inspector() === tab.id" (click)="inspector.set(tab.id)">
-                        <svg class="ico" aria-hidden="true"><use [attr.href]="'/social-studio-icons.svg#soc-i-' + tab.icon" /></svg><span>{{ tab.label }}</span>
+                        <svg class="ico" aria-hidden="true"><use [attr.href]="'/social-studio-icons.svg#soc-i-' + tab.icon" /></svg><span>{{ tab.label | t }}</span>
                       </button>
                     }
                   </div>
@@ -197,51 +197,51 @@
                     @switch (inspector()) {
                       @case ('details') {
                         <dl class="field-grid social-details">
-                          <div class="field"><dt>Tipo de publicación</dt><dd class="field-value"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-layers" /></svg><span>{{ formatLabels[current.contentType] }} @if (slides(current).length) { ({{ slides(current).length }} imágenes) }</span></dd></div>
-                          <div class="field"><dt>Estado</dt><dd class="field-value tinted"><span class="status-dot"></span><span [title]="state(current)">{{ state(current) }}</span></dd></div>
-                          <div class="field"><dt>Cuenta de {{ channelLabel() }}</dt><dd class="field-value">@if (channel() === 'instagram') { <span class="mini-instagram" aria-hidden="true"></span> }<span>{{ current.publication?.account?.displayName || 'Sin cuenta asignada' }}</span></dd></div>
-                          <div class="field"><dt>Fecha de creación</dt><dd class="field-value social-created"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-calendar" /></svg><span>{{ current.createdAt | date: 'd MMM yyyy, HH:mm' }}</span></dd></div>
+                          <div class="field"><dt>{{ 'Tipo de publicación' | t }}</dt><dd class="field-value"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-layers" /></svg><span>{{ formatLabels[current.contentType] }} @if (slides(current).length) { ({{ slides(current).length }} imágenes) }</span></dd></div>
+                          <div class="field"><dt>{{ 'Estado' | t }}</dt><dd class="field-value tinted"><span class="status-dot"></span><span [title]="state(current)">{{ state(current) }}</span></dd></div>
+                          <div class="field"><dt>Cuenta de {{ channelLabel() | t }}</dt><dd class="field-value">@if (channel() === 'instagram') { <span class="mini-instagram" aria-hidden="true"></span> }<span>{{ current.publication?.account?.displayName || 'Sin cuenta asignada' }}</span></dd></div>
+                          <div class="field"><dt>{{ 'Fecha de creación' | t }}</dt><dd class="field-value social-created"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-calendar" /></svg><span>{{ current.createdAt | date: 'd MMM yyyy, HH:mm' }}</span></dd></div>
                         </dl>
                         <div class="inspector-divider"></div>
-                        <h3 class="caption-heading">Vista previa del caption</h3>
+                        <h3 class="caption-heading">{{ 'Vista previa del caption' | t }}</h3>
                         <div class="caption-preview">
                           <p>{{ caption() || 'Sin texto' }}</p>
                           @if (channel() === 'instagram') { <span class="caption-counter">{{ caption().length }} / 2.200</span> }
                         </div>
                         @if (isDraft(current)) {
-                          <div class="inline-tip"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-info" /></svg><span>Revisa el texto y las etiquetas antes de aprobar la publicación.</span></div>
-                          <button class="secondary-action social-spaced" type="button" (click)="inspector.set('caption')">Revisar publicación</button>
+                          <div class="inline-tip"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-info" /></svg><span>{{ 'Revisa el texto y las etiquetas antes de aprobar la publicación.' | t }}</span></div>
+                          <button class="secondary-action social-spaced" type="button" (click)="inspector.set('caption')">{{ 'Revisar publicación' | t }}</button>
                         }
                         @if (current.publication?.status === 'published' && current.publication?.externalUrl; as url) {
-                          <a class="outline-button social-spaced" [href]="url" target="_blank" rel="noopener">Ver publicación</a>
+                          <a class="outline-button social-spaced" [href]="url" target="_blank" rel="noopener">{{ 'Ver publicación' | t }}</a>
                         }
                       }
                       @case ('caption') {
-                        <h3 class="panel-title">Texto de la publicación</h3>
-                        @if (current.contentType === 'x_thread') { <p class="panel-description">Separa los posts del hilo con una línea en blanco.</p> }
-                        <textarea class="text-area" aria-label="Texto de la publicación" [ngModel]="caption()"
+                        <h3 class="panel-title">{{ 'Texto de la publicación' | t }}</h3>
+                        @if (current.contentType === 'x_thread') { <p class="panel-description">{{ 'Separa los posts del hilo con una línea en blanco.' | t }}</p> }
+                        <textarea class="text-area" [attr.aria-label]="'Texto de la publicación' | t" [ngModel]="caption()"
                           (ngModelChange)="caption.set($event)" [attr.maxlength]="channel() === 'instagram' ? 2200 : null" [readOnly]="!isDraft(current)"></textarea>
-                        @if (channel() === 'instagram') { <div class="caption-editor-count"><span>Caracteres</span><span>{{ caption().length }} / 2.200</span></div> }
-                        @if (isDraft(current)) { <button class="secondary-action social-spaced" type="button" [disabled]="busy() || caption() === current.body" (click)="saveCaption(current)">Guardar texto</button> }
+                        @if (channel() === 'instagram') { <div class="caption-editor-count"><span>{{ 'Caracteres' | t }}</span><span>{{ caption().length }} / 2.200</span></div> }
+                        @if (isDraft(current)) { <button class="secondary-action social-spaced" type="button" [disabled]="busy() || caption() === current.body" (click)="saveCaption(current)">{{ 'Guardar texto' | t }}</button> }
                       }
                       @case ('hashtags') {
-                        <h3 class="panel-title">Hashtags</h3>
-                        <div class="hashtag-list" aria-label="Hashtags actuales">
+                        <h3 class="panel-title">{{ 'Hashtags' | t }}</h3>
+                        <div class="hashtag-list" [attr.aria-label]="'Hashtags actuales' | t">
                           @for (tag of current.hashtags ?? []; track $index) {
                             @if (isDraft(current)) {
                               <button class="hashtag-chip" type="button" [disabled]="busy()" [attr.aria-label]="'Quitar ' + tag" (click)="changeHashtag(current, tag, true)">{{ tag }} ×</button>
                             } @else { <span class="hashtag-chip">{{ tag }}</span> }
-                          } @empty { <span class="panel-description">Sin hashtags.</span> }
+                          } @empty { <span class="panel-description">{{ 'Sin hashtags.' | t }}</span> }
                         </div>
                         @if (isDraft(current)) {
                           <div class="input-row">
-                            <input #tagInput class="form-control" aria-label="Nuevo hashtag" placeholder="#Tema" maxlength="64" (keydown.enter)="changeHashtag(current, tagInput.value)" />
-                            <button class="secondary-action" type="button" [disabled]="busy()" (click)="changeHashtag(current, tagInput.value)">Añadir</button>
+                            <input #tagInput class="form-control" [attr.aria-label]="'Nuevo hashtag' | t" [placeholder]="'#Tema' | t" maxlength="64" (keydown.enter)="changeHashtag(current, tagInput.value)" />
+                            <button class="secondary-action" type="button" [disabled]="busy()" (click)="changeHashtag(current, tagInput.value)">{{ 'Añadir' | t }}</button>
                           </div>
                         }
                       }
                       @case ('schedule') {
-                        <h3 class="panel-title">Programación</h3>
+                        <h3 class="panel-title">{{ 'Programación' | t }}</h3>
                         @if (current.publication?.scheduledFor; as at) { <p class="schedule-note">{{ at | date: 'EEE d MMM yyyy, HH:mm' }} · {{ state(current) }}</p> }
                         @if (canSchedule(current)) {
                           <div class="schedule-fields"><div>
@@ -249,18 +249,18 @@
                             <input id="social-scheduled-for" type="datetime-local" class="form-control" [ngModel]="scheduleTime()" (ngModelChange)="scheduleTime.set($event)" />
                           </div></div>
                           <div class="social-schedule-actions">
-                            <button class="primary-button" type="button" [disabled]="busy() || !scheduleTime()" (click)="schedule(current)">Guardar fecha</button>
+                            <button class="primary-button" type="button" [disabled]="busy() || !scheduleTime()" (click)="schedule(current)">{{ 'Guardar fecha' | t }}</button>
                             @if (current.publication; as delivery) {
                               @if (delivery.account && ['ready', 'scheduled', 'failed'].includes(delivery.status)) {
-                                <button class="outline-button" type="button" [disabled]="busy()" (click)="publishNow(delivery.id)">Publicar ahora</button>
+                                <button class="outline-button" type="button" [disabled]="busy()" (click)="publishNow(delivery.id)">{{ 'Publicar ahora' | t }}</button>
                               }
                               @if (delivery.status === 'scheduled') {
-                                <button class="secondary-action" type="button" [disabled]="busy()" (click)="cancelSchedule(delivery.id)">Cancelar programación</button>
+                                <button class="secondary-action" type="button" [disabled]="busy()" (click)="cancelSchedule(delivery.id)">{{ 'Cancelar programación' | t }}</button>
                               }
                             }
                           </div>
                         } @else if (current.editorialStatus === 'draft') {
-                          <p class="schedule-note">Aprueba la publicación para elegir una fecha.</p>
+                          <p class="schedule-note">{{ 'Aprueba la publicación para elegir una fecha.' | t }}</p>
                         }
                       }
                     }
@@ -273,15 +273,15 @@
           <div class="empty-state">
             <svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-share" /></svg>
             @if (postId()) {
-              <strong>La publicación no está disponible</strong>
-              <a class="outline-button" routerLink="/studio/social" [queryParams]="{ tab: channel() }">Ver todas</a>
+              <strong>{{ 'La publicación no está disponible' | t }}</strong>
+              <a class="outline-button" routerLink="/studio/social" [queryParams]="{ tab: channel() }">{{ 'Ver todas' | t }}</a>
             } @else if (filter() !== 'all' || view() === 'drafts') {
-              <strong>No hay publicaciones que coincidan</strong>
-              <button class="outline-button" type="button" (click)="showPosts()">Ver todas</button>
+              <strong>{{ 'No hay publicaciones que coincidan' | t }}</strong>
+              <button class="outline-button" type="button" (click)="showPosts()">{{ 'Ver todas' | t }}</button>
             } @else {
-              <strong>Aún no hay publicaciones en {{ channelLabel() }}</strong>
-              <p>Abre un artículo y genera una publicación desde su pestaña social.</p>
-              <a class="outline-button" routerLink="/studio/content">Ver artículos</a>
+              <strong>Aún no hay publicaciones en {{ channelLabel() | t }}</strong>
+              <p>{{ 'Abre un artículo y genera una publicación desde su pestaña social.' | t }}</p>
+              <a class="outline-button" routerLink="/studio/content">{{ 'Ver artículos' | t }}</a>
             }
           </div>
         }
@@ -294,21 +294,21 @@
       <form (ngSubmit)="submitDialog(dialogElement, post, dialogTitle.value, dialogBody.value)">
         <div class="dialog-top">
           <span class="dialog-icon"><svg class="ico" aria-hidden="true"><use [attr.href]="'/social-studio-icons.svg#soc-i-' + (dialog() === 'delete' ? 'trash' : dialog() === 'slide' ? 'image' : 'edit')" /></svg></span>
-          <button class="dialog-close" type="button" aria-label="Cerrar" [disabled]="busy()" (click)="dialogElement.close()"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-x" /></svg></button>
+          <button class="dialog-close" type="button" [attr.aria-label]="'Cerrar' | t" [disabled]="busy()" (click)="dialogElement.close()"><svg class="ico" aria-hidden="true"><use href="/social-studio-icons.svg#soc-i-x" /></svg></button>
         </div>
         <h3 id="social-dialog-title">{{ dialog() === 'rename' ? 'Renombrar publicación' : dialog() === 'slide' ? 'Añadir diapositiva' : '¿Eliminar borrador?' }}</h3>
         <div class="schedule-fields">
-          <div [hidden]="dialog() === 'delete'"><label for="social-dialog-input">Título</label>
+          <div [hidden]="dialog() === 'delete'"><label for="social-dialog-input">{{ 'Título' | t }}</label>
             <input #dialogTitle id="social-dialog-input" class="form-control" [value]="dialog() === 'rename' ? post.title || post.projectTitle : ''"
               [required]="dialog() !== 'delete'" [attr.maxlength]="dialog() === 'slide' ? 60 : 200" />
           </div>
-          <div [hidden]="dialog() !== 'slide'"><label for="social-dialog-body">Texto de la diapositiva</label>
+          <div [hidden]="dialog() !== 'slide'"><label for="social-dialog-body">{{ 'Texto de la diapositiva' | t }}</label>
             <textarea #dialogBody id="social-dialog-body" class="form-control" rows="3" maxlength="180"></textarea>
           </div>
         </div>
         @if (dialog() === 'delete') { <p>Se eliminará «{{ post.title || post.projectTitle }}» del estudio.</p> }
         <div class="dialog-buttons">
-          <button class="outline-button" type="button" [disabled]="busy()" (click)="dialogElement.close()">Cancelar</button>
+          <button class="outline-button" type="button" [disabled]="busy()" (click)="dialogElement.close()">{{ 'Cancelar' | t }}</button>
           <button [class.primary-button]="dialog() !== 'delete'" [class.danger-button]="dialog() === 'delete'" type="submit" [disabled]="busy()">{{ dialog() === 'delete' ? 'Eliminar' : 'Guardar' }}</button>
         </div>
       </form>

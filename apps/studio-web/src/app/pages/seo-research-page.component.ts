@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ import { ToastService } from '../services/toast.service';
   selector: 'app-seo-research-page',
   standalone: true,
   providers: SEO_LOCALE,
-  imports: [CommonModule, FormsModule, AppDrawerDirective, RouterLink, AppIconComponent, AppEmptyStateComponent, SeoAllowanceComponent],
+  imports: [TPipe, CommonModule, FormsModule, AppDrawerDirective, RouterLink, AppIconComponent, AppEmptyStateComponent, SeoAllowanceComponent],
   styles: [`
     .sr-table { min-width: 720px; }
     .sr-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 16px; }
@@ -37,18 +38,18 @@ import { ToastService } from '../services/toast.service';
     <section class="au-page advanced-page advanced-jobs">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Auctorio / Inteligencia SEO</p>
-          <h1 class="au-page__title">Investigación SEO</h1>
-          <p class="au-page__subtitle">Lo que se sabe de tu sitio y cuándo merece la pena saber más.</p>
+          <p class="au-page__eyebrow">{{ 'Auctorio / Inteligencia SEO' | t }}</p>
+          <h1 class="au-page__title">{{ 'Investigación SEO' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Lo que se sabe de tu sitio y cuándo merece la pena saber más.' | t }}</p>
         </div>
         <div class="au-page__actions">
-          <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/settings/seo" [queryParams]="{ tab: 'research' }">Ajustes</a>
-          @if (canManage()) { <button class="au-btn au-btn--primary au-btn--sm" type="button" [attr.aria-expanded]="preparing()" [disabled]="!!busy() || !!overview()?.active" (click)="preparing.set(!preparing()); preview.set(null)"><app-icon name="search"></app-icon>Pedir investigación</button> }
+          <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/settings/seo" [queryParams]="{ tab: 'research' }">{{ 'Ajustes' | t }}</a>
+          @if (canManage()) { <button class="au-btn au-btn--primary au-btn--sm" type="button" [attr.aria-expanded]="preparing()" [disabled]="!!busy() || !!overview()?.active" (click)="preparing.set(!preparing()); preview.set(null)"><app-icon name="search"></app-icon>{{ 'Pedir investigación' | t }}</button> }
         </div>
       </header>
 
       @if (failed(); as reason) {
-        <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">Reintentar</button></div>
+        <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">{{ 'Reintentar' | t }}</button></div>
       }
 
       @if (overview(); as o) {
@@ -56,21 +57,21 @@ import { ToastService } from '../services/toast.service';
 
         @if (preparing() && canManage()) {
           <section class="au-panel au-panel--padded" aria-labelledby="sr-request" style="margin-bottom: 14px">
-            <div class="advanced-card-header"><h2 class="au-panel__title" id="sr-request">Pedir una investigación</h2><p>Primero se calcula qué consultaría. Hasta que la confirmes no sale ninguna petición.</p></div>
+            <div class="advanced-card-header"><h2 class="au-panel__title" id="sr-request">{{ 'Pedir una investigación' | t }}</h2><p>{{ 'Primero se calcula qué consultaría. Hasta que la confirmes no sale ninguna petición.' | t }}</p></div>
             <form (ngSubmit)="prepare()">
               <div class="au-field-grid">
-                <label class="au-field au-field--wide"><span class="au-field__label">Temas (hasta cinco, separados por comas; vacío: los que más falta hacen)</span><input class="au-input" name="topics" maxlength="400" [(ngModel)]="request.topics" (ngModelChange)="preview.set(null)" /></label>
-                <label class="au-field"><span class="au-field__label">Mercado</span><select class="au-select" name="market" [(ngModel)]="request.market" (ngModelChange)="preview.set(null)">@for (market of o.profile.markets.value ?? []; track market; let first = $first) { <option [value]="first ? '' : market">{{ market }}{{ first ? ' (principal)' : '' }}</option> }</select></label>
+                <label class="au-field au-field--wide"><span class="au-field__label">{{ 'Temas (hasta cinco, separados por comas; vacío: los que más falta hacen)' | t }}</span><input class="au-input" name="topics" maxlength="400" [(ngModel)]="request.topics" (ngModelChange)="preview.set(null)" /></label>
+                <label class="au-field"><span class="au-field__label">{{ 'Mercado' | t }}</span><select class="au-select" name="market" [(ngModel)]="request.market" (ngModelChange)="preview.set(null)">@for (market of o.profile.markets.value ?? []; track market; let first = $first) { <option [value]="first ? '' : market">{{ market }}{{ first ? ' (principal)' : '' }}</option> }</select></label>
               </div>
-              <div class="sr-actions"><button class="au-btn au-btn--secondary au-btn--sm" type="submit" [disabled]="!!busy()">{{ busy() === 'preview' ? 'Calculando…' : 'Ver alcance' }}</button><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="preparing.set(false); preview.set(null)">Cancelar</button></div>
+              <div class="sr-actions"><button class="au-btn au-btn--secondary au-btn--sm" type="submit" [disabled]="!!busy()">{{ busy() === 'preview' ? 'Calculando…' : 'Ver alcance' }}</button><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="preparing.set(false); preview.set(null)">{{ 'Cancelar' | t }}</button></div>
             </form>
             @if (preview(); as p) {
               <div class="advanced-callout" role="status" style="margin-top: 14px">
                 @if (purchasable(p)) {
                   <strong>Usará como máximo el {{ p.maxPercent }} % de la asignación.</strong>
                   <p>{{ purchasable(p) }} consulta(s) previstas, que suponen hasta el {{ p.knownPercent }} %; puede añadir mediciones hasta ese máximo y para antes si ya basta.</p>
-                } @else { <strong>No consultará a ningún proveedor.</strong><p>Analizará lo guardado.{{ p.acquisitions[0]?.blocked ? ' ' + reason(p.acquisitions[0].blocked) : '' }}</p> }
-                @if (p.exceedsAllowance) { <p>No queda asignación suficiente para todo: se hará lo que quepa y el resto quedará sin consultar.</p> }
+                } @else { <strong>{{ 'No consultará a ningún proveedor.' | t }}</strong><p>Analizará lo guardado.{{ p.acquisitions[0]?.blocked ? ' ' + reason(p.acquisitions[0].blocked) : '' }}</p> }
+                @if (p.exceedsAllowance) { <p>{{ 'No queda asignación suficiente para todo: se hará lo que quepa y el resto quedará sin consultar.' | t }}</p> }
                 @if (p.acquisitions.length) { <ul>@for (entry of p.acquisitions; track $index) { <li>{{ tasks[entry.kind] ?? entry.kind }}: {{ entry.subject }} ({{ entry.market }}) <span class="sr-note">{{ entry.blocked ? reason(entry.blocked) : entry.reason }}</span></li> }</ul> }
               </div>
               <div class="sr-actions"><button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!!busy()" (click)="start()">{{ busy() === 'start' ? 'Empezando…' : 'Empezar' }}</button></div>
@@ -78,31 +79,31 @@ import { ToastService } from '../services/toast.service';
           </section>
         }
 
-        <dl class="advanced-kpis" aria-label="Resumen de la reserva">
-          <div class="au-stat" [class.advanced-stat--good]="!o.coverage.needsReplenishment"><dt class="au-stat__label">Oportunidades de calidad</dt><dd class="au-stat__value">{{ o.coverage.available }}</dd><dd class="au-stat__note">Objetivo: {{ o.coverage.wanted }}</dd></div>
-          <div class="au-stat"><dt class="au-stat__label">Días cubiertos</dt><dd class="au-stat__value">{{ o.coverage.days ?? '—' }}</dd><dd class="au-stat__note">{{ o.coverage.articlesPerWeek === null ? 'Ritmo de publicación desconocido' : o.coverage.articlesPerWeek + ' artículos por semana' }}</dd></div>
-          <div class="au-stat"><dt class="au-stat__label">Palabras conocidas</dt><dd class="au-stat__value">{{ known() | number }}</dd><dd class="au-stat__note"><a routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'keywords' }">Verlas</a></dd></div>
-          <div class="au-stat"><dt class="au-stat__label">Evidencia más antigua</dt><dd class="au-stat__value">{{ o.coverage.freshness.oldest === null ? '—' : o.coverage.freshness.oldest }}</dd><dd class="au-stat__note">{{ o.coverage.freshness.oldest === null ? 'Sin oportunidades disponibles' : 'días, entre las disponibles' }}</dd></div>
+        <dl class="advanced-kpis" [attr.aria-label]="'Resumen de la reserva' | t">
+          <div class="au-stat" [class.advanced-stat--good]="!o.coverage.needsReplenishment"><dt class="au-stat__label">{{ 'Oportunidades de calidad' | t }}</dt><dd class="au-stat__value">{{ o.coverage.available }}</dd><dd class="au-stat__note">Objetivo: {{ o.coverage.wanted }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Días cubiertos' | t }}</dt><dd class="au-stat__value">{{ o.coverage.days ?? '—' }}</dd><dd class="au-stat__note">{{ o.coverage.articlesPerWeek === null ? 'Ritmo de publicación desconocido' : o.coverage.articlesPerWeek + ' artículos por semana' }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Palabras conocidas' | t }}</dt><dd class="au-stat__value">{{ known() | number }}</dd><dd class="au-stat__note"><a routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'keywords' }">{{ 'Verlas' | t }}</a></dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Evidencia más antigua' | t }}</dt><dd class="au-stat__value">{{ o.coverage.freshness.oldest === null ? '—' : o.coverage.freshness.oldest }}</dd><dd class="au-stat__note">{{ o.coverage.freshness.oldest === null ? 'Sin oportunidades disponibles' : 'días, entre las disponibles' }}</dd></div>
         </dl>
 
         <section class="au-panel au-panel--padded" aria-labelledby="sr-runs">
-          <div class="advanced-card-header"><h2 class="au-panel__title" id="sr-runs">Investigaciones</h2><p>Solo consultan lo que nadie ha respondido todavía, dentro de la asignación.</p></div>
+          <div class="advanced-card-header"><h2 class="au-panel__title" id="sr-runs">{{ 'Investigaciones' | t }}</h2><p>{{ 'Solo consultan lo que nadie ha respondido todavía, dentro de la asignación.' | t }}</p></div>
           @for (trigger of o.triggers; track trigger.detail) { <p class="advanced-callout">{{ triggers[trigger.trigger] ?? trigger.trigger }}: {{ trigger.detail }}</p> }
-          @if (!o.runs.length) { <app-empty-state icon="search" title="Aún no hay investigaciones" [text]="o.allowance.automatic ? 'Se inician solas cuando hay un motivo, o puedes pedir una.' : 'Puedes pedir una cuando haga falta.'"></app-empty-state> }
+          @if (!o.runs.length) { <app-empty-state icon="search" [title]="'Aún no hay investigaciones' | t" [text]="o.allowance.automatic ? 'Se inician solas cuando hay un motivo, o puedes pedir una.' : 'Puedes pedir una cuando haga falta.'"></app-empty-state> }
           @else {
-            <div class="au-panel au-table-wrap au-table-wrap--scrollable" role="region" aria-label="Investigaciones" tabindex="0">
+            <div class="au-panel au-table-wrap au-table-wrap--scrollable" role="region" [attr.aria-label]="'Investigaciones' | t" tabindex="0">
               <table class="au-table au-table--hover au-table--keep-columns sr-table">
-                <thead><tr><th scope="col">Motivo</th><th scope="col">Estado</th><th scope="col">Progreso</th><th scope="col">Fecha</th><th scope="col" class="au-table__actions"><span class="au-visually-hidden">Acciones</span></th></tr></thead>
+                <thead><tr><th scope="col">{{ 'Motivo' | t }}</th><th scope="col">{{ 'Estado' | t }}</th><th scope="col">{{ 'Progreso' | t }}</th><th scope="col">{{ 'Fecha' | t }}</th><th scope="col" class="au-table__actions"><span class="au-visually-hidden">{{ 'Acciones' | t }}</span></th></tr></thead>
                 <tbody>
                   @for (run of o.runs; track run.id) {
                     <tr [class.is-selected]="detail()?.id === run.id">
                       <td><button class="au-cell-title__name au-link-button" type="button" (click)="show(run.id)">{{ triggers[run.trigger] ?? run.trigger }}</button><span class="sr-note">{{ run.reason?.detail }}</span></td>
                       <td><span class="au-badge" [ngClass]="badge(run.status)">{{ statuses[run.status] ?? run.status }}</span>@if (run.error) { <span class="sr-note">{{ reason(run.error) }}</span> }</td>
-                      <td><div class="sr-progress"><span>{{ run.progress }} %</span><div class="au-progress" role="progressbar" [attr.aria-valuenow]="run.progress" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso"><span class="au-progress__bar" [style.width.%]="run.progress"></span></div></div></td>
+                      <td><div class="sr-progress"><span>{{ run.progress }} %</span><div class="au-progress" role="progressbar" [attr.aria-valuenow]="run.progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Progreso' | t"><span class="au-progress__bar" [style.width.%]="run.progress"></span></div></div></td>
                       <td>{{ run.createdAt | date: 'd/MM/y, HH:mm' }}</td>
                       <td class="au-table__actions">
-                        <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="show(run.id)">Detalle</button>
-                        @if (canManage()) { @for (control of controls(run.status); track control.key) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(run.id, control.key)">{{ control.label }}</button> } }
+                        <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="show(run.id)">{{ 'Detalle' | t }}</button>
+                        @if (canManage()) { @for (control of controls(run.status); track control.key) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!busy()" (click)="act(run.id, control.key)">{{ control.label | t }}</button> } }
                       </td>
                     </tr>
                   }
@@ -114,33 +115,33 @@ import { ToastService } from '../services/toast.service';
 
         <div class="advanced-grid-2 advanced-followup">
           <section class="au-panel au-panel--padded" aria-labelledby="sr-reservoir">
-            <div class="advanced-card-header sr-head"><div><h2 class="au-panel__title" id="sr-reservoir">Reserva de oportunidades</h2><p>La calidad mínima no se baja para llegar al objetivo.</p></div><a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/seo-opportunities">Ver todas</a></div>
+            <div class="advanced-card-header sr-head"><div><h2 class="au-panel__title" id="sr-reservoir">{{ 'Reserva de oportunidades' | t }}</h2><p>{{ 'La calidad mínima no se baja para llegar al objetivo.' | t }}</p></div><a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/seo-opportunities">{{ 'Ver todas' | t }}</a></div>
             @if (stagesShown().length) {
-              <table class="au-table au-table--keep-columns" style="min-width: 0"><thead><tr><th scope="col">Estado</th><th scope="col" class="au-num">Oportunidades</th></tr></thead>
+              <table class="au-table au-table--keep-columns" style="min-width: 0"><thead><tr><th scope="col">{{ 'Estado' | t }}</th><th scope="col" class="au-num">{{ 'Oportunidades' | t }}</th></tr></thead>
                 <tbody>@for (stage of stagesShown(); track stage) { <tr><td>{{ stages[stage] }}</td><td class="au-num">{{ o.coverage.stages[stage] }}</td></tr> }</tbody></table>
-            } @else { <p class="sr-note">Todavía no hay oportunidades.</p> }
+            } @else { <p class="sr-note">{{ 'Todavía no hay oportunidades.' | t }}</p> }
             @if (o.coverage.gaps.length) { <p class="sr-note">Temas sin oportunidades: {{ o.coverage.gaps.slice(0, 12).join(', ') }}</p> }
           </section>
           <section class="au-panel au-panel--padded" aria-labelledby="sr-rules">
-            <div class="advanced-card-header sr-head"><div><h2 class="au-panel__title" id="sr-rules">Cómo se investiga este sitio</h2><p>{{ o.profile.reviewedAt ? 'Perfil revisado el ' + (o.profile.reviewedAt | date: 'd/MM/y') : 'Perfil sin revisar: lo detectado puede no ser exacto' }}</p></div>@if (canManage()) { <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/settings/seo">Cambiar</a> }</div>
+            <div class="advanced-card-header sr-head"><div><h2 class="au-panel__title" id="sr-rules">{{ 'Cómo se investiga este sitio' | t }}</h2><p>{{ o.profile.reviewedAt ? 'Perfil revisado el ' + (o.profile.reviewedAt | date: 'd/MM/y') : 'Perfil sin revisar: lo detectado puede no ser exacto' }}</p></div>@if (canManage()) { <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/settings/seo">{{ 'Cambiar' | t }}</a> }</div>
             <dl class="sr-facts">
-              <dt>Automatización</dt><dd>{{ modes[o.profile.policy.mode] ?? o.profile.policy.mode }}{{ o.profile.policy.mode === 'automatic' && !o.allowance.automatic ? ' (la plataforma no la tiene permitida ahora)' : '' }}</dd>
-              <dt>Temas</dt><dd>{{ (o.profile.topics.value ?? []).slice(0, 10).join(', ') || 'Sin definir' }}</dd>
-              <dt>Excluidos</dt><dd>{{ (o.profile.excludedTopics.value ?? []).join(', ') || 'Ninguno' }}</dd>
-              <dt>Mercados</dt><dd>{{ (o.profile.markets.value ?? []).join(', ') || 'Sin definir' }}</dd>
+              <dt>{{ 'Automatización' | t }}</dt><dd>{{ modes[o.profile.policy.mode] ?? o.profile.policy.mode }}{{ o.profile.policy.mode === 'automatic' && !o.allowance.automatic ? ' (la plataforma no la tiene permitida ahora)' : '' }}</dd>
+              <dt>{{ 'Temas' | t }}</dt><dd>{{ (o.profile.topics.value ?? []).slice(0, 10).join(', ') || 'Sin definir' }}</dd>
+              <dt>{{ 'Excluidos' | t }}</dt><dd>{{ (o.profile.excludedTopics.value ?? []).join(', ') || 'Ninguno' }}</dd>
+              <dt>{{ 'Mercados' | t }}</dt><dd>{{ (o.profile.markets.value ?? []).join(', ') || 'Sin definir' }}</dd>
             </dl>
           </section>
         </div>
-      } @else if (!failed()) { <div class="au-skeleton-list" aria-label="Cargando investigación">@for (row of [1, 2, 3]; track row) { <div class="au-skeleton" style="height: 52px"></div> }</div> }
+      } @else if (!failed()) { <div class="au-skeleton-list" [attr.aria-label]="'Cargando investigación' | t">@for (row of [1, 2, 3]; track row) { <div class="au-skeleton" style="height: 52px"></div> }</div> }
 
       @if (detail(); as run) {
         <div class="au-drawer-backdrop" (click)="close()"></div>
         <aside class="au-drawer" appDrawer (closed)="close()" aria-labelledby="sr-detail">
-          <header class="au-drawer__head"><h2 class="au-drawer__title" id="sr-detail">{{ triggers[run.trigger] ?? run.trigger }}</h2><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="close()" aria-label="Cerrar detalle"><app-icon name="close"></app-icon></button></header>
+          <header class="au-drawer__head"><h2 class="au-drawer__title" id="sr-detail">{{ triggers[run.trigger] ?? run.trigger }}</h2><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="close()" [attr.aria-label]="'Cerrar detalle' | t"><app-icon name="close"></app-icon></button></header>
           <dl class="sr-facts">
-            <dt>Estado</dt><dd>{{ statuses[run.status] ?? run.status }}, {{ run.completedTasks }} de {{ run.totalTasks }} pasos</dd>
-            <dt>Motivo</dt><dd>{{ run.reason?.detail }}</dd>
-            @if (run.reason?.focus?.topics?.length) { <dt>Temas</dt><dd>{{ run.reason!.focus!.topics!.join(', ') }}</dd> }
+            <dt>{{ 'Estado' | t }}</dt><dd>{{ statuses[run.status] ?? run.status }}, {{ run.completedTasks }} de {{ run.totalTasks }} pasos</dd>
+            <dt>{{ 'Motivo' | t }}</dt><dd>{{ run.reason?.detail }}</dd>
+            @if (run.reason?.focus?.topics?.length) { <dt>{{ 'Temas' | t }}</dt><dd>{{ run.reason!.focus!.topics!.join(', ') }}</dd> }
           </dl>
           <ol class="sr-tasks">
             @for (task of run.tasks ?? []; track task.id) {

@@ -1,3 +1,6 @@
+import { tr } from '../services/studio-i18n.service';
+import { studioLocale } from '../services/studio-locale';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
@@ -26,83 +29,83 @@ type InboxTab = 'inbox' | 'clusters';
 @Component({
   selector: 'app-inbox-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, ProductionStatusComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, ProductionStatusComponent],
   template: `
     <section class="au-page advanced-page advanced-inbox">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Auctorio / Herramientas avanzadas</p>
-          <h1 class="au-page__title">Inbox editorial</h1>
-          <p class="au-page__subtitle">Descubrimiento, triage y evidencias: convertir información en propuestas sin ruido.</p>
+          <p class="au-page__eyebrow">{{ 'Auctorio / Herramientas avanzadas' | t }}</p>
+          <h1 class="au-page__title">{{ 'Inbox editorial' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Descubrimiento, triage y evidencias: convertir información en propuestas sin ruido.' | t }}</p>
         </div>
         <div class="au-page__actions">
-          <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="load()" [disabled]="loading"><app-icon name="refresh"></app-icon>Actualizar historias</button>
+          <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="load()" [disabled]="loading"><app-icon name="refresh"></app-icon>{{ 'Actualizar historias' | t }}</button>
           <a class="au-btn au-btn--secondary" routerLink="/studio/sources">
             <app-icon name="sources"></app-icon>
-            Gestionar fuentes
+            {{ 'Gestionar fuentes' | t }}
           </a>
         </div>
       </header>
 
-      <dl class="advanced-kpis" aria-label="Resumen del Inbox" *ngIf="tab === 'inbox' && !loading">
+      <dl class="advanced-kpis" [attr.aria-label]="'Resumen del Inbox' | t" *ngIf="tab === 'inbox' && !loading">
         <div class="au-stat">
-          <dt class="au-stat__label">Historias encontradas</dt>
+          <dt class="au-stat__label">{{ 'Historias encontradas' | t }}</dt>
           <dd class="au-stat__value">{{ total }}</dd>
-          <dd class="au-stat__note">Con los filtros actuales</dd>
+          <dd class="au-stat__note">{{ 'Con los filtros actuales' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--good">
-          <dt class="au-stat__label">Seleccionadas</dt>
+          <dt class="au-stat__label">{{ 'Seleccionadas' | t }}</dt>
           <dd class="au-stat__value">{{ selectedOnPage }}</dd>
-          <dd class="au-stat__note">En esta página</dd>
+          <dd class="au-stat__note">{{ 'En esta página' | t }}</dd>
         </div>
         <div class="au-stat">
-          <dt class="au-stat__label">Con referencia de origen</dt>
+          <dt class="au-stat__label">{{ 'Con referencia de origen' | t }}</dt>
           <dd class="au-stat__value">{{ linkedOnPage }}</dd>
-          <dd class="au-stat__note">En esta página</dd>
+          <dd class="au-stat__note">{{ 'En esta página' | t }}</dd>
         </div>
         <div class="au-stat">
-          <dt class="au-stat__label">Clústeres</dt>
+          <dt class="au-stat__label">{{ 'Clústeres' | t }}</dt>
           <dd class="au-stat__value">{{ clustersOnPage }}</dd>
-          <dd class="au-stat__note">En esta página</dd>
+          <dd class="au-stat__note">{{ 'En esta página' | t }}</dd>
         </div>
       </dl>
 
       <section class="au-panel au-panel--padded" *ngIf="tab === 'inbox'" aria-labelledby="inbox-stories">
         <div class="advanced-card-header">
-          <h2 class="au-panel__title" id="inbox-stories">Historias encontradas</h2>
-          <p>Filtra las historias y revisa sus fuentes antes de continuar.</p>
+          <h2 class="au-panel__title" id="inbox-stories">{{ 'Historias encontradas' | t }}</h2>
+          <p>{{ 'Filtra las historias y revisa sus fuentes antes de continuar.' | t }}</p>
         </div>
-        <div class="au-toolbar advanced-filter-bar" role="search" aria-label="Search and filter stories">
+        <div class="au-toolbar advanced-filter-bar" role="search" [attr.aria-label]="'Search and filter stories' | t">
           <div class="au-search">
             <app-icon name="search"></app-icon>
             <input
               class="au-input au-input--search"
               type="search"
-              placeholder="Buscar historias, fuentes o temas…"
-              aria-label="Search stories"
+              [placeholder]="'Buscar historias, fuentes o temas…' | t"
+              [attr.aria-label]="'Search stories' | t"
               [(ngModel)]="filters.search"
               (keyup.enter)="applyFilters()"
             />
           </div>
-          <select class="au-select au-filter-select" [(ngModel)]="filters.sourceId" (ngModelChange)="applyFilters()" aria-label="Filter by source">
-            <option value="">Todas las fuentes</option>
+          <select class="au-select au-filter-select" [(ngModel)]="filters.sourceId" (ngModelChange)="applyFilters()" [attr.aria-label]="'Filter by source' | t">
+            <option value="">{{ 'Todas las fuentes' | t }}</option>
             <option *ngFor="let source of sources" [ngValue]="source.id">{{ source.name }}</option>
           </select>
-          <select class="au-select au-filter-select" [(ngModel)]="filters.status" (ngModelChange)="applyFilters()" aria-label="Filter by status">
-            <option value="candidate">Candidatas</option>
-            <option value="discovered">Nuevas</option>
-            <option value="selected">Seleccionadas</option>
-            <option value="rejected">Descartadas</option>
-            <option value="processed">Procesadas</option>
-            <option value="">Todas</option>
+          <select class="au-select au-filter-select" [(ngModel)]="filters.status" (ngModelChange)="applyFilters()" [attr.aria-label]="'Filter by status' | t">
+            <option value="candidate">{{ 'Candidatas' | t }}</option>
+            <option value="discovered">{{ 'Nuevas' | t }}</option>
+            <option value="selected">{{ 'Seleccionadas' | t }}</option>
+            <option value="rejected">{{ 'Descartadas' | t }}</option>
+            <option value="processed">{{ 'Procesadas' | t }}</option>
+            <option value="">{{ 'Todas' | t }}</option>
           </select>
-          <select class="au-select au-filter-select" [(ngModel)]="filters.sort" (ngModelChange)="applyFilters()" aria-label="Sort stories">
-            <option value="score">Mayor puntuación</option>
-            <option value="discovered">Más recientes</option>
+          <select class="au-select au-filter-select" [(ngModel)]="filters.sort" (ngModelChange)="applyFilters()" [attr.aria-label]="'Sort stories' | t">
+            <option value="score">{{ 'Mayor puntuación' | t }}</option>
+            <option value="discovered">{{ 'Más recientes' | t }}</option>
           </select>
           <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="applyFilters()" [disabled]="loading">
             <app-icon name="search"></app-icon>
-            Filtrar
+            {{ 'Filtrar' | t }}
           </button>
         </div>
 
@@ -125,11 +128,11 @@ type InboxTab = 'inbox' | 'clusters';
           } @else if (items.length === 0) {
             <app-empty-state
               icon="inbox"
-              title="No stories to triage"
+              [title]="'No stories to triage' | t"
               text="Stories appear here once a source fetches them. Add a source or adjust the filters."
             >
-              <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/sources" [queryParams]="{ tab: 'add' }">Add source</a>
-              <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="clearFilters()">Reset filters</button>
+              <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/sources" [queryParams]="{ tab: 'add' }">{{ 'Add source' | t }}</a>
+              <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="clearFilters()">{{ 'Reset filters' | t }}</button>
             </app-empty-state>
           } @else {
             <div class="au-feed">
@@ -138,7 +141,7 @@ type InboxTab = 'inbox' | 'clusters';
                 <div class="au-feed__body">
                   <div class="au-feed__meta">
                     <span class="au-badge au-badge--outline">{{ item.source.name }}</span>
-                    <span class="au-badge au-badge--brand" *ngIf="item.retrieval">AI discovered · {{ item.retrieval.provider }} · {{ dateLabel(item.retrieval.retrievedAt) }}</span>
+                    <span class="au-badge au-badge--brand" *ngIf="item.retrieval">AI discovered · {{ item.retrieval.provider }} · {{ dateLabel(item.retrieval.retrievedAt) | t }}</span>
                     <span class="au-badge au-badge--brand" *ngIf="item.cluster">cluster ×{{ item.cluster.sourceCount }}</span>
                     <span
                       class="au-badge"
@@ -150,7 +153,7 @@ type InboxTab = 'inbox' | 'clusters';
                     >
                       score {{ scorePct(item) }}
                     </span>
-                    <span class="au-feed__date">{{ dateLabel(item.discoveredAt) }}</span>
+                    <span class="au-feed__date">{{ dateLabel(item.discoveredAt) | t }}</span>
                   </div>
                   <h3 class="au-feed__title">{{ item.title }}</h3>
                   <p class="au-feed__desc">{{ item.description || '—' }}</p>
@@ -164,10 +167,10 @@ type InboxTab = 'inbox' | 'clusters';
                       <app-icon name="sparkles"></app-icon>
                       {{ creating[item.id] ? 'Creating…' : 'Rewrite as news article' }}
                     </button>
-                    <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="select(item)">Select</button>
-                    <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="reject(item)">Ignore</button>
+                    <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="select(item)">{{ 'Select' | t }}</button>
+                    <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="reject(item)">{{ 'Ignore' | t }}</button>
                     <a class="au-link" *ngIf="item.canonicalUrl" [href]="item.canonicalUrl" target="_blank" rel="noopener">
-                      Open source
+                      {{ 'Open source' | t }}
                       <app-icon name="external"></app-icon>
                     </a>
                   </div>
@@ -190,21 +193,21 @@ type InboxTab = 'inbox' | 'clusters';
       </section>
 
       <section class="au-panel au-panel--padded advanced-followup" *ngIf="tab === 'inbox'" aria-labelledby="inbox-triage">
-        <div class="advanced-card-header"><h2 class="au-panel__title" id="inbox-triage">Aprender del triage</h2><p>Revisa las señales que ayudan a decidir qué historias considerar.</p></div>
+        <div class="advanced-card-header"><h2 class="au-panel__title" id="inbox-triage">{{ 'Aprender del triage' | t }}</h2><p>{{ 'Revisa las señales que ayudan a decidir qué historias considerar.' | t }}</p></div>
         <div class="advanced-grid-3">
-          <div class="advanced-callout"><strong>Procedencia</strong><p>Consulta las fuentes y la fecha de publicación.</p></div>
-          <div class="advanced-callout"><strong>Relevancia</strong><p>Abre una historia para ver cómo se calculó su puntuación.</p></div>
-          <div class="advanced-callout"><strong>Duplicados</strong><p>Usa Clústeres para revisar referencias del mismo hecho.</p></div>
+          <div class="advanced-callout"><strong>{{ 'Procedencia' | t }}</strong><p>{{ 'Consulta las fuentes y la fecha de publicación.' | t }}</p></div>
+          <div class="advanced-callout"><strong>{{ 'Relevancia' | t }}</strong><p>{{ 'Abre una historia para ver cómo se calculó su puntuación.' | t }}</p></div>
+          <div class="advanced-callout"><strong>{{ 'Duplicados' | t }}</strong><p>{{ 'Usa Clústeres para revisar referencias del mismo hecho.' | t }}</p></div>
         </div>
       </section>
 
       <section class="au-panel au-panel--padded" *ngIf="tab === 'clusters'" aria-labelledby="inbox-clusters">
         <div class="advanced-card-header">
-          <h2 class="au-panel__title" id="inbox-clusters">Clústeres y duplicados</h2>
-          <p>Reúne distintas fuentes que describen un mismo hecho.</p>
+          <h2 class="au-panel__title" id="inbox-clusters">{{ 'Clústeres y duplicados' | t }}</h2>
+          <p>{{ 'Reúne distintas fuentes que describen un mismo hecho.' | t }}</p>
         </div>
         <div class="au-toolbar advanced-filter-bar">
-          <label class="au-search"><app-icon name="search"></app-icon><input class="au-input au-input--search" type="search" aria-label="Buscar clúster" placeholder="Buscar clúster…" [(ngModel)]="clusterSearch" /></label>
+          <label class="au-search"><app-icon name="search"></app-icon><input class="au-input au-input--search" type="search" [attr.aria-label]="'Buscar clúster' | t" [placeholder]="'Buscar clúster…' | t" [(ngModel)]="clusterSearch" /></label>
         </div>
         <app-empty-state
           *ngIf="visibleClusters.length === 0 && !loading"
@@ -246,8 +249,8 @@ type InboxTab = 'inbox' | 'clusters';
                 <span class="au-badge au-badge--outline" *ngFor="let entity of (cluster.entityCandidates || []).slice(0, 3)">
                   {{ entity }}
                 </span>
-                <span class="au-badge au-badge--brand" *ngIf="cluster.contentGapScore === 1">content gap</span>
-                <span class="au-feed__date">{{ dateLabel(cluster.lastSeenAt) }}</span>
+                <span class="au-badge au-badge--brand" *ngIf="cluster.contentGapScore === 1">{{ 'content gap' | t }}</span>
+                <span class="au-feed__date">{{ dateLabel(cluster.lastSeenAt) | t }}</span>
               </div>
               <h3 class="au-feed__title">{{ cluster.headline }}</h3>
               <p class="au-feed__desc">{{ cluster.summary }}</p>
@@ -262,7 +265,7 @@ type InboxTab = 'inbox' | 'clusters';
         </div>
       </section>
 
-      <div class="au-story-drawer" *ngIf="story" role="dialog" aria-modal="true" aria-label="Story detail">
+      <div class="au-story-drawer" *ngIf="story" role="dialog" aria-modal="true" [attr.aria-label]="'Story detail' | t">
         <div class="au-story-drawer__scrim" (click)="closeStory()"></div>
         <aside class="au-story-drawer__panel">
           <header class="au-story-drawer__header">
@@ -279,7 +282,7 @@ type InboxTab = 'inbox' | 'clusters';
               <span class="au-badge au-badge--neutral">{{ story.status }}</span>
               <span class="au-badge au-badge--brand" *ngIf="story.candidateScore !== null">relevance {{ candidatePct(story.candidateScore) }}</span>
             </div>
-            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="closeStory()" aria-label="Close story">
+            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="closeStory()" [attr.aria-label]="'Close story' | t">
               <app-icon name="close"></app-icon>
             </button>
           </header>
@@ -302,10 +305,10 @@ type InboxTab = 'inbox' | 'clusters';
             </div>
 
             <section class="au-story-drawer__section" *ngIf="story.scoreComponents && story.scoreComponents.length > 0">
-              <h4>Score components</h4>
+              <h4>{{ 'Score components' | t }}</h4>
               <table class="au-table au-table--compact">
                 <thead>
-                  <tr><th>Component</th><th>Weight</th><th>Value</th><th>Detail</th></tr>
+                  <tr><th>{{ 'Component' | t }}</th><th>{{ 'Weight' | t }}</th><th>{{ 'Value' | t }}</th><th>{{ 'Detail' | t }}</th></tr>
                 </thead>
                 <tbody>
                   <tr *ngFor="let component of story.scoreComponents">
@@ -327,10 +330,10 @@ type InboxTab = 'inbox' | 'clusters';
                 </label>
                 <a class="au-link au-link--sm" *ngIf="source.url" [href]="source.url" target="_blank" rel="noopener">{{ source.title }}</a>
                 <span class="au-story-drawer__meta">
-                  {{ dateLabel(source.discoveredAt) }}
+                  {{ dateLabel(source.discoveredAt) | t }}
                   <span class="au-badge au-badge--outline">trust {{ Math.round(source.trustScore * 100) }}</span>
                 </span>
-                <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="muteSource(source)">Mute source</button>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="muteSource(source)">{{ 'Mute source' | t }}</button>
               </div>
             </section>
 
@@ -354,12 +357,12 @@ type InboxTab = 'inbox' | 'clusters';
             </section>
 
             <section class="au-story-drawer__section" *ngIf="story.entities.length > 0">
-              <h4>Entities</h4>
+              <h4>{{ 'Entities' | t }}</h4>
               <div class="au-story-drawer__entity" *ngFor="let entity of story.entities">
                 <div class="au-story-drawer__fact-row">
                   <span class="au-badge au-badge--brand">{{ entity.type }}</span>
                   <strong>{{ entity.name }}</strong>
-                  <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="muteTopic(entity)">Mute topic</button>
+                  <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="muteTopic(entity)">{{ 'Mute topic' | t }}</button>
                 </div>
                 <div class="au-story-drawer__enrichment" *ngFor="let enrichment of entity.enrichments">
                   <app-icon name="sparkles"></app-icon>
@@ -372,7 +375,7 @@ type InboxTab = 'inbox' | 'clusters';
             </section>
 
             <section class="au-story-drawer__section" *ngIf="story.relatedContent.length > 0">
-              <h4>Related existing site content</h4>
+              <h4>{{ 'Related existing site content' | t }}</h4>
               <ul class="au-list">
                 <li *ngFor="let related of story.relatedContent">
                   {{ related.title }} <span class="au-story-drawer__meta">· {{ candidatePct(related.similarity) }} similar</span>
@@ -382,15 +385,15 @@ type InboxTab = 'inbox' | 'clusters';
           </div>
 
           <footer class="au-story-drawer__actions">
-            <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="createArticleFromStory()" [disabled]="!siteId || busy">Create article</button>
-            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="saveStory()" [disabled]="busy">Save</button>
-            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="rejectStory()" [disabled]="busy">Reject</button>
+            <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="createArticleFromStory()" [disabled]="!siteId || busy">{{ 'Create article' | t }}</button>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="saveStory()" [disabled]="busy">{{ 'Save' | t }}</button>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="rejectStory()" [disabled]="busy">{{ 'Reject' | t }}</button>
             <span class="au-story-drawer__spacer"></span>
-            <select class="au-select au-filter-select" [(ngModel)]="mergeTargetId" aria-label="Merge into cluster">
-              <option [ngValue]="null" disabled>Merge into…</option>
+            <select class="au-select au-filter-select" [(ngModel)]="mergeTargetId" [attr.aria-label]="'Merge into cluster' | t">
+              <option [ngValue]="null" disabled>{{ 'Merge into…' | t }}</option>
               <option *ngFor="let other of clusters" [ngValue]="other.id" [hidden]="other.id === story.id">{{ other.headline?.slice(0, 60) }}</option>
             </select>
-            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="mergeStory()" [disabled]="!mergeTargetId || busy">Merge</button>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="mergeStory()" [disabled]="!mergeTargetId || busy">{{ 'Merge' | t }}</button>
             <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="splitStory()" [disabled]="splitSelection.size === 0 || busy">
               Split {{ splitSelection.size || '' }}
             </button>
@@ -545,7 +548,7 @@ export class InboxPageComponent implements OnInit, OnDestroy {
   }
 
   dateLabel(value: string): string {
-    return new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(value).toLocaleString(studioLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
   createArticle(item: StudioSourceItem): void {
@@ -728,7 +731,7 @@ export class InboxPageComponent implements OnInit, OnDestroy {
     this.api.mergeClusters(this.story.id, this.mergeTargetId).subscribe({
       next: (result) => {
         this.busy = false;
-        this.toast.success(`Merged ${result.movedItems} sources into the target cluster.`);
+        this.toast.success(tr('Merged {movedItems} sources into the target cluster.', { movedItems: result.movedItems }));
         this.load(true);
         this.closeStory();
       },
@@ -768,7 +771,7 @@ export class InboxPageComponent implements OnInit, OnDestroy {
       next: () => {
         this.busy = false;
         this.loadMutes();
-        this.toast.success(`Muted topic "${value}".`);
+        this.toast.success(tr('Muted topic "{value}".', { value: value }));
         this.load(true);
       },
       error: () => {
@@ -788,7 +791,7 @@ export class InboxPageComponent implements OnInit, OnDestroy {
       next: () => {
         this.busy = false;
         this.loadMutes();
-        this.toast.success(`Muted source "${value}".`);
+        this.toast.success(tr('Muted source "{value}".', { value: value }));
         this.load(true);
       },
       error: () => {

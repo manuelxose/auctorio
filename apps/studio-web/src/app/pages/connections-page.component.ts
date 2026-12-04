@@ -1,3 +1,5 @@
+import { tr } from '../services/studio-i18n.service';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -39,38 +41,38 @@ type ConnectionRow = {
 @Component({
   selector: 'app-connections-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, ConnectBoxComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, ConnectBoxComponent],
   template: `
     <section class="au-page">
       <header class="au-page__header au-page__header--split">
         <div>
-          <p class="au-page__eyebrow">Destinos de publicación</p>
-          <h1 class="au-page__title">Conexiones</h1>
-          <p class="au-page__subtitle">Los sitios web y las cuentas sociales en los que publica Auctorio, con su estado de verificación</p>
+          <p class="au-page__eyebrow">{{ 'Destinos de publicación' | t }}</p>
+          <h1 class="au-page__title">{{ 'Conexiones' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Los sitios web y las cuentas sociales en los que publica Auctorio, con su estado de verificación' | t }}</p>
         </div>
       </header>
 
-      <app-connect-box *ngIf="canManage && !diagnostics" title="Conectar un sitio o una cuenta"></app-connect-box>
-      <p><a routerLink="/studio/settings/social">Ajustes de redes</a></p>
-      <div class="au-banner" *ngIf="!canManage">Necesitas el permiso integrations.manage para gestionar las conexiones.</div>
+      <app-connect-box *ngIf="canManage && !diagnostics" [title]="'Conectar un sitio o una cuenta' | t"></app-connect-box>
+      <p><a routerLink="/studio/settings/social">{{ 'Ajustes de redes' | t }}</a></p>
+      <div class="au-banner" *ngIf="!canManage">{{ 'Necesitas el permiso integrations.manage para gestionar las conexiones.' | t }}</div>
 
       <div class="au-banner au-banner--error" *ngIf="loadError">
         <app-icon name="warning"></app-icon>
         <span class="au-banner__text">{{ loadError }}</span>
-        <button class="au-banner__action" type="button" (click)="load()">Reintentar</button>
+        <button class="au-banner__action" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
       </div>
 
       <div class="au-banner" *ngIf="setup && !setup.provider.configured">
         <app-icon name="info"></app-icon>
         <span class="au-banner__text">
-          Las conexiones sociales con un clic necesitan un proveedor configurado en el servidor (API gestionada de Ayrshare o tus propias apps de desarrollador de X/Meta).
-          Mientras tanto, siguen disponibles los destinos de sitio web y las referencias avanzadas de credenciales.
+          {{ 'Las conexiones sociales con un clic necesitan un proveedor configurado en el servidor (API gestionada de Ayrshare o tus propias apps de desarrollador de X/Meta).
+          Mientras tanto, siguen disponibles los destinos de sitio web y las referencias avanzadas de credenciales.' | t }}
         </span>
       </div>
 
-      <h2 class="au-panel__title" *ngIf="diagnostics">Verificación y credenciales</h2>
+      <h2 class="au-panel__title" *ngIf="diagnostics">{{ 'Verificación y credenciales' | t }}</h2>
       <p class="workspace-caption" *ngIf="!loading">{{ rows.length }} destinos · {{ filteredRows.length }} mostrados</p>
-      <div class="au-tabs" role="tablist" aria-label="Tipos de conexión">
+      <div class="au-tabs" role="tablist" [attr.aria-label]="'Tipos de conexión' | t">
         <button
           class="au-tab"
           type="button"
@@ -80,7 +82,7 @@ type ConnectionRow = {
           [attr.aria-selected]="activeTab === tab.id"
           (click)="selectTab(tab.id)"
         >
-          {{ tab.label }}
+          {{ tab.label | t }}
           <span class="au-tab__count" *ngIf="countFor(tab.id) > 0">{{ countFor(tab.id) }}</span>
         </button>
       </div>
@@ -91,25 +93,25 @@ type ConnectionRow = {
           <input
             class="au-search__input"
             type="search"
-            placeholder="Buscar conexiones…"
+            [placeholder]="'Buscar conexiones…' | t"
             [(ngModel)]="search"
             (input)="applyFilters()"
-            aria-label="Buscar conexiones"
+            [attr.aria-label]="'Buscar conexiones' | t"
           />
         </label>
       </div>
 
-      <div class="au-skeleton-list" *ngIf="loading" aria-label="Cargando conexiones">
+      <div class="au-skeleton-list" *ngIf="loading" [attr.aria-label]="'Cargando conexiones' | t">
         <div class="au-skeleton" *ngFor="let _ of [1, 2, 3]" style="height: 76px"></div>
       </div>
 
       <app-empty-state
         *ngIf="!loading && !loadError && rows.length === 0"
         icon="connections"
-        title="Aún no hay destinos"
+        [title]="'Aún no hay destinos' | t"
         text="Conecta un sitio web, X o Instagram para empezar a publicar."
       >
-        <a *ngIf="canManage" class="au-btn au-btn--primary" routerLink="/studio/connections/wizard">Conectar destino</a>
+        <a *ngIf="canManage" class="au-btn au-btn--primary" routerLink="/studio/connections/wizard">{{ 'Conectar destino' | t }}</a>
       </app-empty-state>
 
       <div class="au-empty-note" *ngIf="!loading && !loadError && rows.length > 0 && filteredRows.length === 0">
@@ -120,12 +122,12 @@ type ConnectionRow = {
         <table class="au-table au-table--hover">
           <thead>
             <tr>
-              <th scope="col">Destino</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Sitio</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Última comprobación</th>
-              <th scope="col" class="au-table__actions"><span class="au-visually-hidden">Acciones</span></th>
+              <th scope="col">{{ 'Destino' | t }}</th>
+              <th scope="col">{{ 'Tipo' | t }}</th>
+              <th scope="col">{{ 'Sitio' | t }}</th>
+              <th scope="col">{{ 'Estado' | t }}</th>
+              <th scope="col">{{ 'Última comprobación' | t }}</th>
+              <th scope="col" class="au-table__actions"><span class="au-visually-hidden">{{ 'Acciones' | t }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -141,29 +143,29 @@ type ConnectionRow = {
                   </div>
                 </div>
               </td>
-              <td data-label="Tipo">{{ kindLabel(row.kind) }}</td>
+              <td data-label="Tipo">{{ kindLabel(row.kind) | t }}</td>
               <td data-label="Sitio">{{ row.siteName || 'Workspace por defecto' }}</td>
               <td data-label="Estado">
-                <span class="au-badge" [class]="badgeClass(row)">{{ stateLabel(row) }}</span>
+                <span class="au-badge" [class]="badgeClass(row)">{{ stateLabel(row) | t }}</span>
                 <div *ngIf="row.installation">Ciclo de vida: {{ row.installation.state }}<span *ngIf="row.installation.kind === 'website'"> · Verificación: {{ row.installation.verificationStage || 'desconocida' }}</span></div>
                 <div *ngIf="row.installation">{{ row.installation.hasCredentials ? 'Credenciales guardadas' : 'Sin credenciales guardadas' }}</div>
                 <div *ngIf="row.website">{{ row.website.hasCredentials ? 'Credenciales guardadas' : 'Sin credenciales guardadas' }}</div>
                 <div *ngIf="row.lastError">{{ row.lastError }}</div>
-                <div *ngIf="row.social">{{ row.social.hasCredentials ? 'Credenciales guardadas' : 'Sin credenciales guardadas' }}<span *ngIf="row.social.connectionState === 'permissions_required'"> · Permisos necesarios</span></div>
+                <div *ngIf="row.social">{{ row.social.hasCredentials ? 'Credenciales guardadas' : 'Sin credenciales guardadas' }}<span *ngIf="row.social.connectionState === 'permissions_required'"> {{ '· Permisos necesarios' | t }}</span></div>
               </td>
               <td data-label="Última comprobación">
                 {{ row.verifiedAt ? (row.verifiedAt | date: 'd MMM y, HH:mm') : 'Aún sin comprobar' }}
               </td>
               <td class="au-table__actions">
                 <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && row.website" (click)="verifyLegacy(row.website)" [disabled]="busyId === row.id">
-                  Probar
+                  {{ 'Probar' | t }}
                 </button>
                 <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && row.social" (click)="verifySocial(row.social)" [disabled]="busyId === row.id">
-                  Probar
+                  {{ 'Probar' | t }}
                 </button>
-                <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && row.installation?.kind === 'website' && row.installation?.state === 'active' && row.installation?.hasCredentials" (click)="verifyWebsite(row.installation!)" [disabled]="busyId === row.id">Probar sitio web</button>
-                <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && row.social && row.social.connectionState !== 'connected'" (click)="reconnect(row.social)" [disabled]="busyId === row.id">Reconectar</button>
-                <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && row.installation && resumable(row.installation)" (click)="resume(row.installation)">Abrir configuración</button>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && row.installation?.kind === 'website' && row.installation?.state === 'active' && row.installation?.hasCredentials" (click)="verifyWebsite(row.installation!)" [disabled]="busyId === row.id">{{ 'Probar sitio web' | t }}</button>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && row.social && row.social.connectionState !== 'connected'" (click)="reconnect(row.social)" [disabled]="busyId === row.id">{{ 'Reconectar' | t }}</button>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && row.installation && resumable(row.installation)" (click)="resume(row.installation)">{{ 'Abrir configuración' | t }}</button>
                 <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canManage && (row.website || row.social || (row.installation && row.installation.state !== 'disabled' && (row.installation.kind === 'website' || !isActive(row.installation))))" (click)="remove(row)" [disabled]="busyId === row.id" [attr.aria-label]="(row.installation?.state === 'active' ? 'Desconectar ' : 'Quitar ') + row.displayName">
                   <app-icon name="trash"></app-icon>
                 </button>
@@ -528,7 +530,7 @@ export class ConnectionsPageComponent implements OnInit {
     const action = activeWebsite ? 'Desconectar' : 'Quitar';
     const siteId = this.appContext.activeSite()?.id;
     const confirmed = await this.confirm.confirm({
-      title: `${action} ${row.displayName}?`,
+      title: tr('{action} {displayName}?', { action: action, displayName: row.displayName }),
       message: activeWebsite ? 'Se bloquearán las nuevas entregas a este sitio web. El historial de publicaciones sigue disponible.'
         : row.website ? '¿Quitar el registro de esta cuenta? Puede que sigan configuradas las credenciales de otros destinos.'
         : 'El historial de publicaciones sigue disponible.',

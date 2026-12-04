@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -24,7 +25,7 @@ const PARTS = [
 @Component({
   selector: 'app-keyword-why',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [TPipe, CommonModule, RouterLink],
   styles: [`
     :host { display: grid; gap: 14px; }
     h3 { margin: 0 0 4px; font-size: 14px; }
@@ -32,7 +33,7 @@ const PARTS = [
     .kw-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0; }
     .kw-facts div { padding: 10px 12px; border: 1px solid var(--au-border); border-radius: 10px; background: var(--au-table-head); }
     dt { color: var(--au-muted); font-size: 12px; }
-    dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+    dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
     .kw-part { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 10px; font-size: 13px; }
     .kw-part small { grid-column: 2 / -1; color: var(--au-muted); }
     .kw-bar { height: 8px; border-radius: 999px; background: var(--au-border); overflow: hidden; }
@@ -44,32 +45,32 @@ const PARTS = [
   template: `
     @if (view; as v) {
       <section>
-        <h3>Motivo</h3>
+        <h3>{{ 'Motivo' | t }}</h3>
         <p>{{ reason() }}</p>
         @if (v.item.rationale) { <p class="kw-muted">Nota del plan: {{ v.item.rationale }}</p> }
       </section>
       <dl class="kw-facts">
-        <div><dt>Búsquedas al mes</dt><dd>{{ v.item.searchVolume !== null ? (v.item.searchVolume | number) : 'Sin dato' }}</dd></div>
-        <div><dt>Dificultad (KD)</dt><dd>{{ v.item.keywordDifficulty ?? 'Sin dato' }}</dd></div>
-        <div><dt>Puntuación</dt><dd>{{ v.selection?.score ?? 'Sin medir' }}</dd></div>
-        <div><dt>Puesto</dt><dd>{{ v.selection?.rank ? v.selection!.rank + ' de ' + (v.research?.candidates?.length ?? '—') : '—' }}</dd></div>
+        <div><dt>{{ 'Búsquedas al mes' | t }}</dt><dd>{{ v.item.searchVolume !== null ? (v.item.searchVolume | number) : 'Sin dato' }}</dd></div>
+        <div><dt>{{ 'Dificultad (KD)' | t }}</dt><dd>{{ v.item.keywordDifficulty ?? 'Sin dato' }}</dd></div>
+        <div><dt>{{ 'Puntuación' | t }}</dt><dd>{{ v.selection?.score ?? 'Sin medir' }}</dd></div>
+        <div><dt>{{ 'Puesto' | t }}</dt><dd>{{ v.selection?.rank ? v.selection!.rank + ' de ' + (v.research?.candidates?.length ?? '—') : '—' }}</dd></div>
       </dl>
       @if (v.selection?.parts; as parts) {
-        <section class="kw-parts" aria-label="Desglose de la puntuación">
-          <h3>Cómo se calculó la puntuación</h3>
+        <section class="kw-parts" [attr.aria-label]="'Desglose de la puntuación' | t">
+          <h3>{{ 'Cómo se calculó la puntuación' | t }}</h3>
           @for (part of partRows; track part.key) {
             <div class="kw-part">
-              <span>{{ part.label }}</span>
+              <span>{{ part.label | t }}</span>
               <span class="kw-bar" aria-hidden="true"><i [style.width.%]="(parts[part.key] ?? 0) * 100"></i></span>
               <span>{{ parts[part.key] === null ? 'Sin dato' : (parts[part.key]! * 100 | number: '1.0-0') + '%' }}</span>
               <small>{{ part.hint }}</small>
             </div>
           }
-          <p class="kw-muted">La puntuación combina los factores conocidos con los pesos de tu sitio; los que no se conocen no cuentan.</p>
+          <p class="kw-muted">{{ 'La puntuación combina los factores conocidos con los pesos de tu sitio; los que no se conocen no cuentan.' | t }}</p>
         </section>
       }
       <section>
-        <h3>Plan e investigación</h3>
+        <h3>{{ 'Plan e investigación' | t }}</h3>
         <p>
           <a routerLink="/studio/plan" [queryParams]="{ plan: v.plan.id, item: v.item.id }">{{ v.plan.name }}</a>
           @if (v.research; as run) { · investigación del {{ run.at | date: 'd/MM/y, HH:mm' }} }
@@ -78,21 +79,21 @@ const PARTS = [
           @if (run.provider) {
             <p class="kw-muted">{{ run.rows | number }} palabras analizadas a partir de {{ seeds(run) }}{{ run.competitors.length ? ' y de ' + run.competitors.join(', ') : '' }}. Dificultad alcanzable estimada: {{ run.reachableDifficulty }}.</p>
           } @else {
-            <p class="kw-muted">Esta ejecución no tuvo palabras medidas: las propuso la IA a partir de los temas de tu sitio.</p>
+            <p class="kw-muted">{{ 'Esta ejecución no tuvo palabras medidas: las propuso la IA a partir de los temas de tu sitio.' | t }}</p>
           }
         } @else if (v.selection?.source !== 'user') {
-          <p class="kw-muted">Este elemento se planificó antes de guardar la investigación: no hay registro de las alternativas que se valoraron.</p>
+          <p class="kw-muted">{{ 'Este elemento se planificó antes de guardar la investigación: no hay registro de las alternativas que se valoraron.' | t }}</p>
         }
       </section>
       @if (evidence().length) {
         <section>
-          <h3>Evidencias del brief</h3>
+          <h3>{{ 'Evidencias del brief' | t }}</h3>
           <ul>@for (entry of evidence(); track entry.title) { <li class="kw-muted">{{ entry.title }}{{ entry.url ? ' · ' + entry.url : '' }}</li> }</ul>
         </section>
       }
       @if (v.history.length) {
         <section>
-          <h3>Cambios de palabra clave</h3>
+          <h3>{{ 'Cambios de palabra clave' | t }}</h3>
           <ul>@for (change of v.history; track change.at) { <li class="kw-muted">{{ change.at | date: 'd/MM/y, HH:mm' }} · "{{ change.from ?? '—' }}" → "{{ change.to }}"{{ change.by ? ' · ' + change.by : '' }}</li> }</ul>
         </section>
       }

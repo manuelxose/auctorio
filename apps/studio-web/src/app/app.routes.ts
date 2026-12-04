@@ -1,4 +1,7 @@
+import { LOCALE_ID, inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { StudioI18nService } from './services/studio-i18n.service';
+import { studioLocale } from './services/studio-locale';
 import { studioAuthGuard, studioPermissionGuard } from './guards/studio-guards';
 
 /**
@@ -10,7 +13,8 @@ export const routes: Routes = [
   {
     path: 'studio',
     loadComponent: () => import('./layout/app-shell.component').then((m) => m.AppShellComponent),
-    canActivate: [studioAuthGuard],
+    canActivate: [studioAuthGuard, () => inject(StudioI18nService).load()],
+    providers: [{ provide: LOCALE_ID, useFactory: studioLocale }],
     children: [
       { path: '', redirectTo: 'overview', pathMatch: 'full' },
       {
@@ -148,6 +152,7 @@ export const routes: Routes = [
       {
         path: 'admin/:section',
         loadComponent: () => import('./pages/admin-page.component').then((m) => m.AdminPageComponent),
+        canActivate: [studioPermissionGuard],
         data: { studioMeta: { section: 'Admin', title: 'Admin' } },
       },
       {

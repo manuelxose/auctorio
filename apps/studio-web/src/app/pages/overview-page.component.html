@@ -8,83 +8,86 @@
 
 <section class="au-page ov">
   <header class="ov__head">
-    <div>
-      <p class="ov__kicker">Centro de operaciones · {{ siteName() }}</p>
-      <h1>Todo tu contenido, bajo control.</h1>
-      <p class="ov__muted">Decisiones, producción y próximas publicaciones.</p>
-    </div>
-    <div class="ov__controls">
-      <label class="ov__period">
-        <app-icon name="calendar"></app-icon>
-        <span>Período</span>
-        <select [value]="period()" (change)="selectPeriod($event)">
-          @for (days of periods; track days) { <option [value]="days">{{ days }} días</option> }
-        </select>
-      </label>
-      <button class="au-btn" type="button" [disabled]="loading()" (click)="load()">
-        <app-icon name="refresh"></app-icon>{{ loading() ? 'Actualizando…' : 'Actualizar' }}
-      </button>
+    <p class="ov__folio">
+      <span>{{ 'Centro de operaciones' | t }}</span>
+      <span>{{ siteName() }}</span>
+      <time [attr.datetime]="today.toISOString()">{{ today | date: 'dd.MM.yyyy' }}</time>
+    </p>
+    <div class="ov__title">
+      <div>
+        <h1>{{ today | date: (i18n.lang() === 'es' ? "EEEE d 'de' MMMM" : 'EEEE, MMMM d') : '' : i18n.lang() }}</h1>
+        <p class="ov__lead">{{ 'Decisiones, producción y próximas publicaciones' | t }}</p>
+      </div>
+      <div class="ov__controls">
+        <label class="ov__period">
+          <app-icon name="calendar"></app-icon>
+          <span>{{ 'Período' | t }}</span>
+          <select [value]="period()" (change)="selectPeriod($event)">
+            @for (days of periods; track days) { <option [value]="days">{{ '{n} días' | t: { n: days } }}</option> }
+          </select>
+        </label>
+        <button class="au-btn" type="button" [disabled]="loading()" (click)="load()">
+          <app-icon name="refresh" [class.ov__spin]="loading()"></app-icon>{{ (loading() ? 'Actualizando…' : 'Actualizar') | t }}
+        </button>
+      </div>
     </div>
   </header>
 
   <div class="ov__banner">
-    <span class="ov__icon" [attr.data-tone]="websiteReady() ? 'green' : 'violet'">
+    <span class="ov__icon" [attr.data-tone]="websiteReady() ? 'green' : 'neutral'">
       <app-icon [name]="websiteReady() ? 'check' : 'connections'"></app-icon>
     </span>
     <div class="ov__banner-copy" role="status">
-      <strong>{{ headline().title }}</strong>
-      @if (headline().detail; as detail) { <p class="ov__muted">{{ detail }}</p> }
+      <strong>{{ headline().title | t }}</strong>
+      @if (headline().detail; as detail) { <p class="ov__muted">{{ detail | t }}</p> }
     </div>
     @if (reviewCount() > 0) {
       <div class="ov__banner-action">
-        <span class="ov__muted">{{ reviewCount() }} {{ reviewCount() === 1 ? 'artículo por revisar' : 'artículos por revisar' }}</span>
-        <a class="au-btn ov__accent" routerLink="/studio/content" [queryParams]="{ status: 'review' }">Ver pendientes <app-icon name="chevron-right"></app-icon></a>
+        <span class="ov__muted">{{ (reviewCount() === 1 ? '{n} artículo por revisar' : '{n} artículos por revisar') | t: { n: reviewCount() } }}</span>
+        <a class="au-btn au-btn--primary" routerLink="/studio/content" [queryParams]="{ status: 'review' }">{{ 'Ver pendientes' | t }} <app-icon name="chevron-right"></app-icon></a>
       </div>
     } @else if (overview() && !websiteReady()) {
-      <a class="au-btn ov__accent" routerLink="/studio/connections/wizard">Conectar sitio <app-icon name="chevron-right"></app-icon></a>
+      <a class="au-btn au-btn--primary" routerLink="/studio/connections/wizard">{{ 'Conectar sitio' | t }} <app-icon name="chevron-right"></app-icon></a>
     }
   </div>
 
   @if (loadIssues().length > 0) {
-    <p class="ov__error" role="alert"><app-icon name="warning"></app-icon> No se pudo actualizar {{ loadIssues().join(', ') }}. Puedes volver a intentarlo con «Actualizar».</p>
+    <p class="ov__error" role="alert"><app-icon name="warning"></app-icon> {{ 'No se pudo actualizar {what}. Puedes volver a intentarlo con «Actualizar».' | t: { what: loadIssues().join(', ') } }}</p>
   }
 
-  <div class="ov__kpis" aria-label="Indicadores editoriales">
+  <div class="ov__kpis" [attr.aria-label]="'Indicadores editoriales' | t">
     <a class="ov__kpi ov__kpi--primary" routerLink="/studio/results" [queryParams]="{ status: 'published' }">
-      <span class="ov__icon" data-tone="violet"><app-icon name="publications"></app-icon></span>
-      <span class="ov__kpi-label">Publicados hoy <app-icon name="chevron-right"></app-icon></span>
-      <span class="ov__number">{{ overview()?.today?.articlesPublished ?? '—' }}
-        @if (overview(); as data) { <small>/ {{ data.today.articlesPlanned }} previstos</small> }
+      <span class="ov__kpi-label">{{ 'Publicados hoy' | t }} <app-icon name="chevron-right"></app-icon></span>
+      <span class="ov__number"><span [auCountUp]="overview()?.today?.articlesPublished"></span>
+        @if (overview(); as data) { <small>{{ '/ {n} previstos' | t: { n: data.today.articlesPlanned } }}</small> }
       </span>
       @if (overview(); as data) {
-        @if (data.today.articlesPlanned > 0) { <progress aria-label="Avance de publicaciones de hoy" [value]="data.today.articlesPublished" [max]="data.today.articlesPlanned"></progress> }
+        @if (data.today.articlesPlanned > 0) {
+          <span class="ov__meter" role="progressbar" [attr.aria-label]="'Avance de publicaciones de hoy' | t" aria-valuemin="0" [attr.aria-valuemax]="data.today.articlesPlanned" [attr.aria-valuenow]="data.today.articlesPublished">
+            <span [style.transform]="'scaleX(' + (data.today.articlesPublished / data.today.articlesPlanned) + ')'"></span>
+          </span>
+        }
       }
     </a>
     <a class="ov__kpi" routerLink="/studio/content" [queryParams]="{ status: 'review' }">
-      <span class="ov__icon" data-tone="violet"><app-icon name="clock"></app-icon></span>
-      <span class="ov__kpi-label">Por revisar <app-icon name="chevron-right"></app-icon></span>
-      <span class="ov__number">{{ overview()?.pipeline?.review ?? '—' }}
-        @if (reviewCount()) { <small class="ov__badge" data-tone="violet">Tu siguiente acción</small> }
-      </span>
-      @if (overview(); as data) { <span class="ov__muted">{{ data.pipeline.drafts }} en borrador</span> }
+      <span class="ov__kpi-label">{{ 'Por revisar' | t }} <app-icon name="chevron-right"></app-icon></span>
+      <span class="ov__number"><span [auCountUp]="overview()?.pipeline?.review"></span></span>
+      @if (overview(); as data) { <span class="ov__muted">{{ '{n} en borrador' | t: { n: data.pipeline.drafts } }}</span> }
     </a>
     <a class="ov__kpi" routerLink="/studio/results" [queryParams]="{ status: 'scheduled' }">
-      <span class="ov__icon" data-tone="blue"><app-icon name="calendar"></app-icon></span>
-      <span class="ov__kpi-label">Programadas <app-icon name="chevron-right"></app-icon></span>
-      <span class="ov__number">{{ calendar() ? nextScheduled().length : '—' }}</span>
-      <span class="ov__muted">Próximos {{ period() }} días</span>
+      <span class="ov__kpi-label">{{ 'Programadas' | t }} <app-icon name="chevron-right"></app-icon></span>
+      <span class="ov__number"><span [auCountUp]="calendar() ? nextScheduled().length : null"></span></span>
+      <span class="ov__muted">{{ 'Próximos {n} días' | t: { n: period() } }}</span>
     </a>
-    <button class="ov__kpi" type="button" (click)="focusAttention('error')">
-      <span class="ov__icon" data-tone="red"><app-icon name="warning"></app-icon></span>
-      <span class="ov__kpi-label">Necesitan solución <app-icon name="chevron-right"></app-icon></span>
-      <span class="ov__number">{{ overview()?.pipeline?.failed ?? '—' }}</span>
-      <span class="ov__muted">Publicaciones fallidas</span>
+    <button class="ov__kpi" type="button" (click)="focusAttention('error')" [class.has-issue]="(overview()?.pipeline?.failed ?? 0) > 0">
+      <span class="ov__kpi-label">{{ 'Necesitan solución' | t }} <app-icon name="chevron-right"></app-icon></span>
+      <span class="ov__number"><span [auCountUp]="overview()?.pipeline?.failed"></span></span>
+      <span class="ov__muted">{{ 'Publicaciones fallidas' | t }}</span>
     </button>
     <a class="ov__kpi" href="#ov-week">
-      <span class="ov__icon" data-tone="green"><app-icon name="activity"></app-icon></span>
-      <span class="ov__kpi-label">Cobertura editorial <app-icon name="chevron-right"></app-icon></span>
-      <span class="ov__number">{{ periodCoverage() === null ? '—' : periodCoverage() + '/' + period() }}</span>
-      <span class="ov__muted">Días con contenido web</span>
+      <span class="ov__kpi-label">{{ 'Cobertura editorial' | t }} <app-icon name="chevron-right"></app-icon></span>
+      <span class="ov__number"><span [auCountUp]="periodCoverage()"></span>@if (periodCoverage() !== null) { <small>/ {{ period() }}</small> }</span>
+      <span class="ov__muted">{{ 'Días con contenido web' | t }}</span>
     </a>
   </div>
 
@@ -93,36 +96,36 @@
       <section class="ov__card" aria-labelledby="ov-attention">
         <div class="ov__card-head">
           <div>
-            <p class="ov__kicker">Centro de decisiones</p>
-            <h2 id="ov-attention" tabindex="-1">Necesita tu atención
-              @if (attention().length) { <span class="ov__badge" data-tone="violet">{{ attention().length }}</span> }
+            <p class="ov__kicker">{{ 'Centro de decisiones' | t }}</p>
+            <h2 id="ov-attention" tabindex="-1">{{ 'Necesita tu atención' | t }}
+              @if (attention().length) { <span class="ov__count">{{ attention().length }}</span> }
             </h2>
-            <p class="ov__muted">Incidencias de publicación, artículos para revisar y conexiones.</p>
+            <p class="ov__muted">{{ 'Incidencias de publicación, artículos para revisar y conexiones' | t }}</p>
           </div>
-          <a class="ov__link" routerLink="/studio/notifications">Ver notificaciones <app-icon name="chevron-right"></app-icon></a>
+          <a class="ov__link" routerLink="/studio/notifications">{{ 'Ver notificaciones' | t }} <app-icon name="chevron-right"></app-icon></a>
         </div>
-        <div class="ov__filters" role="group" aria-label="Filtrar decisiones">
+        <div class="ov__filters" role="group" [attr.aria-label]="'Filtrar decisiones' | t">
           @for (filter of attentionFilters; track filter.id) {
-            <button type="button" [attr.aria-pressed]="attentionFilter() === filter.id" (click)="setAttention(filter.id)">{{ filter.label }}</button>
+            <button type="button" [attr.aria-pressed]="attentionFilter() === filter.id" (click)="setAttention(filter.id)">{{ filter.label | t }}</button>
           }
         </div>
         <ul class="ov__rows">
           @for (item of showAllAttention() ? filteredAttention() : filteredAttention().slice(0, 3); track item.id) {
             <li class="ov__row">
-              <span class="ov__icon" [attr.data-tone]="item.kind === 'error' ? 'red' : 'violet'">
+              <span class="ov__icon" [attr.data-tone]="item.kind === 'error' ? 'red' : 'neutral'">
                 <app-icon [name]="item.kind === 'error' ? 'warning' : item.kind === 'approval' ? 'content' : 'connections'"></app-icon>
               </span>
-              <div class="ov__row-copy"><strong>{{ item.title }}</strong><p class="ov__muted">{{ item.detail }}</p></div>
-              <a class="au-btn ov__small ov__accent" [routerLink]="item.link" [queryParams]="item.params" [attr.aria-label]="item.action + ': ' + item.title">{{ item.action }}</a>
+              <div class="ov__row-copy"><strong>{{ item.title }}</strong><p class="ov__muted">{{ item.detail | t }}</p></div>
+              <a class="au-btn ov__small" [routerLink]="item.link" [queryParams]="item.params" [attr.aria-label]="(item.action | t) + ': ' + item.title">{{ item.action | t }}</a>
             </li>
           } @empty {
-            <li class="ov__empty">{{ overview() ? 'No hay acciones pendientes en este filtro.' : loading() ? 'Cargando decisiones…' : 'Decisiones no disponibles.' }}</li>
+            <li class="ov__empty">{{ (overview() ? 'No hay acciones pendientes en este filtro' : loading() ? 'Cargando decisiones…' : 'Decisiones no disponibles') | t }}</li>
           }
         </ul>
         @if (filteredAttention().length > 3) {
           <footer class="ov__footer">
             <button class="ov__link" type="button" [attr.aria-expanded]="showAllAttention()" (click)="showAllAttention.set(!showAllAttention())">
-              {{ showAllAttention() ? 'Mostrar menos' : 'Mostrar todas las tareas (' + filteredAttention().length + ')' }}
+              {{ showAllAttention() ? ('Mostrar menos' | t) : ('Mostrar todas las tareas ({n})' | t: { n: filteredAttention().length }) }}
               <app-icon [name]="showAllAttention() ? 'chevron-up' : 'chevron-down'"></app-icon>
             </button>
           </footer>
@@ -132,14 +135,14 @@
       <section class="ov__card" aria-labelledby="ov-activity">
         <div class="ov__card-head">
           <div>
-            <p class="ov__kicker">Actividad y producción</p>
-            <h2 id="ov-activity">Así va tu día</h2>
-            <p class="ov__muted" aria-live="polite">{{ day() | date: 'EEEE d MMMM yyyy' : '' : 'es' }}</p>
+            <p class="ov__kicker">{{ 'Actividad y producción' | t }}</p>
+            <h2 id="ov-activity">{{ 'Así va tu día' | t }}</h2>
+            <p class="ov__muted" aria-live="polite">{{ day() | date: 'EEEE d MMMM yyyy' : '' : i18n.lang() }}</p>
           </div>
-          <div class="ov__stepper" role="group" aria-label="Elegir día de actividad">
-            <button type="button" aria-label="Día anterior" [disabled]="dayOffset() <= -maxWeekOffset" (click)="shiftDay(-1)"><app-icon name="chevron-left"></app-icon></button>
-            <button type="button" aria-label="Volver a hoy" [disabled]="dayOffset() === 0" (click)="selectDay(0)">{{ dayOffset() === 0 ? 'Hoy' : (day() | date: 'd MMM' : '' : 'es') }}</button>
-            <button type="button" aria-label="Día siguiente" [disabled]="dayOffset() >= lastDayOffset" (click)="shiftDay(1)"><app-icon name="chevron-right"></app-icon></button>
+          <div class="ov__stepper" role="group" [attr.aria-label]="'Elegir día de actividad' | t">
+            <button type="button" [attr.aria-label]="'Día anterior' | t" [disabled]="dayOffset() <= -maxWeekOffset" (click)="shiftDay(-1)"><app-icon name="chevron-left"></app-icon></button>
+            <button type="button" [attr.aria-label]="'Volver a hoy' | t" [disabled]="dayOffset() === 0" (click)="selectDay(0)">{{ dayOffset() === 0 ? ('Hoy' | t) : (day() | date: 'd MMM' : '' : i18n.lang()) }}</button>
+            <button type="button" [attr.aria-label]="'Día siguiente' | t" [disabled]="dayOffset() >= lastDayOffset" (click)="shiftDay(1)"><app-icon name="chevron-right"></app-icon></button>
           </div>
         </div>
 
@@ -149,15 +152,17 @@
             <span class="ov__work-icon"><app-icon name="sparkles"></app-icon></span>
             <div class="ov__work-body">
               <div class="ov__spread">
-                <span class="ov__badge" data-tone="violet">{{ state.status }}</span>
-                @if (op.totalSteps > 0) { <span class="ov__muted">{{ op.completedSteps }} de {{ op.totalSteps }} pasos</span> }
+                <span class="ov__badge" data-tone="neutral">{{ state.status | t }}</span>
+                @if (op.totalSteps > 0) { <span class="ov__muted">{{ '{done} de {total} pasos' | t: { done: op.completedSteps, total: op.totalSteps } }}</span> }
               </div>
-              <h3>{{ state.title }}</h3>
+              <h3>{{ state.title | t }}</h3>
               @if (op.totalSteps > 0) {
-                <progress [value]="operationProgress(op)" max="100" [attr.aria-label]="'Progreso de ' + state.title"></progress>
+                <span class="ov__meter ov__meter--wide" role="progressbar" [attr.aria-label]="'Progreso de {what}' | t: { what: (state.title | t) }" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="operationProgress(op)">
+                  <span [style.transform]="'scaleX(' + operationProgress(op) / 100 + ')'"></span>
+                </span>
               }
               <a class="ov__link" [routerLink]="op.type === 'editorial_plan_generation' ? '/studio/plan' : '/studio/activity'">
-                {{ op.type === 'editorial_plan_generation' ? 'Ver planificación' : 'Ver trabajo' }} <app-icon name="chevron-right"></app-icon>
+                {{ (op.type === 'editorial_plan_generation' ? 'Ver planificación' : 'Ver trabajo') | t }} <app-icon name="chevron-right"></app-icon>
               </a>
             </div>
           </article>
@@ -168,7 +173,7 @@
           <article class="ov__work">
             <span class="ov__work-icon"><app-icon name="plan"></app-icon></span>
             <div class="ov__work-body">
-              <span class="ov__badge" [attr.data-tone]="state.tone">{{ state.label }}</span>
+              <span class="ov__badge" [attr.data-tone]="state.tone">{{ state.label | t }}</span>
               <h3>
                 @if (event.projectId) { <a [routerLink]="['/studio/content', event.projectId]">{{ event.title }}</a> }
                 @else { {{ event.title }} }
@@ -177,10 +182,10 @@
                 {{ eventTime(event.scheduledFor) }}
                 @if (event.primaryKeyword) { · {{ event.primaryKeyword }} }
                 @if (featuredPlanItem()?.primaryIntent; as intent) { · {{ intent }} }
-                @if (difficulty(event.keywordDifficulty); as level) { · {{ level === 'Easy' ? 'Fácil' : level === 'Medium' ? 'Media' : 'Difícil' }} }
+                @if (difficulty(event.keywordDifficulty); as level) { · {{ (level === 'Easy' ? 'Fácil' : level === 'Medium' ? 'Media' : 'Difícil') | t }} }
               </p>
               @if (featuredPlanItem()?.rationale; as rationale) {
-                <details><summary>Motivo de la elección</summary><p>{{ rationale }}</p></details>
+                <details><summary>{{ 'Motivo de la elección' | t }}</summary><p>{{ rationale }}</p></details>
               }
             </div>
           </article>
@@ -190,29 +195,29 @@
             @let state = operationInfo(op);
             <li class="ov__row">
               <span class="ov__icon" [attr.data-tone]="state.tone"><app-icon [name]="state.icon"></app-icon></span>
-              <div class="ov__row-copy"><strong>{{ state.title }}</strong><p class="ov__muted">{{ state.status }}@if (op.errorSummary) { · {{ humanError(op.errorSummary) }} }</p></div>
+              <div class="ov__row-copy"><strong>{{ state.title | t }}</strong><p class="ov__muted">{{ state.status | t }}@if (op.errorSummary) { · {{ humanError(op.errorSummary) }} }</p></div>
               <time class="ov__muted" [attr.datetime]="op.createdAt">{{ eventTime(op.createdAt) }}</time>
             </li>
           }
           @for (event of dayEvents().slice(1); track event.id) {
             @let state = eventState(event);
             <li class="ov__row">
-              <span class="ov__icon" data-tone="violet"><app-icon name="plan"></app-icon></span>
+              <span class="ov__icon" data-tone="neutral"><app-icon name="plan"></app-icon></span>
               <span class="ov__row-copy">{{ event.title }}</span>
-              <span class="ov__badge" [attr.data-tone]="state.tone">{{ state.label }}</span>
+              <span class="ov__badge" [attr.data-tone]="state.tone">{{ state.label | t }}</span>
             </li>
           }
           @if (!runningWork() && !featured() && !dayOperations().length) {
-            <li class="ov__empty">{{ operations() && calendar() ? 'No hay actividad ni temas para este día.' : loading() ? 'Cargando actividad…' : 'No se pudo cargar toda la actividad.' }}</li>
+            <li class="ov__empty">{{ (operations() && calendar() ? 'No hay actividad ni temas para este día' : loading() ? 'Cargando actividad…' : 'No se pudo cargar toda la actividad') | t }}</li>
           }
         </ul>
         <footer class="ov__footer">
           @if (dayOperations().length > 4) {
             <button class="ov__link" type="button" [attr.aria-expanded]="showAllOps()" (click)="showAllOps.set(!showAllOps())">
-              {{ showAllOps() ? 'Mostrar menos' : 'Mostrar toda la actividad' }} <app-icon [name]="showAllOps() ? 'chevron-up' : 'chevron-down'"></app-icon>
+              {{ (showAllOps() ? 'Mostrar menos' : 'Mostrar toda la actividad') | t }} <app-icon [name]="showAllOps() ? 'chevron-up' : 'chevron-down'"></app-icon>
             </button>
           }
-          <a class="ov__link ov__push" routerLink="/studio/activity">Ver trabajos <app-icon name="chevron-right"></app-icon></a>
+          <a class="ov__link ov__push" routerLink="/studio/activity">{{ 'Ver trabajos' | t }} <app-icon name="chevron-right"></app-icon></a>
         </footer>
       </section>
     </div>
@@ -220,51 +225,50 @@
     <div class="ov__stack">
       <section class="ov__card" aria-labelledby="ov-automation">
         <div class="ov__card-head">
-          <div><p class="ov__kicker">Automatización</p><h2 id="ov-automation">Cómo trabaja Auctorio</h2></div>
-          <a class="au-btn ov__icon-link" routerLink="/studio/automation" aria-label="Configurar automatización"><app-icon name="settings"></app-icon></a>
+          <div><p class="ov__kicker">{{ 'Automatización' | t }}</p><h2 id="ov-automation">{{ 'Cómo trabaja Auctorio' | t }}</h2></div>
+          <a class="au-btn ov__icon-link" routerLink="/studio/automation" [attr.aria-label]="'Configurar automatización' | t"><app-icon name="settings"></app-icon></a>
         </div>
         @if (canManageAutomation()) {
-          <div class="ov__modes" role="group" aria-label="Modo de trabajo">
+          <div class="ov__modes" role="group" [attr.aria-label]="'Modo de trabajo' | t">
             @for (item of modes; track item.id) {
-              <button type="button" [attr.aria-pressed]="mode() === item.id" [disabled]="modeBusy() || !policy()" (click)="setMode(item.id)">{{ item.label }}</button>
+              <button type="button" [attr.aria-pressed]="mode() === item.id" [disabled]="modeBusy() || !policy()" (click)="setMode(item.id)">{{ item.label | t }}</button>
             }
           </div>
         }
         @if (modeDetails(); as modeInfo) {
           <div class="ov__row ov__mode-detail">
-            <span class="ov__icon" data-tone="violet"><app-icon name="automation"></app-icon></span>
-            <div class="ov__row-copy"><strong>{{ modeInfo.title }}@if (!canManageAutomation()) { · {{ modeInfo.label }} }</strong><p class="ov__muted">{{ modeInfo.description }}</p></div>
+            <span class="ov__icon" data-tone="neutral"><app-icon name="automation"></app-icon></span>
+            <div class="ov__row-copy"><strong>{{ modeInfo.title | t }}@if (!canManageAutomation()) { · {{ modeInfo.label | t }} }</strong><p class="ov__muted">{{ modeInfo.description | t }}</p></div>
           </div>
         }
         <footer class="ov__footer">
           @if (automationStatus(); as state) {
-            <span><span class="ov__muted">Estado del sistema</span><strong class="ov__state"><span class="ov__dot" [attr.data-tone]="state.tone" aria-hidden="true"></span>{{ state.label }}</strong></span>
-          } @else { <span class="ov__muted">{{ loading() ? 'Consultando estado…' : 'Estado no disponible' }}</span> }
+            <span><span class="ov__muted">{{ 'Estado del sistema' | t }}</span><strong class="ov__state"><span class="ov__dot" [attr.data-tone]="state.tone" aria-hidden="true"></span>{{ state.label | t }}</strong></span>
+          } @else { <span class="ov__muted">{{ (loading() ? 'Consultando estado…' : 'Estado no disponible') | t }}</span> }
           @if (canManageAutomation() && policy() && (policy()?.enabled || policy()?.state !== 'active')) {
             <button class="au-btn ov__small" type="button" [disabled]="modeBusy()" (click)="togglePause()">
-              <app-icon [name]="policy()?.state !== 'active' ? 'play' : 'pause'"></app-icon>{{ policy()?.state !== 'active' ? 'Reanudar' : 'Pausar' }}
+              <app-icon [name]="policy()?.state !== 'active' ? 'play' : 'pause'"></app-icon>{{ (policy()?.state !== 'active' ? 'Reanudar' : 'Pausar') | t }}
             </button>
           }
         </footer>
-        @if (modeError(); as error) { <p class="ov__error" role="alert">{{ error }}</p> }
+        @if (modeError(); as error) { <p class="ov__error" role="alert">{{ error | t }}</p> }
       </section>
 
       <section class="ov__card" aria-labelledby="ov-upcoming">
         <div class="ov__card-head">
-          <div><p class="ov__kicker">Próxima publicación</p><h2 id="ov-upcoming">Lo siguiente en salir</h2></div>
-          <span class="ov__icon" data-tone="violet"><app-icon name="calendar"></app-icon></span>
+          <div><p class="ov__kicker">{{ 'Próxima publicación' | t }}</p><h2 id="ov-upcoming">{{ 'Lo siguiente en salir' | t }}</h2></div>
         </div>
         @if (upcoming(); as event) {
           @let state = upcomingState(event);
           <div class="ov__row">
-            <span class="ov__date"><strong>{{ eventDate(event.scheduledFor) | date: 'd' }}</strong>{{ eventDate(event.scheduledFor) | date: 'MMM' : '' : 'es' }}</span>
+            <span class="ov__date"><strong>{{ eventDate(event.scheduledFor) | date: 'd' }}</strong>{{ eventDate(event.scheduledFor) | date: 'MMM' : '' : i18n.lang() }}</span>
             <div class="ov__row-copy">
               @if (nextScheduled().includes(event)) {
                 <a class="ov__item-link" routerLink="/studio/results" [queryParams]="{ id: event.id }">{{ event.title }}</a>
               } @else {
                 <a class="ov__item-link" routerLink="/studio/calendar" [queryParams]="{ date: eventDateKey(event.scheduledFor) }">{{ event.title }}</a>
               }
-              <p class="ov__muted">{{ eventDate(event.scheduledFor) | date: 'EEE d MMM' : '' : 'es' }} · {{ eventTime(event.scheduledFor) }}</p>
+              <p class="ov__muted">{{ eventDate(event.scheduledFor) | date: 'EEE d MMM' : '' : i18n.lang() }} · {{ eventTime(event.scheduledFor) }}</p>
             </div>
           </div>
           <div class="ov__footer">
@@ -272,43 +276,43 @@
               <ng-container [ngTemplateOutlet]="destinationIcon" [ngTemplateOutletContext]="{
                 $implicit: event.channel === 'website' ? 'globe' : 'connections',
                 showLogo: event.channel === 'website' && event.site?.id === siteId(),
-                size: 22
+                size: 20
               }"></ng-container>
               {{ event.destination }}
             </span>
-            <span class="ov__badge" [attr.data-tone]="state.tone">{{ state.label }}</span>
+            <span class="ov__badge" [attr.data-tone]="state.tone">{{ state.label | t }}</span>
           </div>
-          <p class="ov__muted">{{ state.detail }}</p>
+          <p class="ov__muted">{{ state.detail | t }}</p>
         } @else {
-          <p class="ov__empty">{{ calendar() ? 'No hay próximas publicaciones ni temas previstos en este período.' : loading() ? 'Consultando calendario…' : 'Calendario no disponible.' }}</p>
+          <p class="ov__empty">{{ (calendar() ? 'No hay próximas publicaciones ni temas previstos en este período' : loading() ? 'Consultando calendario…' : 'Calendario no disponible') | t }}</p>
         }
-        <a class="au-btn ov__full" routerLink="/studio/calendar" [queryParams]="{ date: eventDateKey(upcoming()?.scheduledFor ?? null) }">Abrir calendario <app-icon name="chevron-right"></app-icon></a>
+        <a class="au-btn ov__full" routerLink="/studio/calendar" [queryParams]="{ date: eventDateKey(upcoming()?.scheduledFor ?? null) }">{{ 'Abrir calendario' | t }} <app-icon name="chevron-right"></app-icon></a>
       </section>
 
       <section class="ov__card" aria-labelledby="ov-dest">
         <div class="ov__card-head">
-          <div><p class="ov__kicker">Distribución</p><h2 id="ov-dest">Salud de los destinos</h2></div>
-          <a class="ov__link" routerLink="/studio/connections">Gestionar</a>
+          <div><p class="ov__kicker">{{ 'Distribución' | t }}</p><h2 id="ov-dest">{{ 'Salud de los destinos' | t }}</h2></div>
+          <a class="ov__link" routerLink="/studio/connections">{{ 'Gestionar' | t }}</a>
         </div>
         <ul class="ov__rows">
           @for (connection of siteConnections(); track connection.id) {
             @let tone = connectionTone(connection);
             <li class="ov__row">
-              <span class="ov__icon" data-tone="violet">
+              <span class="ov__icon" data-tone="neutral">
                 <ng-container [ngTemplateOutlet]="destinationIcon" [ngTemplateOutletContext]="{
                   $implicit: connection.platform === 'website' ? 'globe' : 'connections',
                   showLogo: connection.platform === 'website' && connection.siteId === siteId(),
-                  size: 30
+                  size: 28
                 }"></ng-container>
               </span>
               <div class="ov__row-copy">
                 <strong>{{ connection.displayName }}</strong>
-                <p class="ov__muted">{{ connection.platform === 'website' ? 'Sitio web · ' : '' }}{{ connectionLabel(connection) }}@if (connection.lastVerifiedAt) { · {{ eventDate(connection.lastVerifiedAt) | date: 'd MMM' : '' : 'es' }} }</p>
+                <p class="ov__muted">{{ connection.platform === 'website' ? ('Sitio web' | t) + ' · ' : '' }}{{ connectionLabel(connection) | t }}@if (connection.lastVerifiedAt) { · {{ eventDate(connection.lastVerifiedAt) | date: 'd MMM' : '' : i18n.lang() }} }</p>
               </div>
-              <span class="ov__icon ov__icon--mini" [attr.data-tone]="tone"><app-icon [name]="tone === 'green' ? 'check' : tone === 'red' ? 'warning' : 'dots'"></app-icon></span>
+              <span class="ov__dot" [attr.data-tone]="tone" role="img" [attr.aria-label]="connectionLabel(connection) | t"></span>
             </li>
           } @empty {
-            <li class="ov__empty">{{ overview() ? 'Todavía no hay destinos configurados.' : loading() ? 'Consultando destinos…' : 'Destinos no disponibles.' }}</li>
+            <li class="ov__empty">{{ (overview() ? 'Todavía no hay destinos configurados' : loading() ? 'Consultando destinos…' : 'Destinos no disponibles') | t }}</li>
           }
         </ul>
       </section>
@@ -317,26 +321,26 @@
         <section class="ov__card ov__setup" aria-labelledby="ov-setup">
           <details [open]="!websiteReady()">
             <summary>
-              <span class="ov__icon" data-tone="violet"><app-icon name="layers"></app-icon></span>
-              <span class="ov__row-copy"><strong id="ov-setup">Configuración inicial</strong><span class="ov__muted">{{ setupRemaining() }} {{ setupRemaining() === 1 ? 'paso pendiente' : 'pasos pendientes' }}</span></span>
+              <span class="ov__icon" data-tone="neutral"><app-icon name="layers"></app-icon></span>
+              <span class="ov__row-copy"><strong id="ov-setup">{{ 'Configuración inicial' | t }}</strong><span class="ov__muted">{{ (setupRemaining() === 1 ? '{n} paso pendiente' : '{n} pasos pendientes') | t: { n: setupRemaining() } }}</span></span>
               <app-icon name="chevron-down"></app-icon>
             </summary>
             <div class="ov__checklist">
             @for (required of [true, false]; track required) {
-              <h3>{{ required ? 'Obligatorio' : 'Opcional' }}</h3>
+              <h3>{{ (required ? 'Obligatorio' : 'Opcional') | t }}</h3>
               <ul class="ov__steps">
                 @for (step of steps(); track step.id) {
                   @if (step.required === required) {
                     <li class="ov__step" [class.is-done]="step.done">
                       <app-icon [name]="step.done ? 'circle-check' : 'clock'"></app-icon>
-                      <span class="ov__row-copy">{{ setupLabels[step.id] }} <span class="au-sr-only">{{ step.done ? '(completado)' : '(pendiente)' }}</span></span>
-                      @if (!step.done) { <a class="au-btn ov__small" [routerLink]="setupLinks[step.id].url" [queryParams]="setupLinks[step.id].params" [attr.aria-label]="setupLabels[step.id]">Abrir</a> }
+                      <span class="ov__row-copy">{{ setupLabels[step.id] | t }} <span class="au-sr-only">{{ (step.done ? '(completado)' : '(pendiente)') | t }}</span></span>
+                      @if (!step.done) { <a class="au-btn ov__small" [routerLink]="setupLinks[step.id].url" [queryParams]="setupLinks[step.id].params" [attr.aria-label]="setupLabels[step.id] | t">{{ 'Abrir' | t }}</a> }
                     </li>
                   }
                 }
               </ul>
             }
-            @if (websiteReady()) { <button class="ov__link" type="button" (click)="dismissSetup()">Ocultar configuración inicial</button> }
+            @if (websiteReady()) { <button class="ov__link" type="button" (click)="dismissSetup()">{{ 'Ocultar configuración inicial' | t }}</button> }
             </div>
           </details>
         </section>
@@ -347,60 +351,60 @@
   <section class="ov__card" aria-labelledby="ov-week">
     <div class="ov__card-head">
       <div>
-        <p class="ov__kicker">Agenda editorial</p>
-        <h2 id="ov-week">{{ weekOffset() === 0 ? 'Tu próxima semana' : 'Semana seleccionada' }}
-          @if (weekCoverage() !== null) { <span class="ov__badge" data-tone="neutral">{{ weekCoverage() }} de 7 días cubiertos</span> }
+        <p class="ov__kicker">{{ 'Agenda editorial' | t }}</p>
+        <h2 id="ov-week">{{ (weekOffset() === 0 ? 'Tu próxima semana' : 'Semana seleccionada') | t }}
+          @if (weekCoverage() !== null) { <span class="ov__badge" data-tone="neutral">{{ '{n} de 7 días cubiertos' | t: { n: weekCoverage()! } }}</span> }
         </h2>
-        <p class="ov__muted">{{ week()[0].date | date: 'd MMM' : '' : 'es' }} – {{ week()[6].date | date: 'd MMM yyyy' : '' : 'es' }}</p>
+        <p class="ov__muted">{{ week()[0].date | date: 'd MMM' : '' : i18n.lang() }} – {{ week()[6].date | date: 'd MMM yyyy' : '' : i18n.lang() }}</p>
       </div>
       <div class="ov__week-controls">
-        <button class="au-btn ov__small" type="button" [disabled]="weekOffset() <= -maxWeekOffset" (click)="shiftWeek(-7)"><app-icon name="chevron-left"></app-icon> Semana anterior</button>
-        <button class="au-btn ov__small" type="button" [disabled]="weekOffset() >= maxWeekOffset" (click)="shiftWeek(7)">Siguiente <app-icon name="chevron-right"></app-icon></button>
-        <a class="au-btn ov__small" routerLink="/studio/calendar">Calendario completo</a>
+        <button class="au-btn ov__small" type="button" [disabled]="weekOffset() <= -maxWeekOffset" (click)="shiftWeek(-7)"><app-icon name="chevron-left"></app-icon> {{ 'Semana anterior' | t }}</button>
+        <button class="au-btn ov__small" type="button" [disabled]="weekOffset() >= maxWeekOffset" (click)="shiftWeek(7)">{{ 'Siguiente' | t }} <app-icon name="chevron-right"></app-icon></button>
+        <a class="au-btn ov__small" routerLink="/studio/calendar">{{ 'Calendario completo' | t }}</a>
       </div>
     </div>
     @if (calendar()) {
       <app-overview-week [days]="week()" [selectedOffset]="agendaOffset()" (pick)="agendaOffset.set($event)"></app-overview-week>
       <footer class="ov__footer ov__week-footer">
         <p class="ov__muted" aria-live="polite">
-          {{ agendaDate() | date: 'EEE d MMM' : '' : 'es' }} · {{ agendaEventCount() ? agendaEventCount() + (agendaEventCount() === 1 ? ' entrada editorial' : ' entradas editoriales') : 'Sin contenido web' }}
+          {{ agendaDate() | date: 'EEE d MMM' : '' : i18n.lang() }} · {{ agendaEventCount() ? ((agendaEventCount() === 1 ? '{n} entrada editorial' : '{n} entradas editoriales') | t: { n: agendaEventCount() }) : ('Sin contenido web' | t) }}
         </p>
-        <a class="ov__link" routerLink="/studio/calendar" [queryParams]="{ date: selectedDateKey() }">Gestionar día en Calendario <app-icon name="chevron-right"></app-icon></a>
+        <a class="ov__link" routerLink="/studio/calendar" [queryParams]="{ date: selectedDateKey() }">{{ 'Gestionar día en Calendario' | t }} <app-icon name="chevron-right"></app-icon></a>
       </footer>
-    } @else { <p class="ov__empty">{{ loading() ? 'Cargando agenda editorial…' : 'Agenda editorial no disponible.' }}</p> }
+    } @else { <p class="ov__empty">{{ (loading() ? 'Cargando agenda editorial…' : 'Agenda editorial no disponible') | t }}</p> }
   </section>
 
   <div class="ov__bottom">
     <section class="ov__card" aria-labelledby="ov-latest">
       <div class="ov__card-head">
-        <div><p class="ov__kicker">Resultados y trazabilidad</p><h2 id="ov-latest">Publicaciones recientes</h2></div>
-        <a class="ov__link" routerLink="/studio/results">Ver resultados <app-icon name="chevron-right"></app-icon></a>
+        <div><p class="ov__kicker">{{ 'Resultados y trazabilidad' | t }}</p><h2 id="ov-latest">{{ 'Publicaciones recientes' | t }}</h2></div>
+        <a class="ov__link" routerLink="/studio/results">{{ 'Ver resultados' | t }} <app-icon name="chevron-right"></app-icon></a>
       </div>
       <ul class="ov__rows">
         @for (pub of showAllPublications() ? recentPublications() : recentPublications().slice(0, 3); track pub.id) {
           <li class="ov__row">
-            <span class="ov__icon" [attr.data-tone]="pub.status === 'failed' ? 'red' : 'violet'">
+            <span class="ov__icon" [attr.data-tone]="pub.status === 'failed' ? 'red' : 'neutral'">
               <ng-container [ngTemplateOutlet]="destinationIcon" [ngTemplateOutletContext]="{
                 $implicit: pub.status === 'failed' ? 'warning' : 'publications',
                 showLogo: pub.channel === 'website' && pub.status !== 'failed',
-                size: 30
+                size: 28
               }"></ng-container>
             </span>
             <div class="ov__row-copy">
               <a class="ov__item-link" routerLink="/studio/results" [queryParams]="{ id: pub.id }">{{ pub.title }}</a>
-              <p class="ov__muted">{{ pub.destination }}@if (pub.publishedAt || pub.scheduledFor) { · {{ eventDate(pub.publishedAt ?? pub.scheduledFor) | date: 'd MMM' : '' : 'es' }} · {{ eventTime(pub.publishedAt ?? pub.scheduledFor) }} }</p>
+              <p class="ov__muted">{{ pub.destination }}@if (pub.publishedAt || pub.scheduledFor) { · {{ eventDate(pub.publishedAt ?? pub.scheduledFor) | date: 'd MMM' : '' : i18n.lang() }} · {{ eventTime(pub.publishedAt ?? pub.scheduledFor) }} }</p>
               @if (pub.status === 'failed' && pub.lastError) { <p class="ov__muted">{{ humanError(pub.lastError) }}</p> }
             </div>
-            <span class="ov__badge" [attr.data-tone]="pub.status === 'published' ? 'green' : pub.status === 'failed' ? 'red' : 'violet'">{{ publicationLabels[pub.status] }}</span>
+            <span class="ov__badge" [attr.data-tone]="pub.status === 'published' ? 'green' : pub.status === 'failed' ? 'red' : 'neutral'">{{ publicationLabels[pub.status] | t }}</span>
           </li>
         } @empty {
-          <li class="ov__empty">{{ overview() ? 'Aún no hay publicaciones recientes.' : loading() ? 'Consultando publicaciones…' : 'Publicaciones no disponibles.' }}</li>
+          <li class="ov__empty">{{ (overview() ? 'Aún no hay publicaciones recientes' : loading() ? 'Consultando publicaciones…' : 'Publicaciones no disponibles') | t }}</li>
         }
       </ul>
       @if (recentPublications().length > 3) {
         <footer class="ov__footer">
           <button class="ov__link ov__push" type="button" [attr.aria-expanded]="showAllPublications()" (click)="showAllPublications.set(!showAllPublications())">
-            {{ showAllPublications() ? 'Ver menos' : 'Ver más' }} <app-icon [name]="showAllPublications() ? 'chevron-up' : 'chevron-down'"></app-icon>
+            {{ (showAllPublications() ? 'Ver menos' : 'Ver más') | t }} <app-icon [name]="showAllPublications() ? 'chevron-up' : 'chevron-down'"></app-icon>
           </button>
         </footer>
       }
@@ -408,8 +412,8 @@
 
     <section class="ov__card" aria-labelledby="ov-learned">
       <div class="ov__card-head">
-        <div><p class="ov__kicker">Conocimiento del sitio</p><h2 id="ov-learned">Lo que Auctorio sabe de tu web</h2></div>
-        <a class="au-btn ov__icon-link" routerLink="/studio/site-intelligence" aria-label="Abrir inteligencia del sitio"><app-icon name="external"></app-icon></a>
+        <div><p class="ov__kicker">{{ 'Conocimiento del sitio' | t }}</p><h2 id="ov-learned">{{ 'Lo que Auctorio sabe de tu web' | t }}</h2></div>
+        <a class="au-btn ov__icon-link" routerLink="/studio/site-intelligence" [attr.aria-label]="'Abrir inteligencia del sitio' | t"><app-icon name="external"></app-icon></a>
       </div>
       @if (profile(); as profileData) {
         <div class="ov__row">
@@ -418,31 +422,31 @@
             @else { {{ siteName().slice(0, 1).toUpperCase() }} }
           </span>
           <div class="ov__row-copy"><strong>{{ siteName() }}</strong><p class="ov__muted">{{ profileData.detectedSiteType }}@if (profileData.detectedLanguage) { · {{ profileData.detectedLanguage }} }</p></div>
-          @if (strategy()?.approved) { <span class="ov__badge" data-tone="green">Estrategia confirmada</span> }
-          @else if (profileData.indexedAt) { <span class="ov__badge" data-tone="violet">Perfil analizado</span> }
+          @if (strategy()?.approved) { <span class="ov__badge" data-tone="green">{{ 'Estrategia confirmada' | t }}</span> }
+          @else if (profileData.indexedAt) { <span class="ov__badge" data-tone="neutral">{{ 'Perfil analizado' | t }}</span> }
         </div>
         @if (profileData.brandSummary) { <p class="ov__muted">{{ profileData.brandSummary }}</p> }
         @if (profileData.mainTopics.length) {
-          <ul class="ov__tags" aria-label="Temas principales">
-            @for (topic of profileData.mainTopics.slice(0, 12); track $index) { <li class="ov__badge" data-tone="violet">{{ topic }}</li> }
+          <ul class="ov__tags" [attr.aria-label]="'Temas principales' | t">
+            @for (topic of profileData.mainTopics.slice(0, 12); track $index) { <li>{{ topic }}</li> }
           </ul>
         }
         <dl class="ov__facts">
-          <div><dt>Páginas analizadas</dt><dd>{{ profileData.pageCount }}</dd></div>
-          @if (profileData.detectedAudience) { <div><dt>Audiencia</dt><dd>{{ profileData.detectedAudience }}</dd></div> }
-          @if (profileData.editorialTone) { <div><dt>Tono editorial</dt><dd>{{ profileData.editorialTone }}</dd></div> }
+          <div><dt>{{ 'Páginas analizadas' | t }}</dt><dd>{{ profileData.pageCount | number: '1.0-0' : i18n.lang() }}</dd></div>
+          @if (profileData.detectedAudience) { <div><dt>{{ 'Audiencia' | t }}</dt><dd>{{ profileData.detectedAudience }}</dd></div> }
+          @if (profileData.editorialTone) { <div><dt>{{ 'Tono editorial' | t }}</dt><dd>{{ profileData.editorialTone }}</dd></div> }
         </dl>
         <footer class="ov__footer ov__profile-actions">
-          <a class="au-btn ov__small" routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'profile' }">Revisar perfil</a>
+          <a class="au-btn ov__small" routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'profile' }">{{ 'Revisar perfil' | t }}</a>
           @if (canConfirmProfile() && strategy() && !strategy()?.approved) {
-            <button class="au-btn ov__small ov__accent" type="button" [disabled]="confirming()" (click)="confirmProfile()"><app-icon name="check"></app-icon>{{ confirming() ? 'Guardando…' : 'Confirmar estrategia' }}</button>
+            <button class="au-btn au-btn--primary ov__small" type="button" [disabled]="confirming()" (click)="confirmProfile()"><app-icon name="check"></app-icon>{{ (confirming() ? 'Guardando…' : 'Confirmar estrategia') | t }}</button>
           }
-          <a class="ov__link" routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'crawl' }">{{ indexing() ? 'Analizando el sitio…' : 'Volver a analizar' }}</a>
+          <a class="ov__link" routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'crawl' }">{{ (indexing() ? 'Analizando el sitio…' : 'Volver a analizar') | t }}</a>
         </footer>
       } @else {
-        <p class="ov__empty">{{ !siteId() ? 'Selecciona un sitio para consultar su perfil editorial.' : intelligence() ? 'Todavía no hay un perfil editorial disponible.' : loading() ? 'Consultando perfil…' : 'No se pudo consultar el perfil.' }}</p>
+        <p class="ov__empty">{{ (!siteId() ? 'Selecciona un sitio para consultar su perfil editorial' : intelligence() ? 'Todavía no hay un perfil editorial disponible' : loading() ? 'Consultando perfil…' : 'No se pudo consultar el perfil') | t }}</p>
         @if (siteId()) {
-          <a class="ov__link" routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'crawl' }">{{ indexing() ? 'Ver análisis en curso' : 'Analizar sitio' }} <app-icon name="chevron-right"></app-icon></a>
+          <a class="ov__link" routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'crawl' }">{{ (indexing() ? 'Ver análisis en curso' : 'Analizar sitio') | t }} <app-icon name="chevron-right"></app-icon></a>
         }
       }
     </section>
