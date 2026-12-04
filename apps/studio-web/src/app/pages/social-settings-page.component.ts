@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -25,85 +26,85 @@ const CATEGORIES = [
 @Component({
   selector: 'app-social-settings-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, SocialSetupGuideComponent],
+  imports: [TPipe, FormsModule, RouterLink, SocialSetupGuideComponent],
   template: `
     <section class="au-page soc-settings">
     <header class="au-page__header">
-      <div><p class="au-page__eyebrow">Configuración · Redes</p>
-      <h1 class="au-page__title">Ajustes de redes</h1>
-      <p class="au-page__subtitle">Flujo, horarios y estilo de las publicaciones de este sitio.</p>
-      </div><a class="au-btn au-btn--secondary" routerLink="/studio/social">Ver publicaciones</a>
+      <div><p class="au-page__eyebrow">{{ 'Configuración · Redes' | t }}</p>
+      <h1 class="au-page__title">{{ 'Ajustes de redes' | t }}</h1>
+      <p class="au-page__subtitle">{{ 'Flujo, horarios y estilo de las publicaciones de este sitio.' | t }}</p>
+      </div><a class="au-btn au-btn--secondary" routerLink="/studio/social">{{ 'Ver publicaciones' | t }}</a>
     </header>
 
     <label class="au-field">
-      <span>Canal de conexión</span>
+      <span>{{ 'Canal de conexión' | t }}</span>
       <select class="au-input" [ngModel]="channel()" (ngModelChange)="channel.set($event)">
-        <option value="instagram">Instagram</option>
-        <option value="x">X</option>
+        <option value="instagram">{{ 'Instagram' | t }}</option>
+        <option value="x">{{ 'X' | t }}</option>
       </select>
     </label>
     <app-social-setup-guide [platform]="channel()" />
 
     @if (settings(); as s) {
       <section class="au-panel" aria-labelledby="soc-workflow">
-        <div class="au-panel__header"><h2 id="soc-workflow" class="au-panel__title">Flujo de publicación</h2></div>
-        <div class="soc-cards" role="radiogroup" aria-label="Flujo de publicación">
+        <div class="au-panel__header"><h2 id="soc-workflow" class="au-panel__title">{{ 'Flujo de publicación' | t }}</h2></div>
+        <div class="soc-cards" role="radiogroup" [attr.aria-label]="'Flujo de publicación' | t">
           @for (w of workflows; track w.id) {
             <button type="button" class="au-btn soc-card" role="radio" [attr.aria-checked]="s.workflow === w.id"
               [class.au-btn--primary]="s.workflow === w.id" [class.au-btn--secondary]="s.workflow !== w.id" (click)="s.workflow = w.id">
-              <strong>{{ w.label }}</strong><span>{{ w.hint }}</span>
+              <strong>{{ w.label | t }}</strong><span>{{ w.hint }}</span>
             </button>
           }
         </div>
       </section>
 
       <section class="au-panel" aria-labelledby="soc-schedule">
-        <div class="au-panel__header"><h2 id="soc-schedule" class="au-panel__title">Calendario</h2></div>
-        <fieldset class="soc-days"><legend>Días</legend>
+        <div class="au-panel__header"><h2 id="soc-schedule" class="au-panel__title">{{ 'Calendario' | t }}</h2></div>
+        <fieldset class="soc-days"><legend>{{ 'Días' | t }}</legend>
           @for (d of days; track $index) {
             <label><input type="checkbox" [checked]="s.postDays.includes($index)" (change)="toggleDay($index)" /> {{ d }}</label>
           }
         </fieldset>
-        <label class="au-field"><span>Hora</span>
+        <label class="au-field"><span>{{ 'Hora' | t }}</span>
           <select class="au-input" [(ngModel)]="s.postTime" name="postTime">
             @for (t of times; track t) { <option [value]="t">{{ t }}</option> }
           </select>
         </label>
-        <label class="au-field"><span>Zona horaria</span><input class="au-input" [(ngModel)]="s.timezone" name="timezone" /></label>
+        <label class="au-field"><span>{{ 'Zona horaria' | t }}</span><input class="au-input" [(ngModel)]="s.timezone" name="timezone" /></label>
       </section>
 
       <section class="au-panel" aria-labelledby="soc-content">
-        <div class="au-panel__header"><h2 id="soc-content" class="au-panel__title">Contenido</h2></div>
-        <fieldset class="soc-days"><legend>Categorías</legend>
+        <div class="au-panel__header"><h2 id="soc-content" class="au-panel__title">{{ 'Contenido' | t }}</h2></div>
+        <fieldset class="soc-days"><legend>{{ 'Categorías' | t }}</legend>
           @for (c of categories; track c.id) {
-            <label><input type="checkbox" [checked]="s.categories.includes(c.id)" (change)="toggleCategory(c.id)" /> {{ c.label }}</label>
+            <label><input type="checkbox" [checked]="s.categories.includes(c.id)" (change)="toggleCategory(c.id)" /> {{ c.label | t }}</label>
           }
         </fieldset>
-        <label class="au-field"><span>Estilo de imagen</span>
-          <select class="au-input" [(ngModel)]="s.imageStyle" name="imageStyle"><option value="photo">Foto</option><option value="sketch">Boceto</option></select>
+        <label class="au-field"><span>{{ 'Estilo de imagen' | t }}</span>
+          <select class="au-input" [(ngModel)]="s.imageStyle" name="imageStyle"><option value="photo">{{ 'Foto' | t }}</option><option value="sketch">{{ 'Boceto' | t }}</option></select>
         </label>
-        <label class="au-field"><span>Fuente</span>
-          <select class="au-input" [(ngModel)]="s.fontFamily" name="fontFamily"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select>
+        <label class="au-field"><span>{{ 'Fuente' | t }}</span>
+          <select class="au-input" [(ngModel)]="s.fontFamily" name="fontFamily"><option value="sans">{{ 'Sans' | t }}</option><option value="serif">{{ 'Serif' | t }}</option><option value="mono">{{ 'Mono' | t }}</option></select>
         </label>
-        <label class="au-field"><span>Resaltado</span>
+        <label class="au-field"><span>{{ 'Resaltado' | t }}</span>
           <select class="au-input" [(ngModel)]="s.highlightStyle" name="highlightStyle">
-            <option value="color">Color</option><option value="marker">Marcador</option><option value="underline">Subrayado</option><option value="none">Ninguno</option>
+            <option value="color">{{ 'Color' | t }}</option><option value="marker">{{ 'Marcador' | t }}</option><option value="underline">{{ 'Subrayado' | t }}</option><option value="none">{{ 'Ninguno' | t }}</option>
           </select>
         </label>
-        <label><input type="checkbox" [(ngModel)]="s.useLogo" name="useLogo" /> Usar logo en vez del dominio</label>
-        <label><input type="checkbox" [(ngModel)]="s.showBrandMark" name="showBrandMark" /> Marca en cada slide</label>
-        <div><button type="button" class="au-btn au-btn--primary" [disabled]="saving()" (click)="save()">Guardar ajustes</button></div>
+        <label><input type="checkbox" [(ngModel)]="s.useLogo" name="useLogo" /> {{ 'Usar logo en vez del dominio' | t }}</label>
+        <label><input type="checkbox" [(ngModel)]="s.showBrandMark" name="showBrandMark" /> {{ 'Marca en cada slide' | t }}</label>
+        <div><button type="button" class="au-btn au-btn--primary" [disabled]="saving()" (click)="save()">{{ 'Guardar ajustes' | t }}</button></div>
       </section>
 
       <section class="au-panel" aria-labelledby="soc-preview">
-        <div class="au-panel__header"><h2 id="soc-preview" class="au-panel__title">Vista previa</h2></div>
+        <div class="au-panel__header"><h2 id="soc-preview" class="au-panel__title">{{ 'Vista previa' | t }}</h2></div>
         <div class="soc-preview" [attr.data-font]="s.fontFamily" [attr.data-highlight]="s.highlightStyle" [attr.data-style]="s.imageStyle">
-          <figure class="soc-slide" aria-label="Primer slide">
-            <p class="soc-slide__title">5 <mark>claves</mark> del artículo</p>
+          <figure class="soc-slide" [attr.aria-label]="'Primer slide' | t">
+            <p class="soc-slide__title">5 <mark>{{ 'claves' | t }}</mark> {{ 'del artículo' | t }}</p>
             @if (s.showBrandMark) { <span class="soc-slide__brand">{{ brand() }}</span> }
           </figure>
-          <figure class="soc-slide" aria-label="Último slide">
-            <p class="soc-slide__title">Lee el artículo <mark>completo</mark></p>
+          <figure class="soc-slide" [attr.aria-label]="'Último slide' | t">
+            <p class="soc-slide__title">{{ 'Lee el artículo' | t }} <mark>{{ 'completo' | t }}</mark></p>
             <span class="soc-slide__brand">{{ s.useLogo ? 'Logo' : brand() }}</span>
           </figure>
         </div>
@@ -119,15 +120,15 @@ const CATEGORIES = [
     .soc-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; white-space: normal; height: auto; padding: 12px; }
     .soc-days { display: flex; flex-wrap: wrap; gap: 12px; border: 0; padding: 0; margin: 0 0 12px; }
     .soc-preview { display: flex; gap: 12px; }
-    .soc-slide { position: relative; width: 160px; height: 200px; margin: 0; padding: 14px; border-radius: 8px; background: #1f2937; color: #fff; display: flex; align-items: center; font-family: system-ui, sans-serif; }
-    .soc-preview[data-style="sketch"] .soc-slide { background: #f5f0e6; color: #222; }
+    .soc-slide { position: relative; width: 160px; height: 200px; margin: 0; padding: 14px; border-radius: 8px; background: var(--au-text); color: var(--au-surface); display: flex; align-items: center; font-family: system-ui, sans-serif; }
+    .soc-preview[data-style="sketch"] .soc-slide { background: var(--au-warning-soft); color: var(--au-text); }
     .soc-preview[data-font="serif"] .soc-slide { font-family: Georgia, serif; }
     .soc-preview[data-font="mono"] .soc-slide { font-family: ui-monospace, monospace; }
-    .soc-slide__title { font-size: 18px; font-weight: 700; margin: 0; }
+    .soc-slide__title { font-size: 18px; font-weight: 500; margin: 0; }
     .soc-slide mark { background: none; color: inherit; }
-    .soc-preview[data-highlight="color"] mark { color: #f5b301; }
-    .soc-preview[data-highlight="marker"] mark { background: #f5b301; color: #111; }
-    .soc-preview[data-highlight="underline"] mark { text-decoration: underline 3px #f5b301; }
+    .soc-preview[data-highlight="color"] mark { color: var(--au-warning); }
+    .soc-preview[data-highlight="marker"] mark { background: var(--au-warning); color: var(--au-text); }
+    .soc-preview[data-highlight="underline"] mark { text-decoration: underline 3px var(--au-warning); }
     .soc-slide__brand { position: absolute; bottom: 8px; left: 14px; font-size: 11px; opacity: .8; }
   `],
 })

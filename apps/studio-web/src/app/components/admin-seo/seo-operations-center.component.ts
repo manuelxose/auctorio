@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -19,12 +20,12 @@ const TABS = [
 @Component({
   selector: 'app-seo-operations-center',
   standalone: true,
-  imports: [CommonModule, RouterLink, SeoEmergencyStopComponent, SeoProviderSettingsComponent, SeoGovernorSettingsComponent, SeoCostAnalyticsComponent, SeoResearchOperationsComponent, SeoGovernanceComponent, SeoEconomicsComponent, SeoRolloutComponent],
+  imports: [TPipe, CommonModule, RouterLink, SeoEmergencyStopComponent, SeoProviderSettingsComponent, SeoGovernorSettingsComponent, SeoCostAnalyticsComponent, SeoResearchOperationsComponent, SeoGovernanceComponent, SeoEconomicsComponent, SeoRolloutComponent],
   styles: [`:host { display: grid; gap: 14px; min-width: 0; } :host > * { min-width: 0; margin-block: 0 !important; } nav { display: flex; overflow-x: auto; } a.au-tab { text-decoration: none; white-space: nowrap; }`],
   template: `
     <app-seo-emergency-stop (forbidden)="forbidden.emit()" (changed)="refresh()" />
-    <nav class="au-tabs" aria-label="Operaciones SEO">
-      @for (item of tabs; track item.id) { <a class="au-tab" routerLink="." [queryParams]="{ tab: item.id }" [class.is-active]="tab() === item.id" [attr.aria-current]="tab() === item.id ? 'page' : null">{{ item.label }}</a> }
+    <nav class="au-tabs" [attr.aria-label]="'Operaciones SEO' | t">
+      @for (item of tabs; track item.id) { <a class="au-tab" routerLink="." [queryParams]="{ tab: item.id }" [class.is-active]="tab() === item.id" [attr.aria-current]="tab() === item.id ? 'page' : null">{{ item.label | t }}</a> }
     </nav>
     @for (key of [version()]; track key) {
       @switch (tab()) {

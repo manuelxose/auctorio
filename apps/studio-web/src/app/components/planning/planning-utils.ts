@@ -1,3 +1,4 @@
+import { studioLocale } from '../../services/studio-locale';
 import type { PlanEvidenceEntry, PlanItem, PlanOutlineEntry, PlanShortage } from '../../models/planning.models';
 
 export const WEEKDAYS = [
@@ -154,7 +155,7 @@ export function startOfWeek(date: string): string {
 
 export function formatDay(date: string, options: Intl.DateTimeFormatOptions): string {
   const [y, m, d] = date.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { ...options, timeZone: 'UTC' });
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(studioLocale(), { ...options, timeZone: 'UTC' });
 }
 
 /** Count of slots the generator will create; mirrors the backend rule incl. skipping past slots (30 min lead). */

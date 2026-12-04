@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -22,13 +23,13 @@ const PERMISSION_LABELS: Record<StudioPermission, string> = {
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, AppIconComponent],
+  imports: [TPipe, CommonModule, RouterLink, AppIconComponent],
   template: `
     <section class="au-page">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Account</p>
-          <h1 class="au-page__title">Profile</h1>
+          <p class="au-page__eyebrow">{{ 'Account' | t }}</p>
+          <h1 class="au-page__title">{{ 'Profile' | t }}</h1>
         </div>
       </header>
 
@@ -40,31 +41,31 @@ const PERMISSION_LABELS: Record<StudioPermission, string> = {
             <p class="au-profile__email">{{ user?.email }}</p>
           </div>
           <span class="au-badge au-badge--outline">{{ role }}</span>
-          <button class="au-btn" type="button" (click)="logout()"><app-icon name="logout"></app-icon>Log out</button>
+          <button class="au-btn" type="button" (click)="logout()"><app-icon name="logout"></app-icon>{{ 'Log out' | t }}</button>
         </section>
 
         <section class="au-panel">
           <header class="au-panel__header">
             <div>
-              <h2 class="au-panel__title">Your sites</h2>
-              <p class="au-panel__subtitle">The site you pick drives plan, content and publishing.</p>
+              <h2 class="au-panel__title">{{ 'Your sites' | t }}</h2>
+              <p class="au-panel__subtitle">{{ 'The site you pick drives plan, content and publishing.' | t }}</p>
             </div>
-            <a class="au-btn" routerLink="/studio/connections/wizard"><app-icon name="plus"></app-icon>Add site</a>
+            <a class="au-btn" routerLink="/studio/connections/wizard"><app-icon name="plus"></app-icon>{{ 'Add site' | t }}</a>
           </header>
           <div class="au-row" *ngFor="let site of sites">
             <span class="au-row__title">{{ site.name }}</span>
             <span class="au-row__meta">{{ site.role }}</span>
-            <span class="au-badge au-badge--brand" *ngIf="site.id === activeSiteId">Active</span>
-            <button class="au-btn" type="button" *ngIf="site.id !== activeSiteId" (click)="useSite(site.id)">Use</button>
+            <span class="au-badge au-badge--brand" *ngIf="site.id === activeSiteId">{{ 'Active' | t }}</span>
+            <button class="au-btn" type="button" *ngIf="site.id !== activeSiteId" (click)="useSite(site.id)">{{ 'Use' | t }}</button>
           </div>
-          <p class="au-row au-muted" *ngIf="sites.length === 0">No sites yet.</p>
+          <p class="au-row au-muted" *ngIf="sites.length === 0">{{ 'No sites yet.' | t }}</p>
         </section>
 
         <section class="au-panel">
           <header class="au-panel__header">
             <div>
-              <h2 class="au-panel__title">What your role allows</h2>
-              <p class="au-panel__subtitle">Set by workspace admins.</p>
+              <h2 class="au-panel__title">{{ 'What your role allows' | t }}</h2>
+              <p class="au-panel__subtitle">{{ 'Set by workspace admins.' | t }}</p>
             </div>
           </header>
           <ul class="au-profile__perms">

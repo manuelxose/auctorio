@@ -1,3 +1,6 @@
+import { tr } from '../services/studio-i18n.service';
+import { studioLocale } from '../services/studio-locale';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, OnDestroy, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -50,7 +53,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
 @Component({
   selector: 'app-connection-wizard-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppIconComponent, SocialSetupGuideComponent, OnboardingTimelineComponent, RouterLink],
+  imports: [TPipe, CommonModule, FormsModule, AppIconComponent, SocialSetupGuideComponent, OnboardingTimelineComponent, RouterLink],
   styles: [
     `
 /* Destination cards */
@@ -87,7 +90,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
   border-radius: var(--au-r-sm);
   background: var(--au-brand-soft);
   color: var(--au-brand);
-  font-weight: 800;
+  font-weight: 500;
   font-size: 12px;
   flex-shrink: 0;
 }
@@ -100,7 +103,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
 }
 
 .au-destination-card__name {
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .au-destination-card__hint {
@@ -111,14 +114,14 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
 .au-destination-card { position: relative; padding: var(--au-s4) var(--au-s3); }
 .au-destination-card:hover { transform: translateY(-1px); }
 .au-destination-card__check { position: absolute; top: 10px; right: 10px; color: var(--au-brand); }
-.au-destination-card__mark[data-kind='instagram'] { background: #fdeef4; color: #c13584; }
+.au-destination-card__mark[data-kind='instagram'] { background: var(--au-surface); color: var(--au-muted); }
 .au-destination-card__mark[data-kind='x'] { background: var(--au-text); color: var(--au-surface); }
-.au-destination-card__mark[data-platform='wordpress'] { background: #e7f1f8; color: #21759b; }
-.au-destination-card__mark[data-platform='webflow'] { background: #e9efff; color: #146ef5; }
-.au-destination-card__mark[data-platform='shopify'] { background: #eef6e5; color: #5e8e3e; }
+.au-destination-card__mark[data-platform='wordpress'] { background: var(--au-surface); color: var(--au-muted); }
+.au-destination-card__mark[data-platform='webflow'] { background: var(--au-surface); color: var(--au-muted); }
+.au-destination-card__mark[data-platform='shopify'] { background: var(--au-success-soft); color: var(--au-success); }
 .au-destination-card__mark[data-platform='ghost'],
 .au-destination-card__mark[data-platform='framer'],
-.au-destination-card__mark[data-platform='wix'] { background: var(--au-surface-2, #f2f2f4); color: var(--au-text); }
+.au-destination-card__mark[data-platform='wix'] { background: var(--au-surface-2, var(--au-surface)); color: var(--au-text); }
 .au-destination-card__mark[data-platform='rest'],
 .au-destination-card__mark[data-platform='webhook'] { background: var(--au-info-soft); color: var(--au-info); font-family: var(--au-font-mono, monospace); }
 
@@ -126,7 +129,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
 .au-platform-group {
   margin: var(--au-s4) 0 var(--au-s2);
   font-size: var(--au-fs-body-sm);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--au-text-2);
 }
 
@@ -172,7 +175,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
   display: flex;
   align-items: flex-start;
   gap: var(--au-s2);
-  background: var(--au-surface-2, #f4f4f6);
+  background: var(--au-surface-2, var(--au-surface));
   border: 1px solid var(--au-border);
   border-radius: var(--au-r-sm);
   padding: var(--au-s2) var(--au-s3);
@@ -182,7 +185,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
 .au-codebox code, .au-codebox pre { flex: 1; margin: 0; font-size: 12.5px; white-space: pre; word-break: break-all; }
 .au-segmented { display: inline-flex; border: 1px solid var(--au-border); border-radius: var(--au-r-sm); overflow: hidden; margin-bottom: var(--au-s2); }
 .au-segmented button { font: inherit; font-size: var(--au-fs-body-sm); border: 0; background: transparent; padding: 6px 14px; cursor: pointer; color: var(--au-text-2); }
-.au-segmented button.is-active { background: var(--au-brand-soft); color: var(--au-brand); font-weight: 650; }
+.au-segmented button.is-active { background: var(--au-brand-soft); color: var(--au-brand); font-weight: 500; }
 .au-guide { font-size: var(--au-fs-body-sm); color: var(--au-text-2); }
 .au-guide ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .au-agent-brief { width: 100%; font-size: 12.5px; line-height: 1.5; }
@@ -215,20 +218,20 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
     <section class="au-page au-page--narrow">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Connections</p>
-          <h1 class="au-page__title">{{ resumeId ? 'Resume connection' : 'Connect a site or account' }}</h1>
-          <p class="au-page__subtitle">Auctorio reads the destination, checks it with a test draft and only then lets you publish to it</p>
+          <p class="au-page__eyebrow">{{ 'Connections' | t }}</p>
+          <h1 class="au-page__title">{{ (resumeId ? 'Resume connection' : 'Connect a site or account') | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Auctorio reads the destination, checks it with a test draft and only then lets you publish to it' | t }}</p>
         </div>
       </header>
 
       <div class="au-banner au-banner--error" *ngIf="fatalError">
         <app-icon name="warning"></app-icon>
         <span class="au-banner__text">{{ fatalError }}</span>
-        <button class="au-banner__action" type="button" (click)="reset()">Start over</button>
+        <button class="au-banner__action" type="button" (click)="reset()">{{ 'Start over' | t }}</button>
       </div>
 
       <!-- Stepper -->
-      <ol class="au-stepper" *ngIf="!fatalError" aria-label="Connection steps">
+      <ol class="au-stepper" *ngIf="!fatalError" [attr.aria-label]="'Connection steps' | t">
         <li
           class="au-step"
           *ngFor="let step of steps"
@@ -240,18 +243,18 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
             <app-icon *ngIf="step.state === 'done'" name="check"></app-icon>
             <ng-container *ngIf="step.state !== 'done'">{{ step.id }}</ng-container>
           </span>
-          <span class="au-step__label">{{ step.label }}</span>
+          <span class="au-step__label">{{ step.label | t }}</span>
         </li>
       </ol>
 
       <!-- Step 1: Choose destination -->
       <section class="au-panel au-panel--padded" *ngIf="panel === 0">
-        <h2 class="au-panel__title">What do you want to connect?</h2>
+        <h2 class="au-panel__title">{{ 'What do you want to connect?' | t }}</h2>
         <p class="au-panel__subtitle">Paste a website address, a profile link or an @handle. Auctorio works out the rest.</p>
 
         <form class="au-magic" (ngSubmit)="startFromTarget()">
           <label class="au-magic__field">
-            <span class="au-sr-only">Website, profile link or handle</span>
+            <span class="au-sr-only">{{ 'Website, profile link or handle' | t }}</span>
             <app-icon name="plug"></app-icon>
             <input
               class="au-magic__input"
@@ -261,24 +264,24 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
               spellcheck="false"
               [(ngModel)]="targetInput"
               (ngModelChange)="detected = detect($event)"
-              placeholder="example.com, instagram.com/yourbrand or @yourbrand"
+              [placeholder]="'example.com, instagram.com/yourbrand or @yourbrand' | t"
               aria-describedby="au-magic-result"
             />
             <button class="au-btn au-btn--primary" type="submit" [disabled]="!detected || detected.kind === 'handle'">
-              Connect
+              {{ 'Connect' | t }}
               <app-icon name="arrow-right"></app-icon>
             </button>
           </label>
           <div id="au-magic-result" class="au-magic__result" aria-live="polite">
             @if (detected) {
               @if (detected.kind === 'handle') {
-                <span>Which network is {{ detected.label }} on?</span>
-                <button class="au-btn au-btn--sm" type="button" (click)="startSocial('instagram', detected.handle)">Instagram</button>
-                <button class="au-btn au-btn--sm" type="button" (click)="startSocial('x', detected.handle)">X</button>
+                <span>Which network is {{ detected.label | t }} on?</span>
+                <button class="au-btn au-btn--sm" type="button" (click)="startSocial('instagram', detected.handle)">{{ 'Instagram' | t }}</button>
+                <button class="au-btn au-btn--sm" type="button" (click)="startSocial('x', detected.handle)">{{ 'X' | t }}</button>
               } @else {
                 <span class="au-magic__chip" [attr.data-kind]="detected.kind">
                   <app-icon [name]="detected.kind === 'website' ? 'globe' : 'user'"></app-icon>
-                  {{ detected.kind === 'website' ? 'Website' : '' }} {{ detected.label }}
+                  {{ detected.kind === 'website' ? 'Website' : '' }} {{ detected.label | t }}
                 </span>
                 <span class="au-muted">{{ detected.kind === 'website' ? 'Next: read the site and suggest how to publish to it' : 'Next: authorize the account' }}</span>
               }
@@ -288,7 +291,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
           </div>
         </form>
 
-        <p class="au-magic__or"><span>or choose a destination</span></p>
+        <p class="au-magic__or"><span>{{ 'or choose a destination' | t }}</span></p>
         <div class="au-destination-grid" *ngIf="capabilities">
           <button
             class="au-destination-card"
@@ -299,7 +302,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
           >
             <span class="au-destination-card__mark" aria-hidden="true" [attr.data-kind]="kind.kind">{{ kind.mark }}</span>
             <span class="au-destination-card__body">
-              <span class="au-destination-card__name">{{ kind.label }}</span>
+              <span class="au-destination-card__name">{{ kind.label | t }}</span>
               <span class="au-destination-card__hint">{{ kindHint(kind.kind) }}</span>
             </span>
             <app-icon class="au-destination-card__check" *ngIf="kind.kind === selectedKind" name="circle-check"></app-icon>
@@ -307,7 +310,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
         </div>
         <div class="au-form__actions au-mt-3">
           <button class="au-btn au-btn--primary" type="button" (click)="continueFromStart()" [disabled]="!selectedKind && !canStartFromTarget()">
-            Continue
+            {{ 'Continue' | t }}
             <app-icon name="arrow-right"></app-icon>
           </button>
         </div>
@@ -315,13 +318,13 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
 
       <!-- Step 2: Website discovery -->
       <section class="au-panel au-panel--padded" *ngIf="panel === 1">
-        <h2 class="au-panel__title">Read the website</h2>
-        <p class="au-panel__subtitle">Auctorio looks only at public pages: the CMS, the language and the sitemaps. Nothing is changed on the site.</p>
+        <h2 class="au-panel__title">{{ 'Read the website' | t }}</h2>
+        <p class="au-panel__subtitle">{{ 'Auctorio looks only at public pages: the CMS, the language and the sitemaps. Nothing is changed on the site.' | t }}</p>
         <form (ngSubmit)="runDiscovery()">
           <label class="au-field">
-            <span class="au-field__label">Website URL</span>
-            <input class="au-input" type="url" name="url" [(ngModel)]="url" required placeholder="https://example.com" />
-            <span class="au-field__hint">A public GET never marks a destination as connected.</span>
+            <span class="au-field__label">{{ 'Website URL' | t }}</span>
+            <input class="au-input" type="url" name="url" [(ngModel)]="url" required [placeholder]="'https://example.com' | t" />
+            <span class="au-field__hint">{{ 'A public GET never marks a destination as connected.' | t }}</span>
           </label>
           <p class="au-error" *ngIf="discoveryError">{{ discoveryError }}</p>
           <div class="au-form__actions">
@@ -329,36 +332,36 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
               <app-icon *ngIf="discovering" name="loader"></app-icon>
               {{ discovering ? 'Discovering…' : 'Discover' }}
             </button>
-            <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 0">Back</button>
+            <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 0">{{ 'Back' | t }}</button>
           </div>
         </form>
 
         <div class="au-discovery au-mt-3" *ngIf="discovery">
           <h3 class="au-section-title">{{ discovery.title || discovery.canonicalOrigin }}</h3>
           <dl class="au-detail-grid">
-            <dt>Canonical origin</dt><dd>{{ discovery.canonicalOrigin }}</dd>
-            <dt>Reachable</dt><dd>{{ discovery.reachable ? 'Yes (HTTP ' + (discovery.httpStatus ?? '?') + ')' : 'No' }}</dd>
-            <dt>CMS detected</dt><dd>{{ discovery.cms || 'Not identified' }}</dd>
-            <dt>Locale</dt><dd>{{ discovery.locale || 'Unknown' }}</dd>
-            <dt>Sitemaps</dt><dd>{{ discovery.sitemapUrls.length }} found</dd>
+            <dt>{{ 'Canonical origin' | t }}</dt><dd>{{ discovery.canonicalOrigin }}</dd>
+            <dt>{{ 'Reachable' | t }}</dt><dd>{{ discovery.reachable ? 'Yes (HTTP ' + (discovery.httpStatus ?? '?') + ')' : 'No' }}</dd>
+            <dt>{{ 'CMS detected' | t }}</dt><dd>{{ discovery.cms || 'Not identified' }}</dd>
+            <dt>{{ 'Locale' | t }}</dt><dd>{{ discovery.locale || 'Unknown' }}</dd>
+            <dt>{{ 'Sitemaps' | t }}</dt><dd>{{ discovery.sitemapUrls.length }} {{ 'found' | t }}</dd>
           </dl>
           <div class="au-banner" *ngFor="let warning of discovery.warnings">
             <app-icon name="info"></app-icon>
             <span class="au-banner__text">{{ warning }}</span>
           </div>
           <div class="au-form__actions au-mt-2">
-            <button class="au-btn au-btn--primary" type="button" (click)="continueToMethod()">Choose connection method</button>
-            <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 0">Back</button>
+            <button class="au-btn au-btn--primary" type="button" (click)="continueToMethod()">{{ 'Choose connection method' | t }}</button>
+            <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 0">{{ 'Back' | t }}</button>
           </div>
         </div>
       </section>
 
       <!-- Step 3: Connection method -->
       <section class="au-panel au-panel--padded" *ngIf="panel === 2">
-        <h2 class="au-panel__title">Where is the site built?</h2>
+        <h2 class="au-panel__title">{{ 'Where is the site built?' | t }}</h2>
         <p class="au-panel__subtitle">Pick the platform{{ discovery?.cms ? ' (we detected ' + discovery!.cms + ')' : '' }}. Auctorio asks only for what that platform needs.</p>
         @for (group of platformGroups; track group.label) {
-          <h3 class="au-platform-group">{{ group.label }}</h3>
+          <h3 class="au-platform-group">{{ group.label | t }}</h3>
           <div class="au-platform-grid">
             @for (platform of group.items; track platform.id) {
               <button
@@ -375,7 +378,7 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
                   <span class="au-destination-card__hint">{{ platform.method }}</span>
                 </span>
                 @if (!platform.provider) {
-                  <span class="au-badge au-badge--neutral au-platform-card__badge">Coming soon</span>
+                  <span class="au-badge au-badge--neutral au-platform-card__badge">{{ 'Coming soon' | t }}</span>
                 } @else if (platform.id === recommendedPlatform) {
                   <span class="au-badge au-badge--success au-platform-card__badge">{{ platform.id === 'wordpress' ? 'Detected' : 'Recommended' }}</span>
                 }
@@ -386,28 +389,28 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
         <p class="au-error" *ngIf="methodError">{{ methodError }}</p>
         <div class="au-form__actions">
           <button class="au-btn au-btn--primary" type="button" (click)="continueToAuth()" [disabled]="!selectedProvider">
-            Continue
+            {{ 'Continue' | t }}
           </button>
-          <button class="au-btn au-btn--ghost" type="button" (click)="backFromMethod()">Back</button>
+          <button class="au-btn au-btn--ghost" type="button" (click)="backFromMethod()">{{ 'Back' | t }}</button>
         </div>
       </section>
 
       <!-- Step 4: Authenticate -->
       <section class="au-panel au-panel--padded" *ngIf="panel === 3">
         <ng-container *ngIf="installation?.kind === 'website' && platformChoice === 'api'">
-          <h2 class="au-panel__title">Connect with the Auctorio API</h2>
+          <h2 class="au-panel__title">{{ 'Connect with the Auctorio API' | t }}</h2>
           <p class="au-panel__subtitle">
-            A developer integration: your site's code fetches finished articles on a schedule and stores them.
-            Auctorio never writes to your server.
+            {{ "A developer integration: your site's code fetches finished articles on a schedule and stores them.
+            Auctorio never writes to your server." | t }}
           </p>
 
-          <h3 class="au-platform-group">1. Your API key</h3>
+          <h3 class="au-platform-group">{{ '1. Your API key' | t }}</h3>
           @if (feedKey) {
             <div class="au-codebox">
               <code class="au-mono">{{ feedKey }}</code>
-              <button class="au-btn au-btn--sm" type="button" (click)="copy(feedKey, 'API key')">Copy</button>
+              <button class="au-btn au-btn--sm" type="button" (click)="copy(feedKey, 'API key')">{{ 'Copy' | t }}</button>
             </div>
-            <p class="au-field__hint">Shown only now. Keep it server-side: never in client code or a public repository. Generating a new key revokes this one.</p>
+            <p class="au-field__hint">{{ 'Shown only now. Keep it server-side: never in client code or a public repository. Generating a new key revokes this one.' | t }}</p>
           } @else {
             <p class="au-muted" *ngIf="feedKeyHint">A key ending in …{{ feedKeyHint }} is active. Generate a new one only if you lost it; the old key stops working.</p>
             <button class="au-btn au-btn--primary" type="button" (click)="issueFeedKey()" [disabled]="issuingKey">
@@ -416,70 +419,70 @@ const PLATFORM_GROUPS: Array<{ label: string; items: Platform[] }> = [
             </button>
           }
 
-          <h3 class="au-platform-group">2. Set up your site</h3>
+          <h3 class="au-platform-group">{{ '2. Set up your site' | t }}</h3>
           <div class="au-segmented" role="tablist">
-            <button type="button" role="tab" [attr.aria-selected]="feedTab === 'guide'" [class.is-active]="feedTab === 'guide'" (click)="feedTab = 'guide'">Guide</button>
-            <button type="button" role="tab" [attr.aria-selected]="feedTab === 'agent'" [class.is-active]="feedTab === 'agent'" (click)="feedTab = 'agent'">Copy for agent</button>
+            <button type="button" role="tab" [attr.aria-selected]="feedTab === 'guide'" [class.is-active]="feedTab === 'guide'" (click)="feedTab = 'guide'">{{ 'Guide' | t }}</button>
+            <button type="button" role="tab" [attr.aria-selected]="feedTab === 'agent'" [class.is-active]="feedTab === 'agent'" (click)="feedTab = 'agent'">{{ 'Copy for agent' | t }}</button>
           </div>
           @if (feedTab === 'guide') {
             <div class="au-guide">
-              <p><strong>Environment variables</strong> (server-side). Sites with a ready Auctorio client, like GuíaTV's sync job, only need these:</p>
+              <p><strong>{{ 'Environment variables' | t }}</strong> {{ "(server-side). Sites with a ready Auctorio client, like GuíaTV's sync job, only need these:" | t }}</p>
               <div class="au-codebox"><pre class="au-mono">AUCTORIO_FEED_API_KEY={{ feedKey || 'your_api_key' }}
 AUCTORIO_FEED_BASE_URL={{ feedBase }}{{ feedSiteKey ? '\\nAUCTORIO_FEED_SITE=' + feedSiteKey : '' }}</pre></div>
-              <p><strong>Every request</strong> sends <code>X-API-Key</code> and <code>Content-Type: application/json</code>.</p>
+              <p><strong>{{ 'Every request' | t }}</strong> {{ 'sends' | t }} <code>X-API-Key</code> {{ 'and' | t }} <code>Content-Type: application/json</code>.</p>
               <div class="au-codebox"><pre class="au-mono">curl "{{ feedBase }}/v1/articles?limit=50&amp;offset=0" \\
   -H "X-API-Key: {{ feedKey || 'your_api_key' }}"
 
 curl "{{ feedBase }}/v1/articles/ARTICLE_ID" \\
   -H "X-API-Key: {{ feedKey || 'your_api_key' }}"</pre></div>
               <ul>
-                <li>The list returns summaries, newest first, at most 50 per page; page with <code>offset</code> until a page comes back short.</li>
-                <li>The single article returns <code>content_html</code>, <code>content_markdown</code>, <code>meta_description</code>, <code>hero_image_url</code>, <code>jsonLd</code> and <code>published_url</code>. Upsert by <code>slug</code>.</li>
-                <li>Store articles yourself and serve them from there; run the sync on a schedule (every 15–60 min) and on deploy, never on page views.</li>
+                <li>{{ 'The list returns summaries, newest first, at most 50 per page; page with' | t }} <code>offset</code> until a page comes back short.</li>
+                <li>{{ 'The single article returns' | t }} <code>content_html</code>, <code>content_markdown</code>, <code>meta_description</code>, <code>hero_image_url</code>, <code>jsonLd</code> and <code>published_url</code>. Upsert by <code>slug</code>.</li>
+                <li>{{ 'Store articles yourself and serve them from there; run the sync on a schedule (every 15–60 min) and on deploy, never on page views.' | t }}</li>
               </ul>
             </div>
           } @else {
-            <textarea class="au-input au-mono au-agent-brief" readonly rows="14" [value]="agentInstructions" aria-label="Instructions for a coding agent"></textarea>
+            <textarea class="au-input au-mono au-agent-brief" readonly rows="14" [value]="agentInstructions" [attr.aria-label]="'Instructions for a coding agent' | t"></textarea>
             <div class="au-form__actions">
-              <button class="au-btn au-btn--sm" type="button" (click)="copy(agentInstructions, 'Instructions')">Copy instructions</button>
+              <button class="au-btn au-btn--sm" type="button" (click)="copy(agentInstructions, 'Instructions')">{{ 'Copy instructions' | t }}</button>
             </div>
           }
 
-          <h3 class="au-platform-group">3. Run your sync once, then verify</h3>
-          <p class="au-muted">Auctorio marks the connection verified when it sees the first request with this key.</p>
+          <h3 class="au-platform-group">{{ '3. Run your sync once, then verify' | t }}</h3>
+          <p class="au-muted">{{ 'Auctorio marks the connection verified when it sees the first request with this key.' | t }}</p>
           <p class="au-error" *ngIf="authError">{{ authError }}</p>
           <div class="au-form__actions">
             <button class="au-btn au-btn--primary" type="button" (click)="continueToVerify()" [disabled]="!feedKey && !feedKeyHint">
-              I've set it up — verify
+              {{ "I've set it up — verify" | t }}
               <app-icon name="arrow-right"></app-icon>
             </button>
-            <button class="au-btn au-btn--ghost" type="button" (click)="saveAsIncomplete()">Finish later</button>
-            <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 2; refreshSteps()">Back</button>
+            <button class="au-btn au-btn--ghost" type="button" (click)="saveAsIncomplete()">{{ 'Finish later' | t }}</button>
+            <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 2; refreshSteps()">{{ 'Back' | t }}</button>
           </div>
         </ng-container>
 
         <ng-container *ngIf="installation?.kind === 'website'; else socialAuth">
           <ng-container *ngIf="platformChoice !== 'api'">
-          <h2 class="au-panel__title">Authenticate securely</h2>
-          <p class="au-panel__subtitle">Secrets are write-only: encrypted at rest and never displayed again.</p>
+          <h2 class="au-panel__title">{{ 'Authenticate securely' | t }}</h2>
+          <p class="au-panel__subtitle">{{ 'Secrets are write-only: encrypted at rest and never displayed again.' | t }}</p>
           <form (ngSubmit)="saveCredentials()">
             <ol class="au-platform-steps" *ngIf="platformChoice === 'wordpress'">
-              <li>In WordPress, open <strong>Users → Profile</strong> with an Administrator or Editor account.</li>
-              <li>Under <strong>Application passwords</strong>, type “Auctorio” and click <strong>Add new</strong>.</li>
-              <li>Paste your username and the generated password below.</li>
+              <li>{{ 'In WordPress, open' | t }} <strong>{{ 'Users → Profile' | t }}</strong> {{ 'with an Administrator or Editor account.' | t }}</li>
+              <li>{{ 'Under' | t }} <strong>{{ 'Application passwords' | t }}</strong>{{ ', type “Auctorio” and click' | t }} <strong>{{ 'Add new' | t }}</strong>.</li>
+              <li>{{ 'Paste your username and the generated password below.' | t }}</li>
             </ol>
             <label class="au-field" *ngIf="platformChoice === 'wordpress'">
-              <span class="au-field__label">WordPress username<span aria-hidden="true"> *</span></span>
+              <span class="au-field__label">{{ 'WordPress username' | t }}<span aria-hidden="true"> *</span></span>
               <input class="au-input" type="text" name="wpUser" [(ngModel)]="wpUser" autocomplete="off" required />
             </label>
             <ng-container *ngTemplateOutlet="fieldList; context: { $implicit: primaryFields }"></ng-container>
             <details class="au-advanced" *ngIf="advancedFields.length">
-              <summary>Advanced settings</summary>
+              <summary>{{ 'Advanced settings' | t }}</summary>
               <ng-container *ngTemplateOutlet="fieldList; context: { $implicit: advancedFields }"></ng-container>
             </details>
             <ng-template #fieldList let-fields>
               <label class="au-field" *ngFor="let field of fields">
-                <span class="au-field__label">{{ fieldLabel(field) }}<span *ngIf="field.required" aria-hidden="true"> *</span></span>
+                <span class="au-field__label">{{ fieldLabel(field) | t }}<span *ngIf="field.required" aria-hidden="true"> *</span></span>
                 <input
                   *ngIf="field.kind !== 'select'"
                   class="au-input"
@@ -491,7 +494,7 @@ curl "{{ feedBase }}/v1/articles/ARTICLE_ID" \\
                   autocomplete="off"
                 />
                 <select class="au-select" *ngIf="field.kind === 'select'" [name]="field.key" [(ngModel)]="form[field.key]">
-                  <option *ngFor="let option of field.options || []" [value]="option.value">{{ option.label }}</option>
+                  <option *ngFor="let option of field.options || []" [value]="option.value">{{ option.label | t }}</option>
                 </select>
                 <span class="au-field__hint" *ngIf="fieldHelp(field)">{{ fieldHelp(field) }}</span>
               </label>
@@ -501,17 +504,17 @@ curl "{{ feedBase }}/v1/articles/ARTICLE_ID" \\
               <button class="au-btn au-btn--primary" type="submit" [disabled]="saving">
                 {{ saving ? 'Saving…' : 'Save and continue' }}
               </button>
-              <button class="au-btn au-btn--ghost" type="button" (click)="saveAsIncomplete()">Save as incomplete</button>
-              <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 2">Back</button>
+              <button class="au-btn au-btn--ghost" type="button" (click)="saveAsIncomplete()">{{ 'Save as incomplete' | t }}</button>
+              <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 2">{{ 'Back' | t }}</button>
             </div>
           </form>
           </ng-container>
         </ng-container>
 
         <ng-template #socialAuth>
-          <h2 class="au-panel__title">Authorize {{ kindLabel(installation?.kind) }}{{ socialHandle ? ' · @' + socialHandle : '' }}</h2>
+          <h2 class="au-panel__title">Authorize {{ kindLabel(installation?.kind) | t }}{{ socialHandle ? ' · @' + socialHandle : '' }}</h2>
           <p class="au-panel__subtitle" *ngIf="socialConnectorReady">
-            Sign in to the account in the window that opens. This page updates on its own when it is done.
+            {{ 'Sign in to the account in the window that opens. This page updates on its own when it is done.' | t }}
           </p>
           <app-social-setup-guide *ngIf="!socialConnectorReady" [platform]="installation?.kind === 'x' ? 'x' : 'instagram'"></app-social-setup-guide>
           <p class="au-error" *ngIf="authError">{{ authError }}</p>
@@ -520,25 +523,25 @@ curl "{{ feedBase }}/v1/articles/ARTICLE_ID" \\
               <app-icon name="plug"></app-icon>
               {{ authorizing ? 'Preparing…' : 'Authorize ' + kindLabel(installation?.kind) }}
             </button>
-            <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 0; refreshSteps()">Back</button>
+            <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 0; refreshSteps()">{{ 'Back' | t }}</button>
           </div>
           <div class="au-banner au-banner--success" *ngIf="socialAuthorized" role="status">
             <app-icon name="check"></app-icon>
-            <span class="au-banner__text">Authorization received</span>
-            <button class="au-banner__action" type="button" (click)="stepIndex = 2; refreshSteps()">Continue to review</button>
+            <span class="au-banner__text">{{ 'Authorization received' | t }}</span>
+            <button class="au-banner__action" type="button" (click)="stepIndex = 2; refreshSteps()">{{ 'Continue to review' | t }}</button>
           </div>
         </ng-template>
       </section>
 
       <!-- Step 5: Verify -->
       <section class="au-panel au-panel--padded" *ngIf="panel === 4">
-        <h2 class="au-panel__title">Verify capabilities</h2>
+        <h2 class="au-panel__title">{{ 'Verify capabilities' | t }}</h2>
         <p class="au-panel__subtitle">{{ detail?.descriptor?.verification?.notes || 'Auctorio creates a test draft, reads it back and deletes it. Nothing is published.' }}</p>
         <ul class="au-probe-list" *ngIf="detail?.descriptor">
           <li class="au-probe" *ngFor="let probe of detail!.descriptor!.verification.probes">
             <app-icon name="circle-check"></app-icon>
-            {{ probe.label }}
-            <span class="au-badge au-badge--neutral">reversible</span>
+            {{ probe.label | t }}
+            <span class="au-badge au-badge--neutral">{{ 'reversible' | t }}</span>
           </li>
         </ul>
         <div class="au-banner" *ngIf="verificationSummary && !verifying">
@@ -551,7 +554,7 @@ curl "{{ feedBase }}/v1/articles/ARTICLE_ID" \\
             <app-icon *ngIf="verifying" name="loader"></app-icon>
             {{ verifying ? 'Verifying…' : verificationPassed ? 'Verified' : 'Run verification' }}
           </button>
-          <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 3">Back</button>
+          <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 3">{{ 'Back' | t }}</button>
         </div>
       </section>
 
@@ -560,60 +563,60 @@ curl "{{ feedBase }}/v1/articles/ARTICLE_ID" \\
       <ng-container *ngIf="onboardingSiteId">
         <div class="au-banner au-banner--success au-mb-3">
           <app-icon name="circle-check"></app-icon>
-          <span class="au-banner__text">Destination activated. Auctorio is now learning the website; this runs in the background and you can leave this page.</span>
+          <span class="au-banner__text">{{ 'Destination activated. Auctorio is now learning the website; this runs in the background and you can leave this page.' | t }}</span>
         </div>
         <section class="au-panel au-panel--padded au-mb-3" *ngIf="profileSite">
           <h2 class="au-panel__title">About {{ profileSite.name }}</h2>
-          <p class="au-panel__subtitle">Every article is written from this context. Check what Auctorio read from the site and correct it.</p>
+          <p class="au-panel__subtitle">{{ 'Every article is written from this context. Check what Auctorio read from the site and correct it.' | t }}</p>
           <form (ngSubmit)="saveProfile()">
             <label class="au-field">
-              <span class="au-field__label">Website language</span>
+              <span class="au-field__label">{{ 'Website language' | t }}</span>
               <select class="au-select" name="profileLocale" [(ngModel)]="profileLocale">
-                <option *ngFor="let locale of localeOptions" [value]="locale.value">{{ locale.label }}</option>
+                <option *ngFor="let locale of localeOptions" [value]="locale.value">{{ locale.label | t }}</option>
               </select>
             </label>
             <label class="au-field">
-              <span class="au-field__label">What the site does</span>
+              <span class="au-field__label">{{ 'What the site does' | t }}</span>
               <textarea class="au-input" name="profileDescription" rows="4" maxlength="2000" [(ngModel)]="profileDescription"
                 placeholder="e.g. Free TV listings for every channel in Spain, with what's on now, films and series picks"></textarea>
             </label>
             <label class="au-field">
-              <span class="au-field__label">Target audience</span>
+              <span class="au-field__label">{{ 'Target audience' | t }}</span>
               <textarea class="au-input" name="profileAudience" rows="4" [(ngModel)]="profileAudience"
                 placeholder="One group per line, e.g. viewers who want to know what's on TV tonight"></textarea>
-              <span class="au-field__hint">Who the articles are for; one group per line works well.</span>
+              <span class="au-field__hint">{{ 'Who the articles are for; one group per line works well.' | t }}</span>
             </label>
             <label class="au-field">
-              <span class="au-field__label">Target location</span>
-              <input class="au-input" name="profileLocation" [(ngModel)]="profileLocation" placeholder="e.g. ES" />
-              <span class="au-field__hint">Markets (countries or regions), separated by commas.</span>
+              <span class="au-field__label">{{ 'Target location' | t }}</span>
+              <input class="au-input" name="profileLocation" [(ngModel)]="profileLocation" [placeholder]="'e.g. ES' | t" />
+              <span class="au-field__hint">{{ 'Markets (countries or regions), separated by commas.' | t }}</span>
             </label>
             <p class="au-error" *ngIf="profileError">{{ profileError }}</p>
             <div class="au-form__actions">
               <button class="au-btn au-btn--primary" type="submit" [disabled]="profileSaving">
                 {{ profileSaving ? 'Saving…' : profileSavedAt ? 'Saved' : 'Looks good, save' }}
               </button>
-              <a class="au-btn au-btn--ghost" routerLink="/studio/site-intelligence">Full profile in Website Intelligence</a>
+              <a class="au-btn au-btn--ghost" routerLink="/studio/site-intelligence">{{ 'Full profile in Website Intelligence' | t }}</a>
             </div>
           </form>
         </section>
         <app-onboarding-timeline [siteId]="onboardingSiteId" [showStrategyLink]="true"></app-onboarding-timeline>
         <div class="au-form__actions au-mt-3">
-          <button class="au-btn au-btn--ghost" type="button" (click)="goToConnections()">Back to connections</button>
+          <button class="au-btn au-btn--ghost" type="button" (click)="goToConnections()">{{ 'Back to connections' | t }}</button>
         </div>
       </ng-container>
 
       <section class="au-panel au-panel--padded" *ngIf="panel === 5 && !onboardingSiteId">
-        <h2 class="au-panel__title">Review and activate</h2>
+        <h2 class="au-panel__title">{{ 'Review and activate' | t }}</h2>
         <dl class="au-detail-grid">
-          <dt>Destination</dt><dd>{{ installation?.displayName || kindLabel(installation?.kind) }}</dd>
-          <dt>Connector</dt><dd>{{ detail?.descriptor?.name || installation?.provider }}</dd>
-          <dt>State</dt><dd>{{ stateLabel(installation?.state) }}</dd>
-          <dt>Verified</dt><dd>{{ installation?.verifiedAt ? (installation!.verifiedAt | date: 'medium') : 'Not yet' }}</dd>
+          <dt>{{ 'Destination' | t }}</dt><dd>{{ installation?.displayName || kindLabel(installation?.kind) }}</dd>
+          <dt>{{ 'Connector' | t }}</dt><dd>{{ detail?.descriptor?.name || installation?.provider }}</dd>
+          <dt>{{ 'State' | t }}</dt><dd>{{ stateLabel(installation?.state) | t }}</dd>
+          <dt>{{ 'Verified' | t }}</dt><dd>{{ installation?.verifiedAt ? (installation!.verifiedAt | date: 'medium') : 'Not yet' }}</dd>
         </dl>
         <div class="au-banner au-banner--warning" *ngIf="installation?.kind === 'website' && !installation?.verifiedAt">
           <app-icon name="warning"></app-icon>
-          <span class="au-banner__text">This destination has not passed verification. Activating without an authenticated capability check is not recommended.</span>
+          <span class="au-banner__text">{{ 'This destination has not passed verification. Activating without an authenticated capability check is not recommended.' | t }}</span>
         </div>
         <p class="au-error" *ngIf="activateError">{{ activateError }}</p>
         <div class="au-form__actions">
@@ -621,7 +624,7 @@ curl "{{ feedBase }}/v1/articles/ARTICLE_ID" \\
             <app-icon name="plug"></app-icon>
             {{ activating ? 'Activating…' : 'Activate destination' }}
           </button>
-          <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 4" *ngIf="installation?.kind === 'website'">Back</button>
+          <button class="au-btn au-btn--ghost" type="button" (click)="stepIndex = 4" *ngIf="installation?.kind === 'website'">{{ 'Back' | t }}</button>
         </div>
       </section>
     </section>
@@ -761,7 +764,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
 
   copy(text: string, label: string): void {
     if (!this.isBrowser || !navigator.clipboard) return;
-    void navigator.clipboard.writeText(text).then(() => this.toast.success(`${label} copied`));
+    void navigator.clipboard.writeText(text).then(() => this.toast.success(tr('{label} copied', { label: label })));
   }
 
   // Site profile (after activation)
@@ -777,7 +780,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
   get localeOptions(): Array<{ value: string; label: string }> {
     const options = [
       { value: 'es-ES', label: 'Spanish (Spain)' }, { value: 'es-MX', label: 'Spanish (Mexico)' },
-      { value: 'en-US', label: 'English (US)' }, { value: 'en-GB', label: 'English (UK)' },
+      { value: studioLocale(), label: 'English (US)' }, { value: 'en-GB', label: 'English (UK)' },
       { value: 'pt-BR', label: 'Portuguese (Brazil)' }, { value: 'pt-PT', label: 'Portuguese (Portugal)' },
       { value: 'fr-FR', label: 'French' }, { value: 'de-DE', label: 'German' }, { value: 'it-IT', label: 'Italian' },
     ];
@@ -833,7 +836,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
           this.profileStrategy = response.layers.effective;
           this.profileSaving = false;
           this.profileSavedAt = new Date().toISOString();
-          this.toast.success(`Site profile saved (version ${response.version})`);
+          this.toast.success(tr('Site profile saved (version {version})', { version: response.version }));
           this.api.rebuildEditorialProfile(site.id).subscribe({ error: () => undefined });
         },
         error: fail,
@@ -1319,7 +1322,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
         if (this.isBrowser) {
           window.open(session.url, '_blank', 'noopener');
         } else {
-          this.toast.info(`Open ${session.url} to authorize.`);
+          this.toast.info(tr('Open {url} to authorize.', { url: session.url }));
         }
         this.toast.info('Authorize the account in the opened window.');
         this.watchForSocialCompletion();

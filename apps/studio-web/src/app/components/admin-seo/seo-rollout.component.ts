@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -27,36 +28,36 @@ const STATUS = { ok: 'Sin incidencias', warning: 'Con avisos', critical: 'Requie
   selector: 'app-seo-rollout',
   standalone: true,
   providers: SEO_LOCALE,
-  imports: [CommonModule, FormsModule, AppIconComponent],
+  imports: [TPipe, CommonModule, FormsModule, AppIconComponent],
   styles: [`
     :host { display: grid; gap: 14px; } :host > * { margin-block: 0 !important; min-width: 0; }
-    fieldset { border: 0; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; } legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+    fieldset { border: 0; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; } legend { font-weight: 500; margin-bottom: 6px; padding: 0; }
     label.option { display: flex; gap: 10px; align-items: start; min-height: 24px; } label.option span { min-width: 0; overflow-wrap: anywhere; } label.option small { display: block; color: var(--au-muted); font-size: var(--au-fs-metadata); }
     .tenants { max-height: 260px; overflow: auto; } ul { margin: 10px 0 0; padding-left: 18px; } li { overflow-wrap: anywhere; }
   `],
   template: `
-    @if (failed(); as reason) { <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">Reintentar</button></div> }
+    @if (failed(); as reason) { <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">{{ 'Reintentar' | t }}</button></div> }
     @if (health(); as h) {
       <section class="au-panel au-panel--padded" aria-labelledby="sh-title">
-        <h2 class="au-panel__title" id="sh-title">Salud: {{ statusLabel(h.status) }}</h2>
-        @if (h.checks.length) { <ul>@for (check of h.checks; track $index) { <li><strong>{{ check.level === 'critical' ? 'Crítico' : 'Aviso' }}.</strong> {{ checkLabel(check.code) }}{{ check.subject ? ': ' + check.subject : '' }}{{ check.value !== null ? ' (' + check.value + (check.code === 'budget_near_limit' ? ' %' : '') + ')' : '' }}</li> }</ul> } @else { <p>No hay nada que revisar a las {{ h.at | date: 'HH:mm' }}.</p> }
+        <h2 class="au-panel__title" id="sh-title">Salud: {{ statusLabel(h.status) | t }}</h2>
+        @if (h.checks.length) { <ul>@for (check of h.checks; track $index) { <li><strong>{{ check.level === 'critical' ? 'Crítico' : 'Aviso' }}.</strong> {{ checkLabel(check.code) | t }}{{ check.subject ? ': ' + check.subject : '' }}{{ check.value !== null ? ' (' + check.value + (check.code === 'budget_near_limit' ? ' %' : '') + ')' : '' }}</li> }</ul> } @else { <p>No hay nada que revisar a las {{ h.at | date: 'HH:mm' }}.</p> }
       </section>
     }
     @if (rollout(); as r) {
       <form class="au-panel au-panel--padded" (ngSubmit)="save()" aria-labelledby="ro-title">
-        <h2 class="au-panel__title" id="ro-title">Activación gradual</h2>
-        <fieldset><legend>Etapa</legend>
-          @for (stage of stages; track stage.id) { <label class="option"><input type="radio" name="stage" [value]="stage.id" [(ngModel)]="r.stage" /><span>{{ stage.label }}<small>{{ stage.text }}</small></span></label> }
+        <h2 class="au-panel__title" id="ro-title">{{ 'Activación gradual' | t }}</h2>
+        <fieldset><legend>{{ 'Etapa' | t }}</legend>
+          @for (stage of stages; track stage.id) { <label class="option"><input type="radio" name="stage" [value]="stage.id" [(ngModel)]="r.stage" /><span>{{ stage.label | t }}<small>{{ stage.text }}</small></span></label> }
         </fieldset>
-        @if (r.stage === 3) { <label class="au-field au-mt-3"><span class="au-field__label">Porcentaje de workspaces</span><input class="au-input" type="number" name="percent" min="0" max="100" [(ngModel)]="r.percent" /></label> }
+        @if (r.stage === 3) { <label class="au-field au-mt-3"><span class="au-field__label">{{ 'Porcentaje de workspaces' | t }}</span><input class="au-input" type="number" name="percent" min="0" max="100" [(ngModel)]="r.percent" /></label> }
         @if (r.stage >= 1 && r.stage <= 3) {
-          <fieldset><legend>Workspaces marcados</legend><div class="tenants">
-            @for (tenant of r.tenants; track tenant.id) { <label class="option"><input type="checkbox" [name]="'t-' + tenant.id" [checked]="r.tenantIds.includes(tenant.id)" (change)="toggle(tenant.id)" /><span>{{ tenant.name }}{{ tenant.status === 'active' ? '' : ' (suspendido)' }}</span></label> } @empty { <p>No hay workspaces.</p> }
+          <fieldset><legend>{{ 'Workspaces marcados' | t }}</legend><div class="tenants">
+            @for (tenant of r.tenants; track tenant.id) { <label class="option"><input type="checkbox" [name]="'t-' + tenant.id" [checked]="r.tenantIds.includes(tenant.id)" (change)="toggle(tenant.id)" /><span>{{ tenant.name }}{{ tenant.status === 'active' ? '' : ' (suspendido)' }}</span></label> } @empty { <p>{{ 'No hay workspaces.' | t }}</p> }
           </div></fieldset>
         }
-        <button class="au-btn au-btn--primary au-mt-3" type="submit" [disabled]="busy()">Guardar etapa</button>
+        <button class="au-btn au-btn--primary au-mt-3" type="submit" [disabled]="busy()">{{ 'Guardar etapa' | t }}</button>
       </form>
-    } @else if (!failed()) { <div class="au-skeleton" style="height: 160px" aria-label="Cargando la activación"></div> }
+    } @else if (!failed()) { <div class="au-skeleton" style="height: 160px" [attr.aria-label]="'Cargando la activación' | t"></div> }
   `,
 })
 export class SeoRolloutComponent implements OnInit {

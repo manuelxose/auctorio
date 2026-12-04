@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { Component } from '@angular/core';
 import { SearchConsoleCardComponent } from '../components/seo/search-console-card.component';
 import { SeoPerformanceComponent } from '../components/seo/seo-performance.component';
@@ -6,7 +7,7 @@ import { SeoPerformanceComponent } from '../components/seo/seo-performance.compo
 @Component({
   selector: 'app-search-console-page',
   standalone: true,
-  imports: [SearchConsoleCardComponent, SeoPerformanceComponent],
+  imports: [TPipe, SearchConsoleCardComponent, SeoPerformanceComponent],
   styles: [`
     .sc { display: grid; gap: 20px; }
     .sc header h1 { margin: 2px 0 4px; }
@@ -16,9 +17,9 @@ import { SeoPerformanceComponent } from '../components/seo/seo-performance.compo
   template: `
     <section class="au-page sc">
       <header>
-        <p class="sc-kicker">Centro de operaciones</p>
-        <h1>Search Console</h1>
-        <p class="sc-muted">Clics, impresiones, CTR y posición en Google, con las consultas y páginas que los traen.</p>
+        <p class="sc-kicker">{{ 'Centro de operaciones' | t }}</p>
+        <h1>{{ 'Search Console' | t }}</h1>
+        <p class="sc-muted">{{ 'Clics, impresiones, CTR y posición en Google, con las consultas y páginas que los traen.' | t }}</p>
       </header>
       <app-seo-performance />
       <app-search-console-card />

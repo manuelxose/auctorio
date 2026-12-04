@@ -1,3 +1,6 @@
+import { tr } from '../services/studio-i18n.service';
+import { studioLocale } from '../services/studio-locale';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -17,22 +20,21 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
 @Component({
   selector: 'app-sources-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, SiteSourceRegistryComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, SiteSourceRegistryComponent],
   styleUrls: ['./site-intelligence-profile.css', './site-intelligence-sections.css', './source-diagnostics.css'],
   styles: [`.add-url { display: flex; gap: var(--au-s2); flex-wrap: wrap; } .add-url .au-input { flex: 1 1 320px; }`],
   template: `
     <section class="au-page advanced-page advanced-sources">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Auctorio / Herramientas avanzadas</p>
-          <h1 class="au-page__title">Fuentes y evidencias</h1>
-          <p class="au-page__subtitle">De dónde procede la información, cómo se comprueba y qué entra en el sistema editorial.</p>
+          <h1 class="au-page__title">{{ 'Fuentes y evidencias' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'De dónde procede la información, cómo se comprueba y qué entra en el sistema editorial.' | t }}</p>
         </div>
         <div class="au-page__actions">
-          <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="view !== 'add' && view !== 'settings'" (click)="registry?.reload()"><app-icon name="refresh"></app-icon>Sincronizar</button>
+          <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="view !== 'add' && view !== 'settings'" (click)="registry?.reload()"><app-icon name="refresh"></app-icon>{{ 'Sincronizar' | t }}</button>
           <a class="au-btn au-btn--primary" routerLink="." [queryParams]="{ tab: 'add' }" *ngIf="view !== 'add'">
             <app-icon name="plus"></app-icon>
-            Añadir fuente
+            {{ 'Añadir fuente' | t }}
           </a>
         </div>
       </header>
@@ -45,12 +47,12 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
       <ng-template #domainDiagnostics>
       <!-- Recently discovered -->
       <section class="au-panel au-panel--padded au-mb-3">
-        <h2 class="au-panel__title">Dominios descubiertos</h2>
-        <p class="au-panel__subtitle au-mb-3">Consulta los dominios detectados y excluye los que no deban entrar en la ingesta.</p>
+        <h2 class="au-panel__title">{{ 'Dominios descubiertos' | t }}</h2>
+        <p class="au-panel__subtitle au-mb-3">{{ 'Consulta los dominios detectados y excluye los que no deban entrar en la ingesta.' | t }}</p>
         <app-empty-state
           *ngIf="domains.length === 0"
           icon="sources"
-          title="Todavía no hay dominios descubiertos"
+          [title]="'Todavía no hay dominios descubiertos' | t"
           text="Puedes ejecutar el descubrimiento cuando esté configurado."
         >
           <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="runDiscovery()" [disabled]="runningDiscovery">
@@ -61,10 +63,10 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
           <table class="au-table">
             <thead>
               <tr>
-                <th>Dominio</th>
-                <th>Detecciones</th>
-                <th>Calidad</th>
-                <th>Última detección</th>
+                <th>{{ 'Dominio' | t }}</th>
+                <th>{{ 'Detecciones' | t }}</th>
+                <th>{{ 'Calidad' | t }}</th>
+                <th>{{ 'Última detección' | t }}</th>
                 <th style="width: 120px"></th>
               </tr>
             </thead>
@@ -77,12 +79,12 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
                     {{ domain.qualityScore ?? '—' }}{{ domain.tier ? ' · ' + domain.tier : '' }}
                   </span>
                 </td>
-                <td class="au-nowrap au-muted">{{ dateLabel(domain.lastSeenAt) }}</td>
+                <td class="au-nowrap au-muted">{{ dateLabel(domain.lastSeenAt) | t }}</td>
                 <td>
                   <button class="au-btn au-btn--danger-ghost au-btn--sm" type="button" (click)="blockDomain(domain.domain)" *ngIf="!domain.blocked">
-                    Bloquear
+                    {{ 'Bloquear' | t }}
                   </button>
-                  <span class="au-badge au-badge--danger" *ngIf="domain.blocked">Bloqueado</span>
+                  <span class="au-badge au-badge--danger" *ngIf="domain.blocked">{{ 'Bloqueado' | t }}</span>
                 </td>
               </tr>
             </tbody>
@@ -98,21 +100,21 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
 
       <!-- Blocked -->
       <section class="au-panel au-panel--padded au-mb-3">
-        <h2 class="au-panel__title">Dominios bloqueados</h2>
-        <p class="au-panel__subtitle au-mb-3">Estos dominios están excluidos del descubrimiento y de la ingesta.</p>
+        <h2 class="au-panel__title">{{ 'Dominios bloqueados' | t }}</h2>
+        <p class="au-panel__subtitle au-mb-3">{{ 'Estos dominios están excluidos del descubrimiento y de la ingesta.' | t }}</p>
         <app-empty-state
           *ngIf="blockedDomains.length === 0"
           icon="sources"
-          title="No hay dominios bloqueados"
+          [title]="'No hay dominios bloqueados' | t"
           text="Las exclusiones se aplican desde la lista de dominios detectados."
         ></app-empty-state>
         <div class="au-table-wrap" *ngIf="blockedDomains.length > 0">
           <table class="au-table">
             <thead>
               <tr>
-                <th>Dominio</th>
-                <th>Motivo</th>
-                <th>Fecha de bloqueo</th>
+                <th>{{ 'Dominio' | t }}</th>
+                <th>{{ 'Motivo' | t }}</th>
+                <th>{{ 'Fecha de bloqueo' | t }}</th>
                 <th style="width: 120px"></th>
               </tr>
             </thead>
@@ -120,10 +122,10 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
               <tr *ngFor="let entry of blockedDomains">
                 <td><span class="au-table__title">{{ entry.domain }}</span></td>
                 <td class="au-muted">{{ entry.reason || '—' }}</td>
-                <td class="au-nowrap au-muted">{{ dateLabel(entry.createdAt) }}</td>
+                <td class="au-nowrap au-muted">{{ dateLabel(entry.createdAt) | t }}</td>
                 <td>
                   <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="unblockDomain(entry.domain)">
-                    Desbloquear
+                    {{ 'Desbloquear' | t }}
                   </button>
                 </td>
               </tr>
@@ -137,11 +139,11 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
       <div class="advanced-source-split" *ngIf="view === 'add'">
         <section class="au-panel au-panel--padded" aria-labelledby="new-source">
           <h2 class="au-panel__title" id="new-source">{{ editingId ? 'Editar fuente' : 'Nueva fuente' }}</h2>
-          <p class="au-panel__subtitle au-mb-3">Alta guiada. Comprueba el sitio, feed o sitemap antes de guardarlo.</p>
+          <p class="au-panel__subtitle au-mb-3">{{ 'Alta guiada. Comprueba el sitio, feed o sitemap antes de guardarlo.' | t }}</p>
           <div class="au-field au-mb-3">
-            <span class="au-field__label">1. Website or feed address</span>
+            <span class="au-field__label">{{ '1. Website or feed address' | t }}</span>
             <div class="add-url">
-              <input class="au-input" type="url" [(ngModel)]="form.url" placeholder="https://www.example.com" [disabled]="form.type === 'manual'" aria-label="Website or feed address" />
+              <input class="au-input" type="url" [(ngModel)]="form.url" [placeholder]="'https://www.example.com' | t" [disabled]="form.type === 'manual'" [attr.aria-label]="'Website or feed address' | t" />
               <button class="au-btn au-btn--secondary" type="button" (click)="discoverFeeds()" [disabled]="!form.url || discoveringFeeds">
                 <app-icon name="sparkles"></app-icon>
                 {{ discoveringFeeds ? 'Looking…' : 'Find the feed' }}
@@ -150,96 +152,96 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
           </div>
           <div class="au-field-grid au-mb-3">
             <label class="au-field">
-              <span class="au-field__label">2. Name</span>
-              <input class="au-input" type="text" [(ngModel)]="form.name" placeholder="e.g. El Mundo Deportes" />
+              <span class="au-field__label">{{ '2. Name' | t }}</span>
+              <input class="au-input" type="text" [(ngModel)]="form.name" [placeholder]="'e.g. El Mundo Deportes' | t" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">3. Used by</span>
+              <span class="au-field__label">{{ '3. Used by' | t }}</span>
               <select class="au-select" [(ngModel)]="form.siteId">
-                <option [ngValue]="activeSiteId">This site only</option>
-                <option [ngValue]="null">Shared by all sites</option>
+                <option [ngValue]="activeSiteId">{{ 'This site only' | t }}</option>
+                <option [ngValue]="null">{{ 'Shared by all sites' | t }}</option>
               </select>
             </label>
           </div>
           <details class="au-details au-mb-3">
-            <summary class="au-details__summary">More options (type, refresh, trust, categories…)</summary>
+            <summary class="au-details__summary">{{ 'More options (type, refresh, trust, categories…)' | t }}</summary>
           <div class="au-field-grid">
             <label class="au-field">
-              <span class="au-field__label">Type</span>
+              <span class="au-field__label">{{ 'Type' | t }}</span>
               <select class="au-select" [(ngModel)]="form.type">
                 <option *ngFor="let type of sourceTypes" [ngValue]="type">{{ type }}</option>
               </select>
             </label>
             <label class="au-field">
-              <span class="au-field__label">Refresh (minutes)</span>
+              <span class="au-field__label">{{ 'Refresh (minutes)' | t }}</span>
               <input class="au-input" type="number" min="5" [(ngModel)]="form.refreshIntervalMinutes" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Priority (-5..5)</span>
+              <span class="au-field__label">{{ 'Priority (-5..5)' | t }}</span>
               <input class="au-input" type="number" min="-5" max="5" [(ngModel)]="form.priority" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Trust (0..1)</span>
+              <span class="au-field__label">{{ 'Trust (0..1)' | t }}</span>
               <input class="au-input" type="number" min="0" max="1" step="0.05" [(ngModel)]="form.trustScore" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Language</span>
+              <span class="au-field__label">{{ 'Language' | t }}</span>
               <input class="au-input" type="text" [(ngModel)]="form.language" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Categories (comma separated)</span>
-              <input class="au-input" type="text" [(ngModel)]="form.categoriesText" placeholder="football, streaming, technology" />
+              <span class="au-field__label">{{ 'Categories (comma separated)' | t }}</span>
+              <input class="au-input" type="text" [(ngModel)]="form.categoriesText" [placeholder]="'football, streaming, technology' | t" />
             </label>
             <label class="au-field au-field--wide">
-              <span class="au-field__label">Configuration (JSON, optional)</span>
+              <span class="au-field__label">{{ 'Configuration (JSON, optional)' | t }}</span>
               <textarea class="au-input au-textarea" rows="4" [(ngModel)]="form.configurationText" placeholder='{"itemSelector": "div.fa-card", "engine": "browser"}'></textarea>
-              <span class="au-field__hint">Selectors for htmllist, filters for imdb. Leave empty to use per-site defaults.</span>
+              <span class="au-field__hint">{{ 'Selectors for htmllist, filters for imdb. Leave empty to use per-site defaults.' | t }}</span>
             </label>
           </div>
             <div class="au-field-grid au-mt-3">
               <label class="au-field">
-                <span class="au-field__label">Authority (0..1)</span>
+                <span class="au-field__label">{{ 'Authority (0..1)' | t }}</span>
                 <input class="au-input" type="number" min="0" max="1" step="0.05" [(ngModel)]="form.authorityScore" />
               </label>
               <label class="au-field">
-                <span class="au-field__label">Country</span>
-                <input class="au-input" type="text" [(ngModel)]="form.country" placeholder="e.g. US, GB, ES" />
+                <span class="au-field__label">{{ 'Country' | t }}</span>
+                <input class="au-input" type="text" [(ngModel)]="form.country" [placeholder]="'e.g. US, GB, ES' | t" />
               </label>
               <label class="au-field">
-                <span class="au-field__label">Tags (comma separated)</span>
-                <input class="au-input" type="text" [(ngModel)]="form.tagsText" placeholder="movies, tv, trade" />
+                <span class="au-field__label">{{ 'Tags (comma separated)' | t }}</span>
+                <input class="au-input" type="text" [(ngModel)]="form.tagsText" [placeholder]="'movies, tv, trade' | t" />
               </label>
               <label class="au-field">
-                <span class="au-field__label">Respect robots.txt</span>
+                <span class="au-field__label">{{ 'Respect robots.txt' | t }}</span>
                 <select class="au-select" [(ngModel)]="form.respectRobots">
-                  <option [ngValue]="true">Yes</option>
-                  <option [ngValue]="false">No</option>
+                  <option [ngValue]="true">{{ 'Yes' | t }}</option>
+                  <option [ngValue]="false">{{ 'No' | t }}</option>
                 </select>
               </label>
               <label class="au-field">
-                <span class="au-field__label">Rate limits (JSON, optional)</span>
+                <span class="au-field__label">{{ 'Rate limits (JSON, optional)' | t }}</span>
                 <input class="au-input" type="text" [(ngModel)]="form.rateLimitsText" placeholder='{"maxRequestsPerMinute": 6, "minIntervalMs": 10000}' />
               </label>
               <label class="au-field">
-                <span class="au-field__label">Extraction policy (JSON, optional)</span>
+                <span class="au-field__label">{{ 'Extraction policy (JSON, optional)' | t }}</span>
                 <input class="au-input" type="text" [(ngModel)]="form.extractionPolicyText" placeholder='{"extractArticleMetadataOnly": true}' />
               </label>
             </div>
           </details>
           <div class="au-panel au-panel--padded au-mb-3" *ngIf="feedCandidates.length > 0">
             <h3 class="au-panel__title">Discovered endpoints for {{ discoveredHostname }}</h3>
-            <p class="au-panel__subtitle">Verified endpoints only. Pick one to use — nothing is subscribed automatically.</p>
+            <p class="au-panel__subtitle">{{ 'Verified endpoints only. Pick one to use — nothing is subscribed automatically.' | t }}</p>
             <ul class="au-list">
               <li class="au-list__item" *ngFor="let candidate of feedCandidates">
                 <div class="au-flex-1">
-                  <span class="au-badge au-badge--success" *ngIf="candidate.verified">verified</span>
-                  <span class="au-badge au-badge--warning" *ngIf="!candidate.verified">unverified</span>
+                  <span class="au-badge au-badge--success" *ngIf="candidate.verified">{{ 'verified' | t }}</span>
+                  <span class="au-badge au-badge--warning" *ngIf="!candidate.verified">{{ 'unverified' | t }}</span>
                   <span class="au-badge au-badge--outline au-ml-1">{{ candidate.type }}</span>
                   <span class="au-badge au-badge--outline au-ml-1">{{ candidate.method }}</span>
                   <div class="au-truncate au-muted" style="max-width: 640px">{{ candidate.url }}</div>
                   <div class="au-muted" *ngIf="candidate.note">{{ candidate.note }}</div>
                 </div>
-                <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="useCandidate(candidate)" [disabled]="!candidate.verified">Use this endpoint</button>
+                <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="useCandidate(candidate)" [disabled]="!candidate.verified">{{ 'Use this endpoint' | t }}</button>
               </li>
             </ul>
           </div>
@@ -247,18 +249,18 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
             <h3 class="au-panel__title">Preview — {{ draftTest.itemCount ?? 0 }} items</h3>
             <div class="au-muted au-mb-2" *ngIf="!draftTest.ok">{{ draftTest.message }}</div>
             <table class="au-table" *ngIf="draftTest.ok && draftTest.sample?.length">
-              <thead><tr><th>Title</th><th>Published</th><th>Category</th></tr></thead>
+              <thead><tr><th>{{ 'Title' | t }}</th><th>{{ 'Published' | t }}</th><th>{{ 'Category' | t }}</th></tr></thead>
               <tbody>
                 <tr *ngFor="let item of draftTest.sample">
                   <td><span class="au-table__title">{{ item['title'] }}</span><span class="au-table__sub au-truncate" style="display:block;max-width:420px">{{ item['canonicalUrl'] }}</span></td>
-                  <td class="au-nowrap au-muted">{{ dateLabel(item['publishedAt']) }}</td>
-                  <td class="au-muted">{{ categoriesLabel(item) }}</td>
+                  <td class="au-nowrap au-muted">{{ dateLabel(item['publishedAt']) | t }}</td>
+                  <td class="au-muted">{{ categoriesLabel(item) | t }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="au-form__actions">
-            <button class="au-btn au-btn--ghost" type="button" *ngIf="editingId" (click)="resetForm()">Cancel</button>
+            <button class="au-btn au-btn--ghost" type="button" *ngIf="editingId" (click)="resetForm()">{{ 'Cancel' | t }}</button>
             <button class="au-btn au-btn--secondary" type="button" (click)="testDraft()" [disabled]="!form.url || testingDraft">
               {{ testingDraft ? 'Testing…' : 'Test connection' }}
             </button>
@@ -269,8 +271,8 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
         <div class="advanced-source-stack profile-reference">
           <aside class="au-panel au-panel--padded" aria-labelledby="source-checklist">
             <div class="advanced-card-header">
-              <h2 class="au-panel__title" id="source-checklist">Antes de añadir una fuente</h2>
-              <p>Comprueba la URL y revisa una muestra de los elementos que podrá leer Studio.</p>
+              <h2 class="au-panel__title" id="source-checklist">{{ 'Antes de añadir una fuente' | t }}</h2>
+              <p>{{ 'Comprueba la URL y revisa una muestra de los elementos que podrá leer Studio.' | t }}</p>
             </div>
           </aside>
           <ng-container *ngTemplateOutlet="sourcePacks"></ng-container>
@@ -280,9 +282,9 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
       <ng-template #sourcePacks>
         <section class="card" aria-labelledby="source-packs">
           <div class="card-header">
-            <div><h2 id="source-packs">Paquetes de fuentes</h2><p>Packs de importación preconfigurados, con revisión previa</p></div>
+            <div><h2 id="source-packs">{{ 'Paquetes de fuentes' | t }}</h2><p>{{ 'Packs de importación preconfigurados, con revisión previa' | t }}</p></div>
           </div>
-          <app-empty-state *ngIf="!packs.length" icon="sources" title="Aún no hay paquetes disponibles" text="Los paquetes registrados en Studio aparecerán aquí."></app-empty-state>
+          <app-empty-state *ngIf="!packs.length" icon="sources" [title]="'Aún no hay paquetes disponibles' | t" text="Los paquetes registrados en Studio aparecerán aquí."></app-empty-state>
           <div class="grid2">
             <article class="source-pack" *ngFor="let pack of packs">
               <h3>{{ pack.name }}</h3>
@@ -290,7 +292,7 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
               <div class="source-pack__actions">
                 <span class="badge">{{ pack.entryCount }} {{ pack.entryCount === 1 ? 'fuente' : 'fuentes' }}</span>
                 <details class="source-pack__details">
-                  <summary class="btn primary small">Inspeccionar e importar<span class="visually-hidden"> {{ pack.name }}</span></summary>
+                  <summary class="btn primary small">{{ 'Inspeccionar e importar' | t }}<span class="visually-hidden"> {{ pack.name }}</span></summary>
                   <p>{{ pack.importedSourceCount }} importadas · {{ pack.providerCount }} proveedores</p>
                   <ul *ngIf="pack.entries.length">
                     <li *ngFor="let entry of pack.entries">
@@ -298,8 +300,8 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
                       <div>{{ entry.endpoint }}</div><p *ngIf="entry.notes">{{ entry.notes }}</p>
                     </li>
                   </ul>
-                  <label class="source-option"><input type="checkbox" [(ngModel)]="importEnabled" /> Activar las fuentes tras importar</label>
-                  <label class="source-option"><input type="checkbox" [(ngModel)]="importWithProviders" /> Incluir proveedores de enriquecimiento</label>
+                  <label class="source-option"><input type="checkbox" [(ngModel)]="importEnabled" /> {{ 'Activar las fuentes tras importar' | t }}</label>
+                  <label class="source-option"><input type="checkbox" [(ngModel)]="importWithProviders" /> {{ 'Incluir proveedores de enriquecimiento' | t }}</label>
                   <button class="btn primary small" type="button" (click)="importPack(pack.key)" [disabled]="!!importingPack">{{ importingPack === pack.key ? 'Importando…' : 'Importar paquete' }}</button>
                 </details>
               </div>
@@ -309,7 +311,7 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
       </ng-template>
 
       <div class="profile-reference source-diagnostics" *ngIf="view === 'settings'">
-        <p class="section-note"><app-icon name="info"></app-icon><span><strong>Zona especializada.</strong> Diagnostica la ingesta, importa paquetes y consulta el estado de los proveedores. Las credenciales y la configuración global se gestionan desde Conexiones.</span></p>
+        <p class="section-note"><app-icon name="info"></app-icon><span><strong>{{ 'Zona especializada.' | t }}</strong> {{ 'Diagnostica la ingesta, importa paquetes y consulta el estado de los proveedores. Las credenciales y la configuración global se gestionan desde Conexiones.' | t }}</span></p>
         <p class="au-error" role="alert" *ngIf="feedback">{{ feedback }}</p>
         <div class="split">
           <div class="stack">
@@ -317,30 +319,30 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
 
             <section class="card" aria-labelledby="source-providers">
               <div class="card-header">
-                <div><h2 id="source-providers">Proveedores de enriquecimiento</h2><p>La información de configuración no revela las credenciales</p></div>
+                <div><h2 id="source-providers">{{ 'Proveedores de enriquecimiento' | t }}</h2><p>{{ 'La información de configuración no revela las credenciales' | t }}</p></div>
                 <button class="btn small" type="button" [attr.aria-expanded]="showProviderForm" (click)="showProviderForm = !showProviderForm">{{ showProviderForm ? 'Cerrar formulario' : 'Añadir proveedor' }}</button>
               </div>
               <form *ngIf="showProviderForm" class="stack provider-form" (ngSubmit)="addProvider()">
                 <div class="fields">
-                  <label class="profile-field"><span>Identificador</span><input class="input" type="text" name="key" required [(ngModel)]="providerForm.key" /></label>
-                  <label class="profile-field"><span>Nombre</span><input class="input" type="text" name="name" required [(ngModel)]="providerForm.name" /></label>
-                  <label class="profile-field"><span>Tipo de proveedor</span><input class="input" type="text" name="providerType" required [(ngModel)]="providerForm.providerType" /></label>
-                  <label class="profile-field"><span>URL base</span><input class="input" type="url" name="baseUrl" [(ngModel)]="providerForm.baseUrl" /></label>
-                  <label class="profile-field"><span>Ruta del endpoint</span><input class="input" type="text" name="endpoint" [(ngModel)]="providerForm.endpoint" /></label>
-                  <label class="profile-field"><span>Referencia de credenciales</span><input class="input" type="text" name="credentialsRef" [(ngModel)]="providerForm.credentialsRef" /><small>Nombre de la variable de entorno en el servidor.</small></label>
+                  <label class="profile-field"><span>{{ 'Identificador' | t }}</span><input class="input" type="text" name="key" required [(ngModel)]="providerForm.key" /></label>
+                  <label class="profile-field"><span>{{ 'Nombre' | t }}</span><input class="input" type="text" name="name" required [(ngModel)]="providerForm.name" /></label>
+                  <label class="profile-field"><span>{{ 'Tipo de proveedor' | t }}</span><input class="input" type="text" name="providerType" required [(ngModel)]="providerForm.providerType" /></label>
+                  <label class="profile-field"><span>{{ 'URL base' | t }}</span><input class="input" type="url" name="baseUrl" [(ngModel)]="providerForm.baseUrl" /></label>
+                  <label class="profile-field"><span>{{ 'Ruta del endpoint' | t }}</span><input class="input" type="text" name="endpoint" [(ngModel)]="providerForm.endpoint" /></label>
+                  <label class="profile-field"><span>{{ 'Referencia de credenciales' | t }}</span><input class="input" type="text" name="credentialsRef" [(ngModel)]="providerForm.credentialsRef" /><small>{{ 'Nombre de la variable de entorno en el servidor.' | t }}</small></label>
                 </div>
                 <div class="source-pack__actions"><button class="btn small primary" type="submit" [disabled]="savingProvider">{{ savingProvider ? 'Guardando…' : 'Guardar proveedor' }}</button></div>
               </form>
-              <app-empty-state *ngIf="!providers.length" icon="sources" title="Aún no hay proveedores" text="Importa un paquete con proveedores o añade uno manualmente."></app-empty-state>
-              <div class="table-wrap" role="region" aria-label="Proveedores" tabindex="0" *ngIf="providers.length">
+              <app-empty-state *ngIf="!providers.length" icon="sources" [title]="'Aún no hay proveedores' | t" text="Importa un paquete con proveedores o añade uno manualmente."></app-empty-state>
+              <div class="table-wrap" role="region" [attr.aria-label]="'Proveedores' | t" tabindex="0" *ngIf="providers.length">
                 <table class="table provider-table">
-                  <thead><tr><th scope="col">Proveedor</th><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Comprobación</th><th scope="col" aria-label="Acciones"></th></tr></thead>
+                  <thead><tr><th scope="col">{{ 'Proveedor' | t }}</th><th scope="col">{{ 'Tipo' | t }}</th><th scope="col">{{ 'Estado' | t }}</th><th scope="col">{{ 'Comprobación' | t }}</th><th scope="col" [attr.aria-label]="'Acciones' | t"></th></tr></thead>
                   <tbody>
                     <tr *ngFor="let provider of providers">
                       <td>
                         <strong>{{ provider.name }}</strong>
                         <details class="provider-details">
-                          <summary>Configuración</summary>
+                          <summary>{{ 'Configuración' | t }}</summary>
                           <div>{{ provider.key }}</div><div>{{ provider.baseUrl ?? '—' }}{{ provider.endpoint ?? '' }}</div>
                           <div>{{ provider.credentialsConfigured ? 'Referencia configurada' : provider.credentialsRef || 'Sin referencia' }}</div>
                         </details>
@@ -352,38 +354,38 @@ import type { BlockedDomain, DiscoveredDomain, SourceRecommendation, SourceType,
                         <div class="source-provider-actions">
                           <button class="btn small" type="button" (click)="testProvider(provider)" [disabled]="!!testingProvider">{{ testingProvider === provider.id ? 'Probando…' : 'Probar' }}</button>
                           <button class="btn small ghost" type="button" (click)="toggleProvider(provider)">{{ provider.enabled ? 'Pausar' : 'Activar' }}</button>
-                          <button class="btn small ghost source-danger" type="button" (click)="removeProvider(provider)">Eliminar</button>
+                          <button class="btn small ghost source-danger" type="button" (click)="removeProvider(provider)">{{ 'Eliminar' | t }}</button>
                         </div>
                       </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <div class="callout provider-result" role="status" *ngIf="providerTestResult"><h3>Resultado de la comprobación</h3><p>{{ providerTestResult }}</p></div>
+              <div class="callout provider-result" role="status" *ngIf="providerTestResult"><h3>{{ 'Resultado de la comprobación' | t }}</h3><p>{{ providerTestResult }}</p></div>
             </section>
           </div>
 
-          <aside class="stack" aria-label="Política y conexiones">
+          <aside class="stack" [attr.aria-label]="'Política y conexiones' | t">
             <section class="card" aria-labelledby="source-policy">
-              <div class="card-header"><div><h2 id="source-policy">Política de extracción</h2><p>Reglas de confianza y protección</p></div></div>
+              <div class="card-header"><div><h2 id="source-policy">{{ 'Política de extracción' | t }}</h2><p>{{ 'Reglas de confianza y protección' | t }}</p></div></div>
               <dl class="source-policy">
-                <div class="metric-line"><dt class="metric-label">Robots y restricciones</dt><dd>Por fuente</dd></div>
-                <div class="metric-line"><dt class="metric-label">Cuotas de lectura</dt><dd>Por feed o endpoint</dd></div>
-                <div class="metric-line"><dt class="metric-label">Licencias</dt><dd>Revisión específica</dd></div>
-                <div class="metric-line"><dt class="metric-label">LLM y credenciales</dt><dd>Configuración</dd></div>
-                <div class="metric-line"><dt class="metric-label">Retención y borrado</dt><dd>Operaciones administrativas</dd></div>
+                <div class="metric-line"><dt class="metric-label">{{ 'Robots y restricciones' | t }}</dt><dd>{{ 'Por fuente' | t }}</dd></div>
+                <div class="metric-line"><dt class="metric-label">{{ 'Cuotas de lectura' | t }}</dt><dd>{{ 'Por feed o endpoint' | t }}</dd></div>
+                <div class="metric-line"><dt class="metric-label">{{ 'Licencias' | t }}</dt><dd>{{ 'Revisión específica' | t }}</dd></div>
+                <div class="metric-line"><dt class="metric-label">{{ 'LLM y credenciales' | t }}</dt><dd>{{ 'Configuración' | t }}</dd></div>
+                <div class="metric-line"><dt class="metric-label">{{ 'Retención y borrado' | t }}</dt><dd>{{ 'Operaciones administrativas' | t }}</dd></div>
               </dl>
-              <a class="btn small" routerLink="/studio/settings/discovery">Ir a Descubrimiento web <app-icon name="external"></app-icon></a>
+              <a class="btn small" routerLink="/studio/settings/discovery">{{ 'Ir a Descubrimiento web' | t }} <app-icon name="external"></app-icon></a>
             </section>
             <section class="card" aria-labelledby="source-connection">
-              <div class="card-header"><div><h2 id="source-connection">Claridad sobre la conexión</h2><p>Evitar estados engañosos</p></div></div>
-              <p class="source-muted">Configurado, autenticado, verificado y operativo son estados distintos. Una clave guardada solo indica configuración.</p>
-              <a class="btn small ghost" routerLink="/studio/connections">Abrir Conexiones</a>
+              <div class="card-header"><div><h2 id="source-connection">{{ 'Claridad sobre la conexión' | t }}</h2><p>{{ 'Evitar estados engañosos' | t }}</p></div></div>
+              <p class="source-muted">{{ 'Configurado, autenticado, verificado y operativo son estados distintos. Una clave guardada solo indica configuración.' | t }}</p>
+              <a class="btn small ghost" routerLink="/studio/connections">{{ 'Abrir Conexiones' | t }}</a>
             </section>
           </aside>
         </div>
         <details class="card source-domain-details">
-          <summary>Gestionar dominios descubiertos y bloqueados</summary>
+          <summary>{{ 'Gestionar dominios descubiertos y bloqueados' | t }}</summary>
           <div class="stack"><ng-container *ngTemplateOutlet="domainDiagnostics"></ng-container></div>
         </details>
       </div>
@@ -520,7 +522,7 @@ export class SourcesPageComponent implements OnInit {
   blockDomain(domain: string): void {
     this.api.blockDiscoveredDomain(domain).subscribe({
       next: () => {
-        this.toast.success(`${domain} blocked from discovery.`);
+        this.toast.success(tr('{domain} blocked from discovery.', { domain: domain }));
         this.loadDiscovered();
         this.loadBlocked();
       },
@@ -533,7 +535,7 @@ export class SourcesPageComponent implements OnInit {
   unblockDomain(domain: string): void {
     this.api.unblockDiscoveredDomain(domain).subscribe({
       next: () => {
-        this.toast.success(`${domain} unblocked.`);
+        this.toast.success(tr('{domain} unblocked.', { domain: domain }));
         this.loadBlocked();
         this.loadDiscovered();
       },
@@ -699,7 +701,7 @@ export class SourcesPageComponent implements OnInit {
     this.form.domain = this.discoveredHostname || this.form.domain;
     this.form.type = candidate.type === 'atom' ? 'atom' : candidate.type === 'sitemap' || candidate.type === 'news_sitemap' ? 'sitemap' : 'rss';
     this.form.discoveryMethod = candidate.method;
-    this.toast.success(`Endpoint selected: ${candidate.url}`);
+    this.toast.success(tr('Endpoint selected: {url}', { url: candidate.url }));
   }
 
   testDraft(): void {
@@ -758,7 +760,7 @@ export class SourcesPageComponent implements OnInit {
     this.api.importSourcePack(packKey, this.importEnabled, this.importWithProviders).subscribe({
       next: (result) => {
         this.importingPack = '';
-        this.toast.success(`Pack imported: ${result.imported} sources, ${result.skipped} skipped, ${result.failed} failed.`);
+        this.toast.success(tr('Pack imported: {imported} sources, {skipped} skipped, {failed} failed.', { imported: result.imported, skipped: result.skipped, failed: result.failed }));
         if (result.errors.length > 0) {
           this.feedback = result.errors.join('; ');
         }
@@ -847,7 +849,7 @@ export class SourcesPageComponent implements OnInit {
 
   removeProvider(provider: StudioEnrichmentProvider): void {
     void this.confirm.confirm({
-      title: `Delete enrichment provider "${provider.name}"?`,
+      title: tr('Delete enrichment provider "{name}"?', { name: provider.name }),
       message: 'Enrichment lookups through this provider stop immediately.',
       confirmLabel: 'Delete provider',
       danger: true,
@@ -873,7 +875,7 @@ export class SourcesPageComponent implements OnInit {
     if (!value) {
       return '—';
     }
-    return new Date(String(value)).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(String(value)).toLocaleString(studioLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
   categoriesLabel(item: Record<string, unknown>): string {

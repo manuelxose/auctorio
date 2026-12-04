@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -28,7 +29,7 @@ const list = (value: string) => value.split(',').map((entry) => entry.trim()).fi
 @Component({
   selector: 'app-plan-generator',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, PlanningDefaultsCardComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, PlanningDefaultsCardComponent],
   styles: [
     `
       .pg { display: grid; gap: var(--au-s3); }
@@ -38,12 +39,12 @@ const list = (value: string) => value.split(',').map((entry) => entry.trim()).fi
       .pg legend { font-size: var(--au-fs-body-sm); font-weight: 500; color: var(--au-muted); margin-bottom: var(--au-s1); }
       .pg__days { display: flex; flex-wrap: wrap; gap: 4px; }
       .pg__day { min-width: 44px; min-height: 36px; border: 1px solid var(--au-border); border-radius: var(--au-r-sm); background: var(--au-surface); font: inherit; font-size: var(--au-fs-body-sm); cursor: pointer; color: var(--au-text-2); }
-      .pg__day[aria-pressed='true'] { background: var(--au-surface-selected); border-color: var(--au-brand); color: var(--au-brand); font-weight: 600; }
+      .pg__day[aria-pressed='true'] { background: var(--au-surface-selected); border-color: var(--au-brand); color: var(--au-brand); font-weight: 500; }
       .pg__intel { display: flex; flex-wrap: wrap; gap: var(--au-s2); align-items: center; font-size: var(--au-fs-body-sm); color: var(--au-muted); }
       .pg__summary { display: flex; flex-wrap: wrap; gap: var(--au-s3); align-items: center; padding: var(--au-s2) var(--au-s3); border-radius: var(--au-r-md); background: var(--au-surface-2); border: 1px solid var(--au-border); }
       .pg__summary strong { font-size: var(--au-fs-section); font-variant-numeric: tabular-nums; }
       .pg__spacer { flex: 1; }
-      .pg details summary { cursor: pointer; font-weight: 600; font-size: var(--au-fs-body-sm); }
+      .pg details summary { cursor: pointer; font-weight: 500; font-size: var(--au-fs-body-sm); }
       .pg details[open] summary { margin-bottom: var(--au-s3); }
       .pg__formats { display: flex; flex-wrap: wrap; gap: var(--au-s1) var(--au-s3); }
       .pg__presets { display: flex; flex-wrap: wrap; gap: var(--au-s2); align-items: end; }
@@ -54,32 +55,32 @@ const list = (value: string) => value.split(',').map((entry) => entry.trim()).fi
     <form class="pg" (ngSubmit)="submit()">
       <div class="pg__row">
         <label class="au-field">
-          <span class="au-field__label">Site</span>
+          <span class="au-field__label">{{ 'Site' | t }}</span>
           <!-- One site at a time: the plan is for the top bar active site. -->
           <input class="au-input" type="text" [value]="siteName()" readonly aria-readonly="true" />
-          <span class="au-field__hint">Change it in the top bar.</span>
+          <span class="au-field__hint">{{ 'Change it in the top bar.' | t }}</span>
         </label>
         <label class="au-field">
-          <span class="au-field__label">From</span>
+          <span class="au-field__label">{{ 'From' | t }}</span>
           <input class="au-input" type="date" name="dateFrom" [(ngModel)]="dateFrom" required />
         </label>
         <label class="au-field">
-          <span class="au-field__label">To</span>
+          <span class="au-field__label">{{ 'To' | t }}</span>
           <input class="au-input" type="date" name="dateTo" [(ngModel)]="dateTo" [min]="dateFrom" required />
         </label>
         <label class="au-field">
-          <span class="au-field__label">Proposals per day</span>
+          <span class="au-field__label">{{ 'Proposals per day' | t }}</span>
           <input class="au-input" type="number" name="perDay" min="1" max="8" [(ngModel)]="articlesPerDay" required />
         </label>
         <label class="au-field">
-          <span class="au-field__label">Publish times</span>
+          <span class="au-field__label">{{ 'Publish times' | t }}</span>
           <input class="au-input" name="times" [(ngModel)]="times" placeholder="09:00, 18:00" aria-describedby="pg-times" />
-          <span class="au-field__hint" id="pg-times">{{ timezone }} · extra slots use 09:00, 13:00, 18:00…</span>
+          <span class="au-field__hint" id="pg-times">{{ timezone }} · {{ 'extra slots use 09:00, 13:00, 18:00…' | t }}</span>
         </label>
       </div>
 
       <fieldset>
-        <legend>Publishing days</legend>
+        <legend>{{ 'Publishing days' | t }}</legend>
         <div class="pg__days">
           <button *ngFor="let day of weekdays" type="button" class="pg__day" [attr.aria-pressed]="days.includes(day.value)" [attr.aria-label]="day.long" (click)="toggleDay(day.value)">{{ day.short }}</button>
         </div>
@@ -87,57 +88,57 @@ const list = (value: string) => value.split(',').map((entry) => entry.trim()).fi
 
       <div class="pg__row">
         <fieldset>
-          <legend>Channels</legend>
-          <label class="au-checkbox" *ngFor="let channel of channelOptions"><input type="checkbox" [name]="'ch-' + channel.value" [(ngModel)]="channels[channel.value]" /> {{ channel.label }}</label>
+          <legend>{{ 'Channels' | t }}</legend>
+          <label class="au-checkbox" *ngFor="let channel of channelOptions"><input type="checkbox" [name]="'ch-' + channel.value" [(ngModel)]="channels[channel.value]" /> {{ channel.label | t }}</label>
         </fieldset>
         <label class="au-field">
-          <span class="au-field__label">Strategy</span>
+          <span class="au-field__label">{{ 'Strategy' | t }}</span>
           <select class="au-select" name="mode" [(ngModel)]="strategyMode">
-            <option *ngFor="let mode of modes" [value]="mode.value">{{ mode.label }}</option>
+            <option *ngFor="let mode of modes" [value]="mode.value">{{ mode.label | t }}</option>
           </select>
         </label>
       </div>
 
       <div class="pg__presets">
         <label class="au-field">
-          <span class="au-field__label">Saved preset</span>
+          <span class="au-field__label">{{ 'Saved preset' | t }}</span>
           <select class="au-select" name="preset" [(ngModel)]="presetId" (ngModelChange)="applyPreset()">
-            <option value="">None</option>
+            <option value="">{{ 'None' | t }}</option>
             <option *ngFor="let preset of presets" [value]="preset.id">{{ preset.name }}{{ preset.siteId ? '' : ' (all sites)' }}</option>
           </select>
         </label>
-        <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="savePreset()" [disabled]="!siteId">Save as preset…</button>
-        <button *ngIf="presetId" class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="updatePreset()">Update preset</button>
-        <button *ngIf="presetId" class="au-btn au-btn--danger-ghost au-btn--sm" type="button" (click)="deletePreset()">Delete preset</button>
-        <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="showDefaults = !showDefaults" [attr.aria-expanded]="showDefaults" [disabled]="!siteId">Edit defaults</button>
+        <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="savePreset()" [disabled]="!siteId">{{ 'Save as preset…' | t }}</button>
+        <button *ngIf="presetId" class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="updatePreset()">{{ 'Update preset' | t }}</button>
+        <button *ngIf="presetId" class="au-btn au-btn--danger-ghost au-btn--sm" type="button" (click)="deletePreset()">{{ 'Delete preset' | t }}</button>
+        <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="showDefaults = !showDefaults" [attr.aria-expanded]="showDefaults" [disabled]="!siteId">{{ 'Edit defaults' | t }}</button>
       </div>
 
       <app-planning-defaults-card *ngIf="showDefaults && siteId" [siteId]="siteId" [presets]="presets" (done)="onDefaults($event)"></app-planning-defaults-card>
 
       <details>
-        <summary>Advanced options</summary>
+        <summary>{{ 'Advanced options' | t }}</summary>
         <div class="pg">
           <div class="pg__row">
             <label class="au-field">
-              <span class="au-field__label">Primary search intent</span>
+              <span class="au-field__label">{{ 'Primary search intent' | t }}</span>
               <select class="au-select" name="intent" [(ngModel)]="primaryIntent">
-                <option value="">Auto</option>
+                <option value="">{{ 'Auto' | t }}</option>
                 <option *ngFor="let intent of intents" [value]="intent">{{ intent }}</option>
               </select>
             </label>
-            <label class="au-field"><span class="au-field__label">Campaign name</span><input class="au-input" name="campaign" [(ngModel)]="campaignName" /></label>
-            <label class="au-field"><span class="au-field__label">Market</span><input class="au-input" name="market" [(ngModel)]="market" placeholder="e.g. Spain" /></label>
-            <label class="au-field"><span class="au-field__label">Objective</span><input class="au-input" name="objective" [(ngModel)]="objective" /></label>
-            <label class="au-field"><span class="au-field__label">Audience</span><input class="au-input" name="audience" [(ngModel)]="audience" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Campaign name' | t }}</span><input class="au-input" name="campaign" [(ngModel)]="campaignName" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Market' | t }}</span><input class="au-input" name="market" [(ngModel)]="market" [placeholder]="'e.g. Spain' | t" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Objective' | t }}</span><input class="au-input" name="objective" [(ngModel)]="objective" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Audience' | t }}</span><input class="au-input" name="audience" [(ngModel)]="audience" /></label>
           </div>
           <div class="pg__row">
-            <label class="au-field"><span class="au-field__label">Priority topics</span><input class="au-input" name="topics" [(ngModel)]="topics" placeholder="Comma-separated" /></label>
-            <label class="au-field"><span class="au-field__label">Excluded topics</span><input class="au-input" name="excluded" [(ngModel)]="excludedTopics" placeholder="Comma-separated" /></label>
-            <label class="au-field"><span class="au-field__label">Keyword seeds</span><input class="au-input" name="seeds" [(ngModel)]="keywordSeeds" placeholder="Comma-separated" /></label>
-            <label class="au-field"><span class="au-field__label">Seasonal events</span><input class="au-input" name="seasonal" [(ngModel)]="seasonalEvents" placeholder="Comma-separated" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Priority topics' | t }}</span><input class="au-input" name="topics" [(ngModel)]="topics" [placeholder]="'Comma-separated' | t" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Excluded topics' | t }}</span><input class="au-input" name="excluded" [(ngModel)]="excludedTopics" [placeholder]="'Comma-separated' | t" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Keyword seeds' | t }}</span><input class="au-input" name="seeds" [(ngModel)]="keywordSeeds" [placeholder]="'Comma-separated' | t" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Seasonal events' | t }}</span><input class="au-input" name="seasonal" [(ngModel)]="seasonalEvents" [placeholder]="'Comma-separated' | t" /></label>
           </div>
           <fieldset>
-            <legend>Content formats (none = any)</legend>
+            <legend>{{ 'Content formats (none = any)' | t }}</legend>
             <div class="pg__formats">
               <label class="au-checkbox" *ngFor="let format of formats"><input type="checkbox" [checked]="contentFormats.includes(format)" (change)="toggleFormat(format)" /> {{ format }}</label>
             </div>
@@ -147,18 +148,18 @@ const list = (value: string) => value.split(',').map((entry) => entry.trim()).fi
 
       <div class="pg__intel" *ngIf="siteId">
         <ng-container *ngIf="intel?.profile">Site intelligence ready · {{ intel?.totalPages }} pages indexed</ng-container>
-        <ng-container *ngIf="intel && !intel.profile">No site intelligence yet: plans will not be grounded in the site's content.</ng-container>
-        <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/site-intelligence">Site intelligence</a>
+        <ng-container *ngIf="intel && !intel.profile">{{ "No site intelligence yet: plans will not be grounded in the site's content." | t }}</ng-container>
+        <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/site-intelligence">{{ 'Site intelligence' | t }}</a>
       </div>
 
       <div class="pg__summary" role="status" aria-live="polite">
         <strong>{{ expected.count }}</strong>
         <span>
-          proposals will be planned
+          {{ 'proposals will be planned' | t }}
           <ng-container *ngIf="expected.past"> · {{ expected.past }} slot{{ expected.past === 1 ? '' : 's' }} already in the past will be skipped</ng-container>
         </span>
         <span class="au-error" *ngIf="expected.count > 200">One plan holds at most 200 proposals.</span>
-        <span class="au-error" *ngIf="!hasChannel()">Pick at least one channel.</span>
+        <span class="au-error" *ngIf="!hasChannel()">{{ 'Pick at least one channel.' | t }}</span>
         <span class="pg__spacer"></span>
         <button class="au-btn au-btn--primary" type="submit" [disabled]="busy || !siteId || expected.count === 0 || expected.count > 200 || !hasChannel()">
           <app-icon name="sparkles"></app-icon> {{ busy ? 'Planning…' : 'Generate ' + expected.count + ' proposals' }}

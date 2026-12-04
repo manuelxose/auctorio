@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, DoCheck, OnDestroy, effect, inject, untracked } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
@@ -64,30 +65,29 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
 @Component({
   selector: 'app-writing-settings-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent],
   styleUrls: ['./studio-page-kit.css'],
   template: `
     <section class="sp ws">
       <header class="sp-head">
         <div>
-          <p class="ws-kicker">Configuración · Artículos</p>
-          <h1 class="sp-head__title">Estilo y contenido</h1>
+          <h1 class="sp-head__title">{{ 'Estilo y contenido' | t }}</h1>
           <p class="sp-head__sub">Define cómo se redactan los artículos futuros de {{ siteName }}. Las versiones ya escritas no se alteran.</p>
         </div>
         <div class="sp-head__actions">
-          <a class="au-btn au-btn--ghost" routerLink="/studio/competitors">Competidores</a>
-          <a class="au-btn au-btn--ghost" routerLink="/studio/settings/sites">Páginas guardadas</a>
-          <a class="au-btn au-btn--secondary" routerLink="/studio/automation"><app-icon name="calendar"></app-icon>Días de publicación</a>
+          <a class="au-btn au-btn--ghost" routerLink="/studio/competitors">{{ 'Competidores' | t }}</a>
+          <a class="au-btn au-btn--ghost" routerLink="/studio/settings/sites">{{ 'Páginas guardadas' | t }}</a>
+          <a class="au-btn au-btn--secondary" routerLink="/studio/automation"><app-icon name="calendar"></app-icon>{{ 'Días de publicación' | t }}</a>
         </div>
       </header>
 
       @if (!writing) {
         <p class="sp-muted" role="status">{{ message || 'Cargando…' }}</p>
-        <button *ngIf="message && siteId" class="au-btn au-btn--secondary" type="button" (click)="load()">Reintentar</button>
+        <button *ngIf="message && siteId" class="au-btn au-btn--secondary" type="button" (click)="load()">{{ 'Reintentar' | t }}</button>
       } @else {
         <section class="ws-card" aria-labelledby="ws-rules" [hidden]="!showTab('rules')">
-          <h2 class="ws-card__title" id="ws-rules">Instrucciones editoriales</h2>
-          <p class="ws-card__sub">Reglas persistentes para todos los artículos futuros (máximo 30): palabras, afirmaciones, temas, audiencia, tono y datos de tu negocio</p>
+          <h2 class="ws-card__title" id="ws-rules">{{ 'Instrucciones editoriales' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Reglas persistentes para todos los artículos futuros (máximo 30): palabras, afirmaciones, temas, audiencia, tono y datos de tu negocio' | t }}</p>
           @if (writing.instructions.length) {
             <ol class="ws-rules">
               @for (rule of writing.instructions; track rule; let i = $index) {
@@ -96,29 +96,29 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
                   @if (editingRule === i) {
                     <input class="au-input ws-rule__edit" [attr.aria-label]="'Editar regla ' + (i + 1)" maxlength="300" [(ngModel)]="editText" name="edit-rule-{{ i }}" (keydown.enter)="$event.preventDefault(); saveRule()" (keydown.escape)="cancelEdit()" />
                     <span class="ws-rule__actions">
-                      <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!editText.trim()" (click)="saveRule()">Guardar</button>
-                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="cancelEdit()">Cancelar</button>
+                      <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!editText.trim()" (click)="saveRule()">{{ 'Guardar' | t }}</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="cancelEdit()">{{ 'Cancelar' | t }}</button>
                     </span>
                   } @else {
                     <span class="ws-rule__text">{{ rule }}</span>
                     <span class="ws-rule__actions">
-                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="startEdit(i)" [attr.aria-label]="'Editar regla ' + (i + 1)"><app-icon name="edit"></app-icon>Editar</button>
-                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="removeRule(i)" [attr.aria-label]="'Eliminar regla ' + (i + 1)"><app-icon name="trash"></app-icon>Eliminar</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="startEdit(i)" [attr.aria-label]="'Editar regla ' + (i + 1)"><app-icon name="edit"></app-icon>{{ 'Editar' | t }}</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="removeRule(i)" [attr.aria-label]="'Eliminar regla ' + (i + 1)"><app-icon name="trash"></app-icon>{{ 'Eliminar' | t }}</button>
                     </span>
                   }
                 </li>
               }
             </ol>
           } @else {
-            <p class="ws-empty">Aún no hay reglas. Los artículos siguen el tono detectado del sitio</p>
+            <p class="ws-empty">{{ 'Aún no hay reglas. Los artículos siguen el tono detectado del sitio' | t }}</p>
           }
           <form class="ws-add" (ngSubmit)="addRule()">
-            <label class="au-sr-only" for="ws-new-rule">Nueva instrucción</label>
+            <label class="au-sr-only" for="ws-new-rule">{{ 'Nueva instrucción' | t }}</label>
             <input class="au-input" id="ws-new-rule" name="rule" maxlength="300" [(ngModel)]="newRule" placeholder='p. ej. No usar nunca la palabra «apalancar»' />
             <button class="au-btn au-btn--secondary" type="submit" [disabled]="!newRule.trim() || writing.instructions.length >= 30">Añadir regla</button>
           </form>
           <details class="ws-examples" [open]="writing.instructions.length < 3">
-            <summary>Ver reglas de ejemplo</summary>
+            <summary>{{ 'Ver reglas de ejemplo' | t }}</summary>
             <div class="ws-examples__list">
               @for (example of examples; track example) {
                 <button type="button" class="ws-chip" (click)="addRule(example)" [disabled]="writing.instructions.includes(example)">{{ example }}</button>
@@ -128,13 +128,13 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
         </section>
 
         <section class="ws-card" aria-labelledby="ws-length" [hidden]="!showTab('structure')">
-          <h2 class="ws-card__title" id="ws-length">Extensión</h2>
-          <p class="ws-card__sub">Cuánto se extiende un artículo</p>
+          <h2 class="ws-card__title" id="ws-length">{{ 'Extensión' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Cuánto se extiende un artículo' | t }}</p>
           <div class="ws-options" role="radiogroup" aria-labelledby="ws-length">
             @for (option of lengths; track option.key) {
               <label class="ws-option" [class.is-on]="writing.length === option.key">
                 <input type="radio" name="length" [value]="option.key" [(ngModel)]="writing.length" (ngModelChange)="dirty = true" />
-                <span class="ws-option__title">{{ option.label }}</span>
+                <span class="ws-option__title">{{ option.label | t }}</span>
                 <span class="ws-option__hint">{{ option.hint }}</span>
               </label>
             }
@@ -142,41 +142,41 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
         </section>
 
         <section class="ws-card" aria-labelledby="ws-blocks" [hidden]="!showTab('structure')">
-          <h2 class="ws-card__title" id="ws-blocks">Estructura y redacción del artículo</h2>
-          <p class="ws-card__sub">Las reglas se aplican a los borradores nuevos. Cada plantilla de artículo determina qué bloques admite.</p>
+          <h2 class="ws-card__title" id="ws-blocks">{{ 'Estructura y redacción del artículo' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Las reglas se aplican a los borradores nuevos. Cada plantilla de artículo determina qué bloques admite.' | t }}</p>
           <ul class="ws-switches">
             @for (toggle of toggles; track toggle.label) {
               <li class="ws-switch">
-                <span><span class="ws-switch__label">{{ toggle.label }}</span><span class="ws-switch__hint">{{ toggle.hint }}</span></span>
+                <span><span class="ws-switch__label">{{ toggle.label | t }}</span><span class="ws-switch__hint">{{ toggle.hint }}</span></span>
                 <input type="checkbox" role="switch" class="ws-toggle" [checked]="toggle.get()" (change)="toggle.set(!toggle.get()); dirty = true" [attr.aria-label]="toggle.label" />
               </li>
             }
           </ul>
           @if (sectionOn('summary')) {
-            <div class="ws-variants" role="radiogroup" aria-label="Estilo del resumen">
+            <div class="ws-variants" role="radiogroup" [attr.aria-label]="'Estilo del resumen' | t">
               <label class="ws-variant" [class.is-on]="writing.summaryVariant === 'tldr'">
                 <input type="radio" name="summary" value="tldr" [(ngModel)]="writing.summaryVariant" (ngModelChange)="dirty = true" />
-                <span class="ws-variant__art" aria-hidden="true"><b>En resumen</b><i></i><i></i><i></i></span>
-                <span class="ws-option__title">TL;DR</span>
-                <span class="ws-option__hint">3–5 viñetas en un recuadro destacado</span>
+                <span class="ws-variant__art" aria-hidden="true"><b>{{ 'En resumen' | t }}</b><i></i><i></i><i></i></span>
+                <span class="ws-option__title">{{ 'TL;DR' | t }}</span>
+                <span class="ws-option__hint">{{ '3–5 viñetas en un recuadro destacado' | t }}</span>
               </label>
               <label class="ws-variant" [class.is-on]="writing.summaryVariant === 'key_takeaways'">
                 <input type="radio" name="summary" value="key_takeaways" [(ngModel)]="writing.summaryVariant" (ngModelChange)="dirty = true" />
-                <span class="ws-variant__art ws-variant__art--table" aria-hidden="true"><b>Puntos clave</b><i></i><i></i><i></i></span>
-                <span class="ws-option__title">Puntos clave</span>
-                <span class="ws-option__hint">Tesis en una frase y tabla Punto / Detalle</span>
+                <span class="ws-variant__art ws-variant__art--table" aria-hidden="true"><b>{{ 'Puntos clave' | t }}</b><i></i><i></i><i></i></span>
+                <span class="ws-option__title">{{ 'Puntos clave' | t }}</span>
+                <span class="ws-option__hint">{{ 'Tesis en una frase y tabla Punto / Detalle' | t }}</span>
               </label>
             </div>
           }
         </section>
 
         <section class="ws-card" aria-labelledby="ws-links" [hidden]="!showTab('structure')">
-          <h2 class="ws-card__title" id="ws-links">Enlazado interno</h2>
-          <p class="ws-card__sub">Enlaces a páginas de tu sitemap, escritos en cada artículo</p>
+          <h2 class="ws-card__title" id="ws-links">{{ 'Enlazado interno' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Enlaces a páginas de tu sitemap, escritos en cada artículo' | t }}</p>
           <ul class="ws-switches">
             @for (toggle of linkToggles; track toggle.label) {
               <li class="ws-switch">
-                <span><span class="ws-switch__label">{{ toggle.label }}</span><span class="ws-switch__hint">{{ toggle.hint }}</span></span>
+                <span><span class="ws-switch__label">{{ toggle.label | t }}</span><span class="ws-switch__hint">{{ toggle.hint }}</span></span>
                 <input type="checkbox" role="switch" class="ws-toggle" [checked]="toggle.get()" (change)="toggle.set(!toggle.get()); dirty = true" [attr.aria-label]="toggle.label" [disabled]="toggle.label !== 'Enlaces internos' && !writing.internalLinks.enabled" />
               </li>
             }
@@ -184,67 +184,67 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
         </section>
 
         <section class="ws-card" aria-labelledby="ws-visuals" [hidden]="!showTab('visuals')">
-          <h2 class="ws-card__title" id="ws-visuals">Visuales</h2>
-          <p class="ws-card__sub">Imágenes, infografía y vídeo. Cada imagen se guarda sin metadatos EXIF ni C2PA</p>
+          <h2 class="ws-card__title" id="ws-visuals">{{ 'Visuales' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Imágenes, infografía y vídeo. Cada imagen se guarda sin metadatos EXIF ni C2PA' | t }}</p>
           <label class="au-field ws-promo">
-            <span>Instrucciones de imagen</span>
-            <textarea class="au-input" rows="2" maxlength="500" [(ngModel)]="visuals.imageInstructions" (ngModelChange)="dirty = true" placeholder="p. ej. Sin personas, luz natural cálida, viviendas españolas"></textarea>
+            <span>{{ 'Instrucciones de imagen' | t }}</span>
+            <textarea class="au-input" rows="2" maxlength="500" [(ngModel)]="visuals.imageInstructions" (ngModelChange)="dirty = true" [placeholder]="'p. ej. Sin personas, luz natural cálida, viviendas españolas' | t"></textarea>
           </label>
           <div class="ws-fields">
-            <label class="au-field"><span>Estilo de portada</span>
+            <label class="au-field"><span>{{ 'Estilo de portada' | t }}</span>
               <select class="au-input" name="v-cover" [(ngModel)]="visuals.coverStyle" (ngModelChange)="dirty = true">
-                @for (style of imageStyles; track style.key) { <option [value]="style.key">{{ style.label }}</option> }
+                @for (style of imageStyles; track style.key) { <option [value]="style.key">{{ style.label | t }}</option> }
               </select>
             </label>
-            <label class="au-field"><span>Imágenes del cuerpo</span>
+            <label class="au-field"><span>{{ 'Imágenes del cuerpo' | t }}</span>
               <select class="au-input" name="v-body" [(ngModel)]="visuals.bodyStyle" (ngModelChange)="dirty = true">
-                @for (style of imageStyles; track style.key) { <option [value]="style.key">{{ style.label }}</option> }
-                <option value="media_library">Solo mi biblioteca de medios</option>
+                @for (style of imageStyles; track style.key) { <option [value]="style.key">{{ style.label | t }}</option> }
+                <option value="media_library">{{ 'Solo mi biblioteca de medios' | t }}</option>
               </select>
             </label>
           </div>
           <ul class="ws-switches ws-promo">
             @for (toggle of visualToggles; track toggle.label) {
               <li class="ws-switch">
-                <span><span class="ws-switch__label">{{ toggle.label }}</span><span class="ws-switch__hint">{{ toggle.hint }}</span></span>
+                <span><span class="ws-switch__label">{{ toggle.label | t }}</span><span class="ws-switch__hint">{{ toggle.hint }}</span></span>
                 <input type="checkbox" role="switch" class="ws-toggle" [checked]="toggle.get()" (change)="toggle.set(!toggle.get()); dirty = true" [attr.aria-label]="toggle.label" [disabled]="toggle.label === 'Solo vídeos de mi canal' && !visuals.youtube.enabled" />
               </li>
             }
           </ul>
           @if (visuals.youtube.enabled) {
-            <label class="au-field ws-promo"><span>Vídeos aprobados (uno por línea: dirección | título)</span><textarea class="au-textarea" name="v-approved" rows="3" [ngModel]="approvedText" (ngModelChange)="setApproved($event)" placeholder="https://www.youtube.com/watch?v=… | Cómo sintonizar la TDT"></textarea><small class="au-muted">Se prueban antes de buscar en YouTube. La búsqueda solo se hace si el artículo pide un vídeo.</small></label>
+            <label class="au-field ws-promo"><span>{{ 'Vídeos aprobados (uno por línea: dirección | título)' | t }}</span><textarea class="au-textarea" name="v-approved" rows="3" [ngModel]="approvedText" (ngModelChange)="setApproved($event)" [placeholder]="'https://www.youtube.com/watch?v=… | Cómo sintonizar la TDT' | t"></textarea><small class="au-muted">{{ 'Se prueban antes de buscar en YouTube. La búsqueda solo se hace si el artículo pide un vídeo.' | t }}</small></label>
           }
           @if (visuals.youtube.enabled) {
-            <label class="au-field ws-promo"><span>URL de tu canal de YouTube</span><input class="au-input" name="v-channel" type="url" maxlength="200" [(ngModel)]="visuals.youtube.channelUrl" (ngModelChange)="dirty = true" placeholder="https://www.youtube.com/@tucanal" /></label>
+            <label class="au-field ws-promo"><span>{{ 'URL de tu canal de YouTube' | t }}</span><input class="au-input" name="v-channel" type="url" maxlength="200" [(ngModel)]="visuals.youtube.channelUrl" (ngModelChange)="dirty = true" [placeholder]="'https://www.youtube.com/@tucanal' | t" /></label>
           }
         </section>
 
         <section class="ws-card" aria-labelledby="ws-cta" [hidden]="!showTab('ctas')">
-          <h2 class="ws-card__title" id="ws-cta">Llamadas a la acción</h2>
-          <p class="ws-card__sub">Tarjetas con los colores de tu marca. Los campos vacíos usan el nombre del sitio, la portada y lo que redacte el escritor</p>
-          <h3 class="ws-sub ws-sub--first" id="ws-card-style">Estilo de las tarjetas</h3>
+          <h2 class="ws-card__title" id="ws-cta">{{ 'Llamadas a la acción' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Tarjetas con los colores de tu marca. Los campos vacíos usan el nombre del sitio, la portada y lo que redacte el escritor' | t }}</p>
+          <h3 class="ws-sub ws-sub--first" id="ws-card-style">{{ 'Estilo de las tarjetas' | t }}</h3>
           <div class="ws-fields ws-card-style">
-            <label class="au-field"><span>Estilo</span>
+            <label class="au-field"><span>{{ 'Estilo' | t }}</span>
               <select class="au-input" name="card-style" [(ngModel)]="brand.cardStyle" (ngModelChange)="dirty = true">
-                @for (option of cardStyles; track option.key) { <option [value]="option.key">{{ option.label }}</option> }
+                @for (option of cardStyles; track option.key) { <option [value]="option.key">{{ option.label | t }}</option> }
               </select>
               <span class="au-hint">{{ cardStyleHint }}</span>
             </label>
-            <label class="au-field"><span>Esquinas</span>
+            <label class="au-field"><span>{{ 'Esquinas' | t }}</span>
               <select class="au-input" name="card-corners" [(ngModel)]="brand.cardCorners" (ngModelChange)="dirty = true" [disabled]="brand.cardStyle === 'editorial'">
-                @for (option of cardCorners; track option.key) { <option [value]="option.key">{{ option.label }}</option> }
+                @for (option of cardCorners; track option.key) { <option [value]="option.key">{{ option.label | t }}</option> }
               </select>
-              @if (brand.cardStyle === 'editorial') { <span class="au-hint">El estilo editorial no tiene esquinas.</span> }
+              @if (brand.cardStyle === 'editorial') { <span class="au-hint">{{ 'El estilo editorial no tiene esquinas.' | t }}</span> }
             </label>
           </div>
-          <p class="ws-hint">El color principal y el secundario se eligen en <a class="au-link" routerLink="/studio/settings/writing" [queryParams]="{ tab: 'brand' }">Marca y aviso</a>; el logotipo también.</p>
-          <h3 class="ws-sub" id="ws-card-preview">Vista previa en el artículo</h3>
-          <p class="ws-card__sub">Así se publicarán las tarjetas en el artículo. Los textos de ejemplo se sustituyen al rellenar los campos.</p>
+          <p class="ws-hint">{{ 'El color principal y el secundario se eligen en' | t }} <a class="au-link" routerLink="/studio/settings/writing" [queryParams]="{ tab: 'brand' }">{{ 'Marca y aviso' | t }}</a>{{ '; el logotipo también.' | t }}</p>
+          <h3 class="ws-sub" id="ws-card-preview">{{ 'Vista previa en el artículo' | t }}</h3>
+          <p class="ws-card__sub">{{ 'Así se publicarán las tarjetas en el artículo. Los textos de ejemplo se sustituyen al rellenar los campos.' | t }}</p>
           @if (previewError) { <p class="ws-empty" role="alert">{{ previewError }}</p> }
           <div class="ws-preview" aria-labelledby="ws-card-preview">
             @for (item of previewItems; track item.kind) {
               <figure class="ws-preview__item">
-                <figcaption>{{ item.label }}</figcaption>
+                <figcaption>{{ item.label | t }}</figcaption>
                 <div class="ws-preview__frame" [innerHTML]="previewHtml[item.kind]"></div>
               </figure>
             }
@@ -252,55 +252,55 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
           <ul class="ws-switches">
             @for (toggle of ctaToggles; track toggle.label) {
               <li class="ws-switch">
-                <span><span class="ws-switch__label">{{ toggle.label }}</span><span class="ws-switch__hint">{{ toggle.hint }}</span></span>
+                <span><span class="ws-switch__label">{{ toggle.label | t }}</span><span class="ws-switch__hint">{{ toggle.hint }}</span></span>
                 <input type="checkbox" role="switch" class="ws-toggle" [checked]="toggle.get()" (change)="toggle.set(!toggle.get()); dirty = true" [attr.aria-label]="toggle.label" />
               </li>
             }
           </ul>
           <fieldset class="ws-fields" (input)="dirty = true">
-            <legend>Tarjeta de enlace</legend>
-            <label class="au-field"><span>Titular</span><input class="au-input" name="lc-headline" maxlength="80" [(ngModel)]="brand.linkCard.headline" placeholder="p. ej. Descubre qué hay ahora en TV" /></label>
-            <label class="au-field"><span>Frase</span><input class="au-input" name="lc-text" maxlength="200" [(ngModel)]="brand.linkCard.text" /></label>
-            <label class="au-field"><span>URL del botón</span><input class="au-input" name="lc-url" type="url" maxlength="500" [(ngModel)]="brand.linkCard.url" placeholder="Página de inicio" /></label>
-            <label class="au-field"><span>Texto del botón</span><input class="au-input" name="lc-button" maxlength="30" [(ngModel)]="brand.linkCard.buttonText" placeholder="Visitar" /></label>
+            <legend>{{ 'Tarjeta de enlace' | t }}</legend>
+            <label class="au-field"><span>{{ 'Titular' | t }}</span><input class="au-input" name="lc-headline" maxlength="80" [(ngModel)]="brand.linkCard.headline" [placeholder]="'p. ej. Descubre qué hay ahora en TV' | t" /></label>
+            <label class="au-field"><span>{{ 'Frase' | t }}</span><input class="au-input" name="lc-text" maxlength="200" [(ngModel)]="brand.linkCard.text" /></label>
+            <label class="au-field"><span>{{ 'URL del botón' | t }}</span><input class="au-input" name="lc-url" type="url" maxlength="500" [(ngModel)]="brand.linkCard.url" [placeholder]="'Página de inicio' | t" /></label>
+            <label class="au-field"><span>{{ 'Texto del botón' | t }}</span><input class="au-input" name="lc-button" maxlength="30" [(ngModel)]="brand.linkCard.buttonText" [placeholder]="'Visitar' | t" /></label>
           </fieldset>
           <fieldset class="ws-fields" (input)="dirty = true">
-            <legend>Tarjeta de contacto</legend>
-            <label class="au-field"><span>Titular</span><input class="au-input" name="cc-headline" maxlength="80" [(ngModel)]="brand.contactCard.headline" /></label>
-            <label class="au-field"><span>Frase</span><input class="au-input" name="cc-text" maxlength="200" [(ngModel)]="brand.contactCard.text" /></label>
-            <label class="au-field"><span>Correo</span><input class="au-input" name="cc-email" type="email" maxlength="200" [(ngModel)]="brand.contactCard.email" /></label>
-            <label class="au-field"><span>Teléfono</span><input class="au-input" name="cc-phone" type="tel" maxlength="30" [(ngModel)]="brand.contactCard.phone" /></label>
-            <label class="au-field"><span>URL del botón</span><input class="au-input" name="cc-url" type="url" maxlength="500" [(ngModel)]="brand.contactCard.url" /></label>
-            <label class="au-field"><span>Texto del botón</span><input class="au-input" name="cc-button" maxlength="30" [(ngModel)]="brand.contactCard.buttonText" placeholder="Contactar" /></label>
+            <legend>{{ 'Tarjeta de contacto' | t }}</legend>
+            <label class="au-field"><span>{{ 'Titular' | t }}</span><input class="au-input" name="cc-headline" maxlength="80" [(ngModel)]="brand.contactCard.headline" /></label>
+            <label class="au-field"><span>{{ 'Frase' | t }}</span><input class="au-input" name="cc-text" maxlength="200" [(ngModel)]="brand.contactCard.text" /></label>
+            <label class="au-field"><span>{{ 'Correo' | t }}</span><input class="au-input" name="cc-email" type="email" maxlength="200" [(ngModel)]="brand.contactCard.email" /></label>
+            <label class="au-field"><span>{{ 'Teléfono' | t }}</span><input class="au-input" name="cc-phone" type="tel" maxlength="30" [(ngModel)]="brand.contactCard.phone" /></label>
+            <label class="au-field"><span>{{ 'URL del botón' | t }}</span><input class="au-input" name="cc-url" type="url" maxlength="500" [(ngModel)]="brand.contactCard.url" /></label>
+            <label class="au-field"><span>{{ 'Texto del botón' | t }}</span><input class="au-input" name="cc-button" maxlength="30" [(ngModel)]="brand.contactCard.buttonText" [placeholder]="'Contactar' | t" /></label>
           </fieldset>
           <fieldset class="ws-fields" (input)="dirty = true">
-            <legend>Tarjeta de mapa</legend>
-            <label class="au-field"><span>Titular</span><input class="au-input" name="mc-headline" maxlength="80" [(ngModel)]="brand.mapCard.headline" /></label>
-            <label class="au-field"><span>Dirección</span><input class="au-input" name="mc-address" maxlength="200" [(ngModel)]="brand.mapCard.address" /></label>
-            <label class="au-field"><span>URL del mapa</span><input class="au-input" name="mc-url" type="url" maxlength="500" [(ngModel)]="brand.mapCard.url" placeholder="Búsqueda de la dirección en Google Maps" /></label>
+            <legend>{{ 'Tarjeta de mapa' | t }}</legend>
+            <label class="au-field"><span>{{ 'Titular' | t }}</span><input class="au-input" name="mc-headline" maxlength="80" [(ngModel)]="brand.mapCard.headline" /></label>
+            <label class="au-field"><span>{{ 'Dirección' | t }}</span><input class="au-input" name="mc-address" maxlength="200" [(ngModel)]="brand.mapCard.address" /></label>
+            <label class="au-field"><span>{{ 'URL del mapa' | t }}</span><input class="au-input" name="mc-url" type="url" maxlength="500" [(ngModel)]="brand.mapCard.url" [placeholder]="'Búsqueda de la dirección en Google Maps' | t" /></label>
           </fieldset>
           <label class="au-field au-mb-0 ws-promo">
-            <span>Párrafo promocional: qué debe decir</span>
-            <textarea class="au-input" rows="2" maxlength="500" [(ngModel)]="brand.promo" (ngModelChange)="dirty = true" placeholder="p. ej. Nuestra guía es gratuita y muestra la programación de todos los canales en una página"></textarea>
+            <span>{{ 'Párrafo promocional: qué debe decir' | t }}</span>
+            <textarea class="au-input" rows="2" maxlength="500" [(ngModel)]="brand.promo" (ngModelChange)="dirty = true" [placeholder]="'p. ej. Nuestra guía es gratuita y muestra la programación de todos los canales en una página' | t"></textarea>
           </label>
         </section>
 
         <section class="ws-card" aria-labelledby="ws-business" [hidden]="!showTab('business')">
-          <h2 class="ws-card__title" id="ws-business">Datos del negocio</h2>
-          <p class="ws-card__sub">Lo que el escritor sabe de tu negocio. El posicionamiento y la audiencia usan por defecto lo detectado en tu sitio</p>
+          <h2 class="ws-card__title" id="ws-business">{{ 'Datos del negocio' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Lo que el escritor sabe de tu negocio. El posicionamiento y la audiencia usan por defecto lo detectado en tu sitio' | t }}</p>
           <div class="ws-fields" (input)="dirty = true">
-            <label class="au-field ws-wide"><span>Posicionamiento</span><textarea class="au-input" rows="3" maxlength="500" [(ngModel)]="brand.positioning"></textarea><span class="au-hint">{{ brand.positioning.length }} / 500</span></label>
-            <label class="au-field ws-wide"><span>Público objetivo (uno por línea)</span><textarea class="au-input" rows="2" [ngModel]="audienceText" (ngModelChange)="brand.audience = lines($event, 10)"></textarea></label>
-            <label class="au-field"><span>País</span><input class="au-input" name="b-country" maxlength="80" [(ngModel)]="brand.location.country" /></label>
-            <label class="au-field"><span>Ciudades (separadas por comas)</span><input class="au-input" name="b-cities" [ngModel]="citiesText" (ngModelChange)="brand.location.cities = commas($event)" /></label>
-            <label class="au-field"><span>Ruta del blog</span><input class="au-input" name="b-blog" maxlength="100" [(ngModel)]="brand.blogPath" placeholder="/blog" /></label>
+            <label class="au-field ws-wide"><span>{{ 'Posicionamiento' | t }}</span><textarea class="au-input" rows="3" maxlength="500" [(ngModel)]="brand.positioning"></textarea><span class="au-hint">{{ brand.positioning.length }} / 500</span></label>
+            <label class="au-field ws-wide"><span>{{ 'Público objetivo (uno por línea)' | t }}</span><textarea class="au-input" rows="2" [ngModel]="audienceText" (ngModelChange)="brand.audience = lines($event, 10)"></textarea></label>
+            <label class="au-field"><span>{{ 'País' | t }}</span><input class="au-input" name="b-country" maxlength="80" [(ngModel)]="brand.location.country" /></label>
+            <label class="au-field"><span>{{ 'Ciudades (separadas por comas)' | t }}</span><input class="au-input" name="b-cities" [ngModel]="citiesText" (ngModelChange)="brand.location.cities = commas($event)" /></label>
+            <label class="au-field"><span>{{ 'Ruta del blog' | t }}</span><input class="au-input" name="b-blog" maxlength="100" [(ngModel)]="brand.blogPath" [placeholder]="'/blog' | t" /></label>
           </div>
           <h3 class="ws-sub">Qué vendes ({{ brand.offers.length }} / 20)</h3>
           @for (offer of brand.offers; track $index; let i = $index) {
             <div class="ws-offer" (input)="dirty = true">
-              <input class="au-input" [name]="'o-name-' + i" maxlength="120" [(ngModel)]="offer.name" placeholder="Oferta" aria-label="Nombre de la oferta" />
-              <input class="au-input" [name]="'o-price-' + i" maxlength="40" [(ngModel)]="offer.price" placeholder="Precio" aria-label="Precio de la oferta" />
-              <input class="au-input" [name]="'o-url-' + i" type="url" maxlength="500" [(ngModel)]="offer.url" placeholder="https://" aria-label="URL de la oferta" />
+              <input class="au-input" [name]="'o-name-' + i" maxlength="120" [(ngModel)]="offer.name" [placeholder]="'Oferta' | t" [attr.aria-label]="'Nombre de la oferta' | t" />
+              <input class="au-input" [name]="'o-price-' + i" maxlength="40" [(ngModel)]="offer.price" [placeholder]="'Precio' | t" [attr.aria-label]="'Precio de la oferta' | t" />
+              <input class="au-input" [name]="'o-url-' + i" type="url" maxlength="500" [(ngModel)]="offer.url" [placeholder]="'https://' | t" [attr.aria-label]="'URL de la oferta' | t" />
               <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="removeOffer(i)" [attr.aria-label]="'Eliminar oferta ' + (i + 1)"><app-icon name="close"></app-icon></button>
             </div>
           }
@@ -308,14 +308,14 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
         </section>
 
         <section class="ws-card" aria-labelledby="ws-branding" [hidden]="!showTab('brand')">
-          <h2 class="ws-card__title" id="ws-branding">Marca</h2>
-          <p class="ws-card__sub">Logotipo y colores de las tarjetas. Colores como #rrggbb. Lo que dejes vacío se toma de tu sitio.</p>
+          <h2 class="ws-card__title" id="ws-branding">{{ 'Marca' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Logotipo y colores de las tarjetas. Colores como #rrggbb. Lo que dejes vacío se toma de tu sitio.' | t }}</p>
           <div class="ws-detected" aria-live="polite">
             <div class="ws-detected__head">
-              <strong>Detectado en tu sitio</strong>
+              <strong>{{ 'Detectado en tu sitio' | t }}</strong>
               <span class="ws-detected__src">{{ detectedInfo?.source || 'Sin URL del sitio' }}</span>
             </div>
-            @if (detecting) { <p class="ws-card__sub">Leyendo tu sitio…</p> }
+            @if (detecting) { <p class="ws-card__sub">{{ 'Leyendo tu sitio…' | t }}</p> }
             @else if (detectedInfo?.detected; as found) {
               <div class="ws-detected__body">
                 @if (found.logoUrl) { <img class="ws-detected__logo" [src]="found.logoUrl" alt="Logotipo detectado" width="40" height="40" /> }
@@ -323,33 +323,33 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
                 @if (found.secondaryColor) { <span class="ws-detected__chip"><i [style.background]="found.secondaryColor"></i>Secundario {{ found.secondaryColor }}</span> }
               </div>
             } @else if (detectedInfo) {
-              <p class="ws-card__sub">No se pudo leer la marca de tu sitio. Introduce el logotipo y los colores a mano.</p>
+              <p class="ws-card__sub">{{ 'No se pudo leer la marca de tu sitio. Introduce el logotipo y los colores a mano.' | t }}</p>
             }
             <div class="ws-detected__actions">
-              <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="useDetected()" [disabled]="!detectedInfo?.detected || detecting">Usar los datos detectados</button>
-              <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="recrawl()" [disabled]="detecting || !detectedInfo?.source">Volver a leer el sitio</button>
+              <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="useDetected()" [disabled]="!detectedInfo?.detected || detecting">{{ 'Usar los datos detectados' | t }}</button>
+              <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="recrawl()" [disabled]="detecting || !detectedInfo?.source">{{ 'Volver a leer el sitio' | t }}</button>
             </div>
           </div>
           <div class="ws-fields" (input)="dirty = true">
-            <label class="au-field ws-wide"><span>URL del logotipo</span><input class="au-input" name="br-logo" type="url" maxlength="500" [(ngModel)]="brand.logoUrl" [placeholder]="detectedInfo?.detected?.logoUrl || 'https://…/logo.png'" /></label>
-            <label class="au-field"><span>Color primario</span><span class="ws-color"><i [style.background]="brand.primaryColor || detectedInfo?.detected?.primaryColor || 'transparent'"></i><input class="au-input" name="br-primary" maxlength="7" pattern="#[0-9a-fA-F]{6}" [(ngModel)]="brand.primaryColor" [placeholder]="detectedInfo?.detected?.primaryColor || '#1f2937'" /></span></label>
-            <label class="au-field"><span>Color secundario</span><span class="ws-color"><i [style.background]="brand.secondaryColor || detectedInfo?.detected?.secondaryColor || 'transparent'"></i><input class="au-input" name="br-secondary" maxlength="7" pattern="#[0-9a-fA-F]{6}" [(ngModel)]="brand.secondaryColor" [placeholder]="detectedInfo?.detected?.secondaryColor || '#d1d5db'" /></span></label>
+            <label class="au-field ws-wide"><span>{{ 'URL del logotipo' | t }}</span><input class="au-input" name="br-logo" type="url" maxlength="500" [(ngModel)]="brand.logoUrl" [placeholder]="detectedInfo?.detected?.logoUrl || 'https://…/logo.png'" /></label>
+            <label class="au-field"><span>{{ 'Color primario' | t }}</span><span class="ws-color"><i [style.background]="brand.primaryColor || detectedInfo?.detected?.primaryColor || 'transparent'"></i><input class="au-input" name="br-primary" maxlength="7" pattern="#[0-9a-fA-F]{6}" [(ngModel)]="brand.primaryColor" [placeholder]="detectedInfo?.detected?.primaryColor || '#1f2937'" /></span></label>
+            <label class="au-field"><span>{{ 'Color secundario' | t }}</span><span class="ws-color"><i [style.background]="brand.secondaryColor || detectedInfo?.detected?.secondaryColor || 'transparent'"></i><input class="au-input" name="br-secondary" maxlength="7" pattern="#[0-9a-fA-F]{6}" [(ngModel)]="brand.secondaryColor" [placeholder]="detectedInfo?.detected?.secondaryColor || '#d1d5db'" /></span></label>
           </div>
         </section>
 
         <section class="ws-card" aria-labelledby="ws-disclaimer" [hidden]="!showTab('brand')">
-          <h2 class="ws-card__title" id="ws-disclaimer">Aviso del artículo</h2>
-          <p class="ws-card__sub">Texto opcional añadido al final de cada artículo</p>
+          <h2 class="ws-card__title" id="ws-disclaimer">{{ 'Aviso del artículo' | t }}</h2>
+          <p class="ws-card__sub">{{ 'Texto opcional añadido al final de cada artículo' | t }}</p>
           <label class="au-field au-mb-0">
-            <span class="au-sr-only">Texto del aviso</span>
-            <textarea class="au-input" rows="3" maxlength="500" [(ngModel)]="writing.disclaimer" (ngModelChange)="dirty = true" placeholder="p. ej. Este artículo se redactó con ayuda de IA y lo revisó nuestro equipo editorial"></textarea>
+            <span class="au-sr-only">{{ 'Texto del aviso' | t }}</span>
+            <textarea class="au-input" rows="3" maxlength="500" [(ngModel)]="writing.disclaimer" (ngModelChange)="dirty = true" [placeholder]="'p. ej. Este artículo se redactó con ayuda de IA y lo revisó nuestro equipo editorial' | t"></textarea>
             <span class="au-hint">{{ writing.disclaimer.length }} / 500</span>
           </label>
         </section>
 
-        <div class="ws-save" [class.is-dirty]="dirty" role="region" aria-label="Guardar cambios">
+        <div class="ws-save" [class.is-dirty]="dirty" role="region" [attr.aria-label]="'Guardar cambios' | t">
           <span class="sp-muted">{{ message || (dirty ? 'Cambios sin guardar' : 'Todos los cambios guardados') }}</span>
-          <button class="au-btn au-btn--ghost" type="button" [disabled]="!dirty || saving" (click)="load()">Descartar</button>
+          <button class="au-btn au-btn--ghost" type="button" [disabled]="!dirty || saving" (click)="load()">{{ 'Descartar' | t }}</button>
           <button class="au-btn au-btn--primary" type="button" [disabled]="!dirty || saving" (click)="save()">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
         </div>
       }
@@ -357,16 +357,15 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
   `,
   styles: [`
     .ws { max-width: 1600px; padding-bottom: 96px; }
-    .ws .sp-head__title { margin: 4px 0 6px; font: 700 clamp(1.75rem, 2.55vw, 2.45rem)/1.13 Georgia, serif; letter-spacing: -.035em; }
+    .ws .sp-head__title { margin: 4px 0 6px; font: 400 clamp(1.75rem, 2.55vw, 2.45rem)/1.13 var(--au-serif); letter-spacing: -.015em; }
     .ws .sp-head__sub { font-size: .875rem; }
-    .ws-kicker { margin: 0; color: var(--au-muted); font-size: .69rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
     .ws-card { padding: 20px 24px; margin-bottom: 16px; border: 1px solid var(--sp-line); border-radius: 15px; background: var(--au-surface-solid); }
-    .ws-card__title { margin: 0; font-size: 16px; font-weight: 600; }
+    .ws-card__title { margin: 0; font-size: 16px; font-weight: 500; }
     .ws-card__sub { margin: 4px 0 16px; color: var(--au-muted); font-size: 13px; }
     .ws-empty { margin: 0 0 12px; padding: 16px; border: 1px dashed var(--sp-line); border-radius: 8px; color: var(--au-muted); font-size: 13px; }
-        .ws-rules { display: grid; gap: 7px; list-style: none; margin: 0 0 14px; padding: 0; }
-        .ws-rule { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 8px 10px; border: 1px solid var(--au-border); border-radius: 9px; background: var(--au-table-head); font-size: 13px; }
-    .ws-rule__n { font-size: 11px; font-weight: 800; color: var(--au-brand); }
+        .ws-rules { display: grid; gap: 8px; list-style: none; margin: 0 0 14px; padding: 0; }
+        .ws-rule { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--au-border); border-radius: 9px; background: var(--au-table-head); font-size: 13px; }
+    .ws-rule__n { font-size: 11px; font-weight: 500; color: var(--au-brand); }
     .ws-rule__actions { display: flex; gap: 4px; }
     .ws-rule__edit { min-width: 0; }
     @media (max-width: 600px) { .ws-rule { grid-template-columns: 28px minmax(0, 1fr); } .ws-rule__actions { grid-column: 2; } }
@@ -375,7 +374,7 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
     .ws-examples { margin-top: 12px; font-size: 13px; }
     .ws-examples summary { cursor: pointer; color: var(--au-muted); }
     .ws-examples__list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .ws-chip { padding: 6px 10px; border: 1px solid var(--sp-line); border-radius: 8px; background: var(--au-surface-2); color: var(--au-text-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .ws-chip { padding: 6px 12px; border: 1px solid var(--sp-line); border-radius: 999px; background: var(--au-surface-2); color: var(--au-text-2); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
     .ws-chip:hover:not(:disabled) { border-color: var(--au-border-strong); }
     .ws-chip:disabled { opacity: .5; cursor: default; }
     .ws-options, .ws-variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
@@ -395,8 +394,8 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
     .ws-switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--sp-line); }
     .ws-switch__label { display: block; font-size: 14px; }
     .ws-switch__hint { display: block; font-size: 12px; color: var(--au-muted); }
-    .ws-toggle { appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 10px; background: var(--au-border-strong); cursor: pointer; transition: background-color .15s ease; }
-    .ws-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .15s ease; }
+    .ws-toggle { appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 999px; background: var(--au-border-strong); cursor: pointer; transition: background-color .15s ease; }
+    .ws-toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--au-surface-solid); transition: transform .15s ease; }
     .ws-toggle:checked { background: var(--au-brand-strong); }
     .ws-toggle:checked::after { transform: translateX(16px); }
     .ws-toggle:disabled { opacity: .4; cursor: default; }
@@ -415,17 +414,17 @@ type Toggle = { label: string; hint: string; get: () => boolean; set: (on: boole
     .ws-detected__head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
     .ws-detected__src { color: var(--au-muted); font-size: 12px; overflow-wrap: anywhere; }
     .ws-detected__body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
-    .ws-detected__logo { border-radius: 8px; background: #ffffff; border: 1px solid var(--au-border); object-fit: contain; }
+    .ws-detected__logo { border-radius: 8px; background: var(--au-surface-solid); border: 1px solid var(--au-border); object-fit: contain; }
     .ws-detected__chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--au-border); border-radius: 999px; background: var(--au-surface-solid); font-size: 12px; }
     .ws-detected__chip i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--au-border); }
     .ws-detected__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .ws-hint { margin: 8px 0 0; color: var(--au-muted); font-size: 12px; }
     .ws-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-items: start; gap: 16px; }
     .ws-preview__item { margin: 0; min-width: 0; }
-    .ws-preview__item figcaption { margin-bottom: 4px; color: var(--au-muted); font-size: 12px; font-weight: 600; }
+    .ws-preview__item figcaption { margin-bottom: 4px; color: var(--au-muted); font-size: 12px; font-weight: 500; }
     .ws-preview__frame aside { margin: 16px 0 !important; }
-    .ws-preview__frame { padding: 0 16px; border: 1px solid var(--au-border); border-radius: 12px; background: #ffffff; color: #111827; font-size: 15px; overflow: hidden; }
-    .ws-preview__frame :is(a) { color: #2563eb; }
+    .ws-preview__frame { padding: 0 16px; border: 1px solid var(--au-border); border-radius: 12px; background: var(--au-surface-solid); color: var(--au-text); font-size: 15px; overflow: hidden; }
+    .ws-preview__frame :is(a) { color: var(--au-muted); }
     .ws-offer { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr) auto; gap: 8px; margin-bottom: 8px; }
     .ws-color { display: flex; align-items: center; gap: 8px; }
     .ws-color i { flex: none; width: 24px; height: 24px; border: 1px solid var(--sp-line); border-radius: 6px; }

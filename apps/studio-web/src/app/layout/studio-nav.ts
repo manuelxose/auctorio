@@ -45,28 +45,34 @@ export type StudioNavGroup = {
 };
 
 /**
- * Studio information architecture: Home · Calendar · Publicaciones · Results ·
- * Settings, with the specialist tools under Advanced. Each route appears
- * exactly once and every capability has a single home; other pages link to
- * it. Profile lives in the account menu.
+ * Studio information architecture: Inicio · Calendario · Publicaciones ·
+ * Resultados · Configuración, with the specialist tools under Avanzado and the
+ * team/system tools in a separate administration mode. Each route appears
+ * exactly once; other pages link to it. Profile lives in the account menu.
+ * Labels are Spanish source text, translated with StudioI18nService.
  */
 export const STUDIO_NAV: StudioNavGroup[] = [
   {
     id: 'home',
-    label: 'Home',
+    label: 'Inicio',
     icon: 'overview',
     items: [
-      { label: 'Overview', path: '/studio/overview', icon: 'overview', hint: 'See what needs you today and what the next step is.' },
-      { label: 'Notifications', path: '/studio/notifications', icon: 'bell', hint: 'Read what happened and jump to the item.' },
-      { label: 'Search Console', path: '/studio/search-console', icon: 'activity', hint: 'Clicks, impressions, CTR and position in Google.' },
+      { label: 'Resumen', path: '/studio/overview', icon: 'overview', hint: 'Qué necesita tu atención hoy y cuál es el siguiente paso.' },
+      { label: 'Notificaciones', path: '/studio/notifications', icon: 'bell', hint: 'Lee lo que ha pasado y ve directo al elemento.' },
       { label: 'Oportunidades', path: '/studio/opportunities', icon: 'message', sections: [...OPPORTUNITY_SECTIONS] },
     ],
   },
   {
     id: 'calendar',
-    label: 'Calendar',
+    label: 'Calendario',
     icon: 'calendar',
-    items: [{ label: 'Calendar', path: '/studio/calendar', icon: 'calendar', hint: 'The next 30 days: add keywords, move articles, review drafts.' }],
+    items: [
+      { label: 'Calendario', path: '/studio/calendar', icon: 'calendar', hint: 'Los próximos 30 días: añade palabras clave, mueve artículos, revisa borradores.' },
+      {
+        label: 'Plan editorial', path: '/studio/plan', icon: 'plan', hint: 'Temas propuestos y en qué paso está cada uno.',
+        sections: [{ id: 'backlog', label: 'Backlog' }, { id: 'pipeline', label: 'Pipeline' }],
+      },
+    ],
   },
   {
     id: 'articles',
@@ -75,22 +81,38 @@ export const STUDIO_NAV: StudioNavGroup[] = [
     items: [
       { label: 'Artículos', path: '/studio/content', icon: 'content', hint: 'Consulta, aprueba y publica los artículos de la web.' },
       { label: 'Redes', path: '/studio/social', icon: 'share', sections: [...SOCIAL_VIEWS], hint: 'Consulta y programa publicaciones de Instagram y X.' },
+      {
+        label: 'Cola de revisión', path: '/studio/review-queue', icon: 'sparkles', hint: 'Artículos que esperan a una persona antes de publicarse.',
+        sections: [{ id: 'pending', label: 'Pendientes' }, { id: 'history', label: 'Historial' }],
+      },
+      {
+        label: 'Biblioteca multimedia', path: '/studio/media', icon: 'media', hint: 'Imágenes de los artículos: las que fallaron y las que no se usan.',
+        sections: [{ id: 'all', label: 'Todos los recursos' }, { id: 'failed', label: 'Con errores' }, { id: 'unused', label: 'Sin utilizar' }],
+      },
     ],
   },
   {
     id: 'results',
-    label: 'Results',
+    label: 'Resultados',
     icon: 'publications',
-    items: [{ label: 'Results', path: '/studio/results', icon: 'publications', hint: 'Every publication: publish now, retry, cancel or unpublish.' }],
+    items: [
+      { label: 'Resultados', path: '/studio/results', icon: 'publications', hint: 'Cada publicación: publica ya, reintenta, cancela o retira.' },
+      { label: 'Search Console', path: '/studio/search-console', icon: 'activity', hint: 'Clics, impresiones, CTR y posición en Google.' },
+      { label: 'Oportunidades SEO', path: '/studio/seo-opportunities', icon: 'competency', hint: 'Qué mejorar o crear, con qué datos y con cuánta confianza.' },
+      {
+        label: 'Trabajos en segundo plano', path: '/studio/activity', icon: 'activity',
+        sections: [{ id: 'active', label: 'En curso' }, { id: 'history', label: 'Historial' }, { id: 'failed', label: 'Fallidos' }],
+      },
+    ],
   },
   {
     id: 'advanced',
-    label: 'Advanced',
+    label: 'Avanzado',
     icon: 'layers',
     end: true,
     items: [
       {
-        label: 'Site Intelligence', path: '/studio/site-intelligence', icon: 'scan', heading: 'Inteligencia SEO', hint: 'Qué se sabe del sitio, cómo va en Google y qué hacer ahora.',
+        label: 'Inteligencia del sitio', path: '/studio/site-intelligence', icon: 'scan', heading: 'Inteligencia SEO', hint: 'Qué se sabe del sitio, cómo va en Google y qué hacer ahora.',
         sections: [
           { id: 'overview', label: 'Resumen' },
           { id: 'keywords', label: 'Palabras clave' },
@@ -101,7 +123,6 @@ export const STUDIO_NAV: StudioNavGroup[] = [
           { id: 'crawl', label: 'Páginas y rastreo' },
         ],
       },
-      { label: 'Oportunidades SEO', path: '/studio/seo-opportunities', icon: 'competency', heading: 'Inteligencia SEO', hint: 'Qué mejorar o crear, con qué datos y con cuánta confianza.' },
       {
         label: 'Competidores', path: '/studio/competitors', icon: 'globe', heading: 'Inteligencia SEO', hint: 'Con quién compites y qué cubren que tú no.',
         sections: [
@@ -122,33 +143,17 @@ export const STUDIO_NAV: StudioNavGroup[] = [
         ],
       },
       {
-        label: 'Inbox', path: '/studio/inbox', icon: 'inbox', heading: 'Fuentes y noticias',
+        label: 'Bandeja', path: '/studio/inbox', icon: 'inbox', heading: 'Fuentes y noticias',
         sections: [{ id: 'inbox', label: 'Historias', aliases: ['stories'] }, { id: 'clusters', label: 'Clústeres' }],
-      },
-      {
-        label: 'Plan editorial', path: '/studio/plan', icon: 'plan', heading: 'Producción',
-        sections: [{ id: 'backlog', label: 'Backlog' }, { id: 'pipeline', label: 'Pipeline' }],
-      },
-      {
-        label: 'Cola de revisión', path: '/studio/review-queue', icon: 'sparkles',
-        sections: [{ id: 'pending', label: 'Pendientes' }, { id: 'history', label: 'Historial' }],
-      },
-      {
-        label: 'Biblioteca multimedia', path: '/studio/media', icon: 'media',
-        sections: [{ id: 'all', label: 'Todos los recursos' }, { id: 'failed', label: 'Con errores' }, { id: 'unused', label: 'Sin utilizar' }],
-      },
-      {
-        label: 'Trabajos en segundo plano', path: '/studio/activity', icon: 'activity', heading: 'Operaciones',
-        sections: [{ id: 'active', label: 'En curso' }, { id: 'history', label: 'Historial' }, { id: 'failed', label: 'Fallidos' }],
       },
     ],
   },
   {
     id: 'profile',
-    label: 'Profile',
+    label: 'Perfil',
     icon: 'user',
     hidden: true,
-    items: [{ label: 'Profile', path: '/studio/profile', icon: 'user' }],
+    items: [{ label: 'Perfil', path: '/studio/profile', icon: 'user' }],
   },
   {
     id: 'settings',
@@ -191,6 +196,16 @@ export const STUDIO_NAV: StudioNavGroup[] = [
         label: 'Herramientas del asistente', path: '/studio/competencies', icon: 'competency',
         sections: [{ id: 'tools', label: 'Competencias' }, { id: 'runs', label: 'Ejecuciones' }],
       },
+      { label: 'Ajustes de redes', path: '/studio/settings/social', icon: 'share', sidebar: false },
+    ],
+  },
+  {
+    // Administration mode: entered from the account menu, only for people who can manage the workspace.
+    id: 'admin',
+    label: 'Administración',
+    icon: 'lock',
+    hidden: true,
+    items: [
       {
         label: 'Personas', path: '/studio/settings/team', icon: 'user', heading: 'Equipo y seguridad', permissions: ['users.manage'],
         sections: [{ id: 'members', label: 'Miembros' }, { id: 'invites', label: 'Invitaciones' }],
@@ -200,7 +215,7 @@ export const STUDIO_NAV: StudioNavGroup[] = [
         sections: [{ id: 'library', label: 'Roles del workspace' }, { id: 'matrix', label: 'Matriz de permisos' }, { id: 'simulate', label: 'Simular acceso' }],
       },
       {
-        label: 'Salud del sistema', path: '/studio/operations', icon: 'operations', heading: 'Administración', permissions: ['workspace.manage'],
+        label: 'Salud del sistema', path: '/studio/operations', icon: 'operations', heading: 'Sistema', permissions: ['workspace.manage'],
         sections: [
           { id: 'overview', label: 'Estado general', aliases: ['production', 'failures', 'audit'] },
           { id: 'queues', label: 'Workers y colas', aliases: ['workers'] },
@@ -208,7 +223,7 @@ export const STUDIO_NAV: StudioNavGroup[] = [
         ],
       },
       {
-        label: 'Administración global', path: '/studio/admin', icon: 'settings', heading: 'Administración', platformAdminOnly: true,
+        label: 'Administración global', path: '/studio/admin', icon: 'settings', heading: 'Sistema', platformAdminOnly: true,
         sections: [
           { id: 'tenants', label: 'Workspaces', path: '/studio/admin/workspaces' },
           { id: 'providers', label: 'Proveedores IA', path: '/studio/admin/ai' },
@@ -216,10 +231,14 @@ export const STUDIO_NAV: StudioNavGroup[] = [
           { id: 'usage', label: 'Uso global', path: '/studio/admin/overview' },
         ],
       },
-      { label: 'Ajustes de redes', path: '/studio/settings/social', icon: 'share', sidebar: false },
     ],
   },
 ];
+
+/** Admin items this person can open; an empty list means no administration mode. */
+export function adminItems(permissions: readonly string[], isPlatformAdmin = false): StudioNavItem[] {
+  return STUDIO_NAV.find((group) => group.id === 'admin')!.items.filter((item) => canSeeNavItem(item, permissions, isPlatformAdmin));
+}
 
 export function canSeeNavItem(item: StudioNavItem, permissions: readonly string[], isPlatformAdmin = false): boolean {
   return (!item.permissions || item.permissions.some((permission) => permissions.includes(permission))) &&

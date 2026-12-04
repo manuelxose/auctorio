@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,13 +12,13 @@ import { WEEKDAYS } from './planning-utils';
 @Component({
   selector: 'app-article-settings-card',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink],
   styles: [
     `
       .asc__days { display: flex; flex-wrap: wrap; gap: var(--au-s2); border: 0; padding: 0; margin: 0 0 var(--au-s3); }
-      .asc__days legend { font-size: var(--au-fs-body-sm); font-weight: 600; margin-bottom: var(--au-s2); }
+      .asc__days legend { font-size: var(--au-fs-body-sm); font-weight: 500; margin-bottom: var(--au-s2); }
       .asc__day { min-width: 52px; min-height: 40px; border: 1px solid var(--au-border); border-radius: 999px; background: var(--au-surface); color: var(--au-text); font: inherit; cursor: pointer; }
-      .asc__day[aria-pressed='true'] { background: var(--au-text); color: var(--au-surface-solid, #fff); border-color: var(--au-text); }
+      .asc__day[aria-pressed='true'] { background: var(--au-text); color: var(--au-surface-solid, var(--au-surface)); border-color: var(--au-text); }
       .asc__day:focus-visible { outline: 2px solid var(--au-brand); outline-offset: 2px; }
       @media (pointer: coarse) { .asc__day { min-height: 44px; } }
       .asc__more { margin-top: var(--au-s3); }
@@ -26,31 +27,31 @@ import { WEEKDAYS } from './planning-utils';
   ],
   template: `
     <section class="au-panel au-panel--padded au-mb-3" aria-labelledby="asc-title">
-      <h2 class="au-panel__title" id="asc-title">Artículos</h2>
+      <h2 class="au-panel__title" id="asc-title">{{ 'Artículos' | t }}</h2>
       <p class="au-panel__subtitle au-mb-3">{{ summary }}</p>
       @if (!settings) {
         <p class="au-muted au-mb-0">{{ message || 'Cargando…' }}</p>
       } @else {
         <fieldset class="asc__days">
-          <legend>Días de publicación</legend>
+          <legend>{{ 'Días de publicación' | t }}</legend>
           @for (day of weekdays; track day.value) {
             <button type="button" class="asc__day" [attr.aria-pressed]="settings.weekdays.includes(day.value)" [attr.aria-label]="day.long" (click)="toggleDay(day.value)">{{ day.short }}</button>
           }
         </fieldset>
 
-        <p class="au-hint au-mb-0">Las secciones, la extensión y las reglas de redacción están en <a class="au-link" routerLink="/studio/settings/writing">Configuración › Escritura</a>.</p>
+        <p class="au-hint au-mb-0">{{ 'Las secciones, la extensión y las reglas de redacción están en' | t }} <a class="au-link" routerLink="/studio/settings/writing">{{ 'Configuración › Escritura' | t }}</a>.</p>
 
         <details class="asc__more">
-          <summary>Más: artículos por día y hora de publicación</summary>
+          <summary>{{ 'Más: artículos por día y hora de publicación' | t }}</summary>
           <div class="au-field-grid au-mt-2">
             <label class="au-field">
-              <span class="au-field__label">Artículos por día</span>
+              <span class="au-field__label">{{ 'Artículos por día' | t }}</span>
               <input class="au-input" type="number" min="1" max="8" name="apd" [(ngModel)]="settings.articlesPerDay" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Horas de publicación</span>
+              <span class="au-field__label">{{ 'Horas de publicación' | t }}</span>
               <input class="au-input" name="times" [(ngModel)]="times" placeholder="09:00" aria-describedby="asc-times" />
-              <span class="au-field__hint" id="asc-times">Formato 24 h, separadas por comas. Vacío: 09:00.</span>
+              <span class="au-field__hint" id="asc-times">{{ 'Formato 24 h, separadas por comas. Vacío: 09:00.' | t }}</span>
             </label>
           </div>
         </details>

@@ -1,3 +1,5 @@
+import { tr } from '../services/studio-i18n.service';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -25,7 +27,7 @@ type View = 'backlog' | 'pipeline';
 @Component({
   selector: 'app-editorial-plan-page',
   standalone: true,
-  imports: [
+  imports: [TPipe, 
     CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent,
     PlanGeneratorComponent, PlanBacklogViewComponent, PlanPipelineViewComponent, PlanItemDrawerComponent,
   ],
@@ -51,9 +53,8 @@ type View = 'backlog' | 'pipeline';
     <section class="au-page advanced-page advanced-plan">
       <header class="au-page__header au-page__header--split">
         <div>
-          <p class="au-page__eyebrow">Auctorio / Herramientas avanzadas</p>
-          <h1 class="au-page__title">Plan editorial</h1>
-          <p class="au-page__subtitle">Backlog de temas, briefs editables y fases de producción. La agenda vive en Calendario.</p>
+          <h1 class="au-page__title">{{ 'Plan editorial' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Backlog de temas, briefs editables y fases de producción. La agenda vive en Calendario.' | t }}</p>
         </div>
         <div class="au-page__actions">
           <button class="au-btn au-btn--primary" type="button" (click)="showGenerator = !showGenerator" [attr.aria-expanded]="showGenerator">
@@ -62,7 +63,7 @@ type View = 'backlog' | 'pipeline';
           </button>
           <a class="au-btn au-btn--ghost" routerLink="/studio/calendar">
             <app-icon name="calendar"></app-icon>
-            Abrir calendario
+            {{ 'Abrir calendario' | t }}
           </a>
         </div>
       </header>
@@ -70,14 +71,14 @@ type View = 'backlog' | 'pipeline';
       <div class="au-banner au-banner--error" *ngIf="loadError" role="alert">
         <app-icon name="warning"></app-icon>
         <span class="au-banner__text">{{ loadError }}</span>
-        <button class="au-banner__action" type="button" (click)="load()">Retry</button>
+        <button class="au-banner__action" type="button" (click)="load()">{{ 'Retry' | t }}</button>
       </div>
 
       <section class="au-panel au-mb-3" *ngIf="showGenerator || (!loading && visiblePlans().length === 0 && !loadError)">
         <header class="au-panel__header">
           <div>
-            <h2 class="au-panel__title">Generate a plan</h2>
-            <p class="au-panel__subtitle">Period, cadence and destination. AI proposes briefs to review; nothing is written until you approve.</p>
+            <h2 class="au-panel__title">{{ 'Generate a plan' | t }}</h2>
+            <p class="au-panel__subtitle">{{ 'Period, cadence and destination. AI proposes briefs to review; nothing is written until you approve.' | t }}</p>
           </div>
         </header>
         <div class="au-panel--padded">
@@ -85,37 +86,37 @@ type View = 'backlog' | 'pipeline';
         </div>
       </section>
 
-      <dl class="advanced-kpis" aria-label="Resumen del plan" *ngIf="plan && !detailLoading">
+      <dl class="advanced-kpis" [attr.aria-label]="'Resumen del plan' | t" *ngIf="plan && !detailLoading">
         <div class="au-stat">
-          <dt class="au-stat__label">Temas del plan</dt>
+          <dt class="au-stat__label">{{ 'Temas del plan' | t }}</dt>
           <dd class="au-stat__value">{{ items().length }}</dd>
-          <dd class="au-stat__note">Todos los estados</dd>
+          <dd class="au-stat__note">{{ 'Todos los estados' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--warning">
-          <dt class="au-stat__label">Por aprobar</dt>
+          <dt class="au-stat__label">{{ 'Por aprobar' | t }}</dt>
           <dd class="au-stat__value">{{ count('proposed') }}</dd>
-          <dd class="au-stat__note">Propuestas iniciales</dd>
+          <dd class="au-stat__note">{{ 'Propuestas iniciales' | t }}</dd>
         </div>
         <div class="au-stat">
-          <dt class="au-stat__label">En producción</dt>
+          <dt class="au-stat__label">{{ 'En producción' | t }}</dt>
           <dd class="au-stat__value">{{ count('approved') + count('content_pending') + count('generating') + count('content_ready') + count('review_required') }}</dd>
-          <dd class="au-stat__note">Aprobados y en preparación</dd>
+          <dd class="au-stat__note">{{ 'Aprobados y en preparación' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--good">
-          <dt class="au-stat__label">Programados o publicados</dt>
+          <dt class="au-stat__label">{{ 'Programados o publicados' | t }}</dt>
           <dd class="au-stat__value">{{ count('scheduled') + count('published') }}</dd>
-          <dd class="au-stat__note">Calendario y publicación</dd>
+          <dd class="au-stat__note">{{ 'Calendario y publicación' | t }}</dd>
         </div>
       </dl>
 
       <div class="pw-bar workspace-banner" *ngIf="visiblePlans().length > 0">
         <label class="pw-bar__switch">
-          <span class="pw-bar__label">Plan</span>
+          <span class="pw-bar__label">{{ 'Plan' | t }}</span>
           <select class="au-select" [ngModel]="plan?.id || ''" (ngModelChange)="selectPlan($event)">
             <option *ngFor="let entry of visiblePlans()" [value]="entry.id">{{ entry.name }} · {{ entry.dateFrom | date: 'MMM d' }} to {{ entry.dateTo | date: 'MMM d' }}</option>
           </select>
         </label>
-        <label class="au-checkbox"><input type="checkbox" [(ngModel)]="showArchived" (ngModelChange)="onArchivedToggle()" /> Show archived</label>
+        <label class="au-checkbox"><input type="checkbox" [(ngModel)]="showArchived" (ngModelChange)="onArchivedToggle()" /> {{ 'Show archived' | t }}</label>
       </div>
 
       <section class="au-panel" *ngIf="plan" [attr.aria-busy]="!!activeOp">
@@ -133,33 +134,33 @@ type View = 'backlog' | 'pipeline';
           </div>
           <div class="pw-actions">
             <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!activeOp || plan.status === 'archived'" (click)="fillMissing()" [title]="unfilledCount() ? unfilledCount() + ' slots are empty' : 'Every slot is filled'">
-              <app-icon name="refresh"></app-icon> Fill missing slots<ng-container *ngIf="unfilledCount()"> ({{ unfilledCount() }})</ng-container>
+              <app-icon name="refresh"></app-icon> {{ 'Fill missing slots' | t }}<ng-container *ngIf="unfilledCount()"> ({{ unfilledCount() }})</ng-container>
             </button>
             <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="!!activeOp || plan.status === 'archived'" (click)="toggleExtend()" [attr.aria-expanded]="extending">
-              <app-icon name="plus"></app-icon> Extend
+              <app-icon name="plus"></app-icon> {{ 'Extend' | t }}
             </button>
             <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="!!activeOp || plan.status === 'archived'" (click)="archive()">
-              <app-icon name="archive"></app-icon> Archive
+              <app-icon name="archive"></app-icon> {{ 'Archive' | t }}
             </button>
             <button class="au-btn au-btn--ghost au-btn--sm au-btn--danger-ghost" type="button" [disabled]="!!activeOp || plan.status === 'generating'" (click)="deletePlan()">
-              <app-icon name="trash"></app-icon> Delete
+              <app-icon name="trash"></app-icon> {{ 'Delete' | t }}
             </button>
           </div>
         </header>
-        <p class="au-banner au-banner--warning" role="status" *ngIf="shortage(plan.generatedOutput?.shortage) as text">{{ text }} <a routerLink="/studio/seo-research">Ver investigación</a></p>
+        <p class="au-banner au-banner--warning" role="status" *ngIf="shortage(plan.generatedOutput?.shortage) as text">{{ text }} <a routerLink="/studio/seo-research">{{ 'Ver investigación' | t }}</a></p>
 
         <form class="pw-extend" *ngIf="extending" (ngSubmit)="extend()">
           <label class="au-field">
-            <span class="au-field__label">New end date</span>
+            <span class="au-field__label">{{ 'New end date' | t }}</span>
             <input class="au-input" type="date" name="extendTo" [(ngModel)]="extendTo" [min]="extendMin()" required />
           </label>
           <button class="au-btn au-btn--primary au-btn--sm" type="submit" [disabled]="!extendTo || extendTo < extendMin()">Generate extra slots</button>
-          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="extending = false">Cancel</button>
+          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="extending = false">{{ 'Cancel' | t }}</button>
           <p class="au-hint">Only slots after {{ plan.dateTo | date: 'mediumDate' }} are generated. Existing proposals stay untouched.</p>
         </form>
 
         <div class="pw-op" *ngIf="activeOp" role="status" aria-live="polite">
-          <div class="au-progress" role="progressbar" aria-label="Operation progress" [attr.aria-valuenow]="opPercent()" aria-valuemin="0" aria-valuemax="100">
+          <div class="au-progress" role="progressbar" [attr.aria-label]="'Operation progress' | t" [attr.aria-valuenow]="opPercent()" aria-valuemin="0" aria-valuemax="100">
             <span class="au-progress__bar" [style.width.%]="opPercent()"></span>
           </div>
           <p class="au-hint au-mt-1">
@@ -178,9 +179,9 @@ type View = 'backlog' | 'pipeline';
 
         <div class="pw-body">
 
-          <div class="au-skeleton" *ngIf="detailLoading">Loading plan…</div>
+          <div class="au-skeleton" *ngIf="detailLoading">{{ 'Loading plan…' | t }}</div>
           <ng-container *ngIf="!detailLoading">
-            <app-empty-state *ngIf="items().length === 0" icon="plan" title="This plan has no proposals" text="Use Fill missing slots to generate proposals for the empty slots."></app-empty-state>
+            <app-empty-state *ngIf="items().length === 0" icon="plan" [title]="'This plan has no proposals' | t" text="Use Fill missing slots to generate proposals for the empty slots."></app-empty-state>
             <ng-container *ngIf="items().length > 0">
               <app-plan-backlog-view *ngIf="view === 'backlog'" [items]="items()" [timezone]="plan.timezone" [busy]="bulkBusy || !!activeOp" (open)="openItem($event)" (action)="onBacklogAction($event)"></app-plan-backlog-view>
               <app-plan-pipeline-view *ngIf="view === 'pipeline'" [items]="items()" [timezone]="plan.timezone" (open)="openItem($event)"></app-plan-pipeline-view>
@@ -393,7 +394,7 @@ export class EditorialPlanPageComponent implements OnInit, OnDestroy {
     if (!this.plan) return;
     const ok = await this.confirm.confirm({
       title: 'Delete this plan?',
-      message: `"${this.plan.name}" and its ${this.items().length} proposals are deleted. Articles already written stay in Articles. This cannot be undone.`,
+      message: tr('"{name}" and its {v1} proposals are deleted. Articles already written stay in Articles. This cannot be undone.', { name: this.plan.name, v1: this.items().length }),
       confirmLabel: 'Delete plan',
       danger: true,
     });
@@ -428,7 +429,7 @@ export class EditorialPlanPageComponent implements OnInit, OnDestroy {
             } else {
               this.notice = skipped ? `${skipped} slot${skipped === 1 ? ' was' : 's were'} skipped because they are in the past.` : '';
               this.announce = `${label} finished.`;
-              this.toast.success(`${label} finished.`);
+              this.toast.success(tr('{label} finished.', { label: label }));
             }
             done(accepted);
           },
@@ -459,7 +460,7 @@ export class EditorialPlanPageComponent implements OnInit, OnDestroy {
         run = this.api.bulkStatus(action.ids, 'rejected');
         break;
       case 'delete': {
-        const ok = await this.confirm.confirm({ title: `Delete ${noun}?`, message: 'Proposals that already generated content are not deleted. This cannot be undone.', confirmLabel: 'Delete', danger: true });
+        const ok = await this.confirm.confirm({ title: tr('Delete {noun}?', { noun: noun }), message: 'Proposals that already generated content are not deleted. This cannot be undone.', confirmLabel: 'Delete', danger: true });
         if (!ok) return;
         run = this.api.bulkDelete(action.ids);
         break;
@@ -483,7 +484,7 @@ export class EditorialPlanPageComponent implements OnInit, OnDestroy {
       next: () => {
         this.bulkBusy = false;
         this.announce = `${noun}: ${action.kind} done.`;
-        this.toast.success(`${noun} updated.`);
+        this.toast.success(tr('{noun} updated.', { noun: noun }));
         this.reload();
       },
       error: (err: unknown) => {

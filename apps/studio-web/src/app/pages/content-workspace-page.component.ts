@@ -1,3 +1,6 @@
+import { tr } from '../services/studio-i18n.service';
+import { studioLocale } from '../services/studio-locale';
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -50,63 +53,63 @@ function hostOf(url: string): string {
 @Component({
   selector: 'app-content-workspace-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AuRichEditorComponent, AppPopoverComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AuRichEditorComponent, AppPopoverComponent],
   styleUrls: ['./studio-page-kit.css', './content-workspace-page.component.css', './content-workspace-edit.css', './content-workspace-reference.css', './content-workspace-tabs.css'],
   template: `
     @if (project; as project) {
     <section class="sp art">
-      <div class="art-crumb"><a class="art-back" routerLink="/studio/content"><app-icon name="chevron-left"></app-icon>Artículos</a><span aria-hidden="true">/</span><strong>Editor de contenido</strong></div>
+      <div class="art-crumb"><a class="art-back" routerLink="/studio/content"><app-icon name="chevron-left"></app-icon>{{ 'Artículos' | t }}</a><span aria-hidden="true">/</span><strong>{{ 'Editor de contenido' | t }}</strong></div>
 
       <header class="art-head">
         <div class="art-head__text">
-          <p class="art-overline">Espacio de trabajo editorial <span aria-hidden="true">/</span> {{ project.site.name }}</p>
+          <p class="art-overline">{{ 'Espacio de trabajo editorial' | t }} <span aria-hidden="true">/</span> {{ project.site.name }}</p>
           <h1 class="art-head__title">{{ project.title }}</h1>
           <p class="art-head__meta">
-            <span class="sp-status" [attr.data-tone]="stageTone(project.reviewGate)"><i class="sp-dot" aria-hidden="true"></i>{{ reviewLabels[project.reviewGate.stage] }}</span>
+            <span class="sp-status" [attr.data-tone]="stageTone(project.reviewGate)"><i class="sp-dot" aria-hidden="true"></i>{{ reviewLabels[project.reviewGate.stage] | t }}</span>
             <span>{{ project.site.name }}</span>
-            @if (project.origin === 'auto') { <span>Generado automáticamente</span> }
+            @if (project.origin === 'auto') { <span>{{ 'Generado automáticamente' | t }}</span> }
             @if (project.latestVersion; as version) { <span>Versión {{ version.versionNumber }}</span> }
           </p>
         </div>
         <div class="art-head__actions">
           @if (project.latestVersion) {
-            <div class="sp-seg" role="group" aria-label="Mode">
-              <button type="button" class="sp-seg__item" [class.is-active]="!editing" [attr.aria-pressed]="!editing" (click)="editing = false; activeTab = 'content'"><app-icon name="eye" /> Vista previa</button>
-              <button type="button" class="sp-seg__item" [class.is-active]="editing" [attr.aria-pressed]="editing" (click)="editing = true; activeTab = 'content'"><app-icon name="edit" /> Editar</button>
+            <div class="sp-seg" role="group" [attr.aria-label]="'Mode' | t">
+              <button type="button" class="sp-seg__item" [class.is-active]="!editing" [attr.aria-pressed]="!editing" (click)="editing = false; activeTab = 'content'"><app-icon name="eye" /> {{ 'Vista previa' | t }}</button>
+              <button type="button" class="sp-seg__item" [class.is-active]="editing" [attr.aria-pressed]="editing" (click)="editing = true; activeTab = 'content'"><app-icon name="edit" /> {{ 'Editar' | t }}</button>
             </div>
           }
           @if (canApprove) {
-            <button class="au-btn au-btn--primary" type="button" (click)="approve()"><app-icon name="check"></app-icon>Aprobar artículo</button>
+            <button class="au-btn au-btn--primary" type="button" (click)="approve()"><app-icon name="check"></app-icon>{{ 'Aprobar artículo' | t }}</button>
           } @else if (canPublish) {
             <button class="au-btn au-btn--primary" type="button" (click)="publish()"><app-icon name="publications"></app-icon>{{ published ? 'Republish' : 'Publish' }}</button>
           } @else if (!project.latestVersion && canGenerate) {
-            <button class="au-btn au-btn--primary" type="button" (click)="generate()"><app-icon name="sparkles"></app-icon>Generate article</button>
+            <button class="au-btn au-btn--primary" type="button" (click)="generate()"><app-icon name="sparkles"></app-icon>{{ 'Generate article' | t }}</button>
           }
-          <button class="au-btn au-btn--secondary au-btn--icon" type="button" #moreTrigger (click)="moreMenu.toggle(moreTrigger)" aria-label="More actions" aria-haspopup="menu"><app-icon name="dots"></app-icon></button>
+          <button class="au-btn au-btn--secondary au-btn--icon" type="button" #moreTrigger (click)="moreMenu.toggle(moreTrigger)" [attr.aria-label]="'More actions' | t" aria-haspopup="menu"><app-icon name="dots"></app-icon></button>
           <app-popover #moreMenu>
             <div class="au-menu">
               @if (canApprove && canPublish) { <button class="au-menu__item" type="button" (click)="moreMenu.hide(); publish()"><app-icon name="publications"></app-icon>{{ published ? 'Republish' : 'Publish' }}</button> }
-              @if (canSyncDraft) { <button class="au-menu__item" type="button" (click)="moreMenu.hide(); syncDraft()"><app-icon name="upload"></app-icon>Save to site as draft</button> }
-              @if (canGenerate && project.latestVersion) { <button class="au-menu__item" type="button" (click)="moreMenu.hide(); generate()"><app-icon name="sparkles"></app-icon>Regenerate</button> }
-              @if (imageNeedsRetry) { <button class="au-menu__item" type="button" (click)="moreMenu.hide(); retryImage()"><app-icon name="refresh"></app-icon>Retry image</button> }
+              @if (canSyncDraft) { <button class="au-menu__item" type="button" (click)="moreMenu.hide(); syncDraft()"><app-icon name="upload"></app-icon>{{ 'Save to site as draft' | t }}</button> }
+              @if (canGenerate && project.latestVersion) { <button class="au-menu__item" type="button" (click)="moreMenu.hide(); generate()"><app-icon name="sparkles"></app-icon>{{ 'Regenerate' | t }}</button> }
+              @if (imageNeedsRetry) { <button class="au-menu__item" type="button" (click)="moreMenu.hide(); retryImage()"><app-icon name="refresh"></app-icon>{{ 'Retry image' | t }}</button> }
               @if (project.latestVersion) {
-                <button class="au-menu__item" type="button" (click)="moreMenu.hide(); exportHtml()"><app-icon name="arrow-down"></app-icon>Export HTML</button>
-                <button class="au-menu__item" type="button" (click)="moreMenu.hide(); exportMarkdown()"><app-icon name="arrow-down"></app-icon>Export Markdown</button>
-                <button class="au-menu__item" type="button" (click)="moreMenu.hide(); copyHtml()"><app-icon name="copy"></app-icon>Copy HTML</button>
+                <button class="au-menu__item" type="button" (click)="moreMenu.hide(); exportHtml()"><app-icon name="arrow-down"></app-icon>{{ 'Export HTML' | t }}</button>
+                <button class="au-menu__item" type="button" (click)="moreMenu.hide(); exportMarkdown()"><app-icon name="arrow-down"></app-icon>{{ 'Export Markdown' | t }}</button>
+                <button class="au-menu__item" type="button" (click)="moreMenu.hide(); copyHtml()"><app-icon name="copy"></app-icon>{{ 'Copy HTML' | t }}</button>
               }
-              <a class="au-menu__item" routerLink="/studio/calendar" [queryParams]="{ projectId: projectId }" (click)="moreMenu.hide()"><app-icon name="calendar"></app-icon>Schedule in Calendar</a>
-              @if (publications.length) { <a class="au-menu__item" routerLink="/studio/results" [queryParams]="{ projectId: projectId }" (click)="moreMenu.hide()"><app-icon name="publications"></app-icon>See publications</a> }
-              <button class="au-menu__item" type="button" (click)="moreMenu.hide(); refresh()"><app-icon name="refresh"></app-icon>Refresh</button>
+              <a class="au-menu__item" routerLink="/studio/calendar" [queryParams]="{ projectId: projectId }" (click)="moreMenu.hide()"><app-icon name="calendar"></app-icon>{{ 'Schedule in Calendar' | t }}</a>
+              @if (publications.length) { <a class="au-menu__item" routerLink="/studio/results" [queryParams]="{ projectId: projectId }" (click)="moreMenu.hide()"><app-icon name="publications"></app-icon>{{ 'See publications' | t }}</a> }
+              <button class="au-menu__item" type="button" (click)="moreMenu.hide(); refresh()"><app-icon name="refresh"></app-icon>{{ 'Refresh' | t }}</button>
               @if (canUnpublish) {
                 <div class="au-menu__sep"></div>
-                <button class="au-menu__item is-danger" type="button" (click)="moreMenu.hide(); unpublish()"><app-icon name="arrow-down"></app-icon>Unpublish</button>
+                <button class="au-menu__item is-danger" type="button" (click)="moreMenu.hide(); unpublish()"><app-icon name="arrow-down"></app-icon>{{ 'Unpublish' | t }}</button>
               }
             </div>
           </app-popover>
         </div>
       </header>
 
-      <ol class="art-steps" aria-label="Flujo editorial">
+      <ol class="art-steps" [attr.aria-label]="'Flujo editorial' | t">
         @for (step of pipeline(); track step.id) {
           <li class="art-step" [class.is-done]="step.state === 'done'" [class.is-current]="step.state === 'current'" [class.is-failed]="step.state === 'failed'"
             [attr.aria-current]="step.state === 'current' || step.state === 'failed' ? 'step' : null">
@@ -116,7 +119,7 @@ function hostOf(url: string): string {
               @else if (step.state === 'failed') { <app-icon name="warning" /> }
               @else { {{ $index + 1 }} }
             </span>
-            <span class="art-step__label">{{ step.label }}@if (step.state === 'failed') { <span class="sp-meta"> · Requiere atención</span> }</span>
+            <span class="art-step__label">{{ step.label | t }}@if (step.state === 'failed') { <span class="sp-meta"> {{ '· Requiere atención' | t }}</span> }</span>
           </li>
         }
       </ol>
@@ -125,10 +128,10 @@ function hostOf(url: string): string {
       @if (notice) { <div class="au-banner au-banner--success"><app-icon name="circle-check"></app-icon><span class="au-banner__text">{{ notice }}</span></div> }
 
       @if (project.latestVersion) {
-        <nav class="art-tabs" aria-label="Secciones del artículo">
+        <nav class="art-tabs" [attr.aria-label]="'Secciones del artículo' | t">
           @for (tab of tabs; track tab) {
             <button type="button" [attr.aria-pressed]="tab === activeTab" (click)="activeTab = tab">
-              <app-icon [name]="tabIcons[tab]" /> {{ tabLabel(tab) }}
+              <app-icon [name]="tabIcons[tab]" /> {{ tabLabel(tab) | t }}
               @if (tab === 'social' && social.length) { <span class="art-tab-count">{{ social.length }}</span> }
             </button>
           }
@@ -138,15 +141,15 @@ function hostOf(url: string): string {
       <div class="art-grid">
         <div class="art-main">
           @if (!editing && activeTab === 'content') {
-            <article class="art-canvas" aria-label="Article preview">
+            <article class="art-canvas" [attr.aria-label]="'Article preview' | t">
               @if (project.latestVersion; as version) {
                 <header class="art-panel-heading">
-                  <div><p class="art-overline">Artículo · {{ version.updatedAt | date: 'd MMM yyyy' }}</p><h2>Contenido del artículo</h2><p>Previsualiza el resultado final antes de aprobarlo.</p></div>
+                  <div><p class="art-overline">Artículo · {{ version.updatedAt | date: 'd MMM yyyy' }}</p><h2>{{ 'Contenido del artículo' | t }}</h2><p>{{ 'Previsualiza el resultado final antes de aprobarlo.' | t }}</p></div>
                   <div class="art-panel-heading__actions">
                     <span class="art-save-state" aria-live="polite"><app-icon name="clock" />
                       {{ saving ? 'Guardando…' : hasPendingEdits ? 'Cambios pendientes' : 'Todos los cambios guardados' }}
                     </span>
-                    <button class="au-btn au-btn--secondary au-btn--sm art-ai-action" type="button" (click)="editing = true; revisionOpen = true"><app-icon name="sparkles" /> Mejorar con IA</button>
+                    <button class="au-btn au-btn--secondary au-btn--sm art-ai-action" type="button" (click)="editing = true; revisionOpen = true"><app-icon name="sparkles" /> {{ 'Mejorar con IA' | t }}</button>
                   </div>
                 </header>
                 <div class="art-preview-content">
@@ -173,8 +176,8 @@ function hostOf(url: string): string {
               } @else {
                 <div class="au-empty">
                   <span class="au-empty__icon"><app-icon name="sparkles"></app-icon></span>
-                  <p class="au-empty__title">Writing your article</p>
-                  <p class="au-empty__text">This page refreshes by itself when the first version is ready.</p>
+                  <p class="au-empty__title">{{ 'Writing your article' | t }}</p>
+                  <p class="au-empty__text">{{ 'This page refreshes by itself when the first version is ready.' | t }}</p>
                 </div>
               }
             </article>
@@ -183,30 +186,30 @@ function hostOf(url: string): string {
               @case ('content') {
                 <section class="art-card art-edit-card">
                   <header class="art-panel-heading">
-                    <div><p class="art-overline">Artículo</p><h2>Contenido del artículo</h2><p>Edita el título, el extracto y el cuerpo antes de aprobarlo.</p></div>
+                    <div><p class="art-overline">{{ 'Artículo' | t }}</p><h2>{{ 'Contenido del artículo' | t }}</h2><p>{{ 'Edita el título, el extracto y el cuerpo antes de aprobarlo.' | t }}</p></div>
                     <span class="art-save-state" aria-live="polite"><app-icon name="clock" /> {{ saving ? 'Guardando…' : hasPendingEdits ? 'Cambios pendientes' : 'Todos los cambios guardados' }}</span>
                   </header>
                   @if (!project.latestVersion) {
-                    <p class="sp-muted">The editor opens when the first version is ready.</p>
+                    <p class="sp-muted">{{ 'The editor opens when the first version is ready.' | t }}</p>
                   } @else {
                     <div class="art-edit-fields">
-                      <label class="au-field"><span class="au-field__label">Título</span><input class="au-input" type="text" [(ngModel)]="draftTitle" /></label>
-                      <label class="au-field"><span class="au-field__label">Extracto</span><textarea class="au-textarea" rows="2" [(ngModel)]="draftExcerpt"></textarea></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'Título' | t }}</span><input class="au-input" type="text" [(ngModel)]="draftTitle" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'Extracto' | t }}</span><textarea class="au-textarea" rows="2" [(ngModel)]="draftExcerpt"></textarea></label>
                     </div>
                     <div class="au-field">
-                      <span class="au-field__label">Cuerpo del artículo</span>
+                      <span class="au-field__label">{{ 'Cuerpo del artículo' | t }}</span>
                       <au-rich-editor [(ngModel)]="draftBody" (ngModelChange)="bodyDirty = true" (autosave)="onAutosave()"></au-rich-editor>
                     </div>
                     <div class="art-actions">
                       <button class="au-btn au-btn--primary" type="button" [disabled]="saving" (click)="save()">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
-                      <button class="au-btn au-btn--secondary" type="button" [disabled]="saving" (click)="save(true)">Guardar y cerrar</button>
-                      <button class="au-btn au-btn--ghost" type="button" (click)="patchDrafts(project); editing = false">Descartar cambios</button>
+                      <button class="au-btn au-btn--secondary" type="button" [disabled]="saving" (click)="save(true)">{{ 'Guardar y cerrar' | t }}</button>
+                      <button class="au-btn au-btn--ghost" type="button" (click)="patchDrafts(project); editing = false">{{ 'Descartar cambios' | t }}</button>
                     </div>
                   }
                   <details #revisionPanel class="art-ai art-section-card" [open]="revisionOpen" (toggle)="revisionOpen = revisionPanel.open">
-                    <summary>Mejorar con IA</summary>
-                    <textarea class="au-textarea" rows="2" placeholder="Por ejemplo, añade una sección sobre precios" [(ngModel)]="feedback" aria-label="Qué quieres mejorar"></textarea>
-                    <label class="au-check"><input type="checkbox" [(ngModel)]="refreshResearch" /> <span>Buscar fuentes nuevas (puede usar asignación de investigación)</span></label>
+                    <summary>{{ 'Mejorar con IA' | t }}</summary>
+                    <textarea class="au-textarea" rows="2" [placeholder]="'Por ejemplo, añade una sección sobre precios' | t" [(ngModel)]="feedback" [attr.aria-label]="'Qué quieres mejorar' | t"></textarea>
+                    <label class="au-check"><input type="checkbox" [(ngModel)]="refreshResearch" /> <span>{{ 'Buscar fuentes nuevas (puede usar asignación de investigación)' | t }}</span></label>
                     <button class="au-btn au-btn--secondary art-ai-action" type="button" [disabled]="revising" (click)="revise()"><app-icon name="sparkles"></app-icon>{{ revising ? 'Revisando…' : 'Solicitar revisión' }}</button>
                   </details>
                 </section>
@@ -214,22 +217,22 @@ function hostOf(url: string): string {
               @case ('media') {
                 <section class="art-tab-panel">
                   <header class="art-panel-heading">
-                    <div><p class="art-overline">Recursos visuales</p><h2>Multimedia</h2><p>Gestiona la portada, las variantes y las imágenes integradas en el artículo.</p></div>
-                    <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="generateAsset()"><app-icon name="media" /> Generar portada</button>
+                    <div><p class="art-overline">{{ 'Recursos visuales' | t }}</p><h2>{{ 'Multimedia' | t }}</h2><p>{{ 'Gestiona la portada, las variantes y las imágenes integradas en el artículo.' | t }}</p></div>
+                    <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="generateAsset()"><app-icon name="media" /> {{ 'Generar portada' | t }}</button>
                   </header>
                   <div class="art-tab-body">
                     <div class="art-media-feature">
                       @if (coverUrl) { <img class="art-media-hero" [src]="coverUrl" alt="Portada del artículo" /> }
                       @else { <div class="art-media-hero art-media-placeholder"><app-icon name="media" /><strong>{{ project.title }}</strong></div> }
                       <div>
-                        <p class="art-overline">Imagen principal</p><h3>Portada del artículo</h3>
+                        <p class="art-overline">{{ 'Imagen principal' | t }}</p><h3>{{ 'Portada del artículo' | t }}</h3>
                         <p class="sp-muted">{{ project.latestVersion?.image?.status === 'queued' || project.latestVersion?.image?.status === 'processing' ? 'Generando la portada…' : imageNeedsRetry ? imageError : coverUrl ? 'Imagen para acompañar la publicación del artículo.' : 'El artículo aún no tiene portada.' }}</p>
-                        @if (imageNeedsRetry) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="retryImage()"><app-icon name="refresh" /> Reintentar imagen</button> }
+                        @if (imageNeedsRetry) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="retryImage()"><app-icon name="refresh" /> {{ 'Reintentar imagen' | t }}</button> }
                       </div>
                     </div>
                     @if (project.latestVersion?.assetVariants?.length) {
                       <section class="art-section-card">
-                        <h3>Variantes de portada</h3>
+                        <h3>{{ 'Variantes de portada' | t }}</h3>
                         <div class="art-media">
                           @for (variant of project.latestVersion?.assetVariants ?? []; track variant.id) {
                             <figure class="art-media__item">
@@ -241,10 +244,10 @@ function hostOf(url: string): string {
                       </section>
                     }
                     <section class="art-section-card">
-                      <h3>Imágenes del artículo <span class="art-tab-count">{{ inlineImageCount }}/{{ INLINE_IMAGE_MIN }}</span></h3>
+                      <h3>{{ 'Imágenes del artículo' | t }} <span class="art-tab-count">{{ inlineImageCount }}/{{ INLINE_IMAGE_MIN }}</span></h3>
                       <p class="sp-muted">Objetivo editorial de {{ INLINE_IMAGE_MIN }} imágenes integradas en el contenido.</p>
                       @if (articleImages.length) {
-                        <div class="art-media art-inline-media" aria-label="Imágenes insertadas en el artículo">
+                        <div class="art-media art-inline-media" [attr.aria-label]="'Imágenes insertadas en el artículo' | t">
                           @for (image of articleImages; track $index) {
                             <figure class="art-media__item">
                               <img [src]="image.src" [alt]="image.alt" loading="lazy" />
@@ -253,10 +256,10 @@ function hostOf(url: string): string {
                           }
                         </div>
                       } @else {
-                        <p class="sp-muted">El contenido todavía no tiene imágenes insertadas.</p>
+                        <p class="sp-muted">{{ 'El contenido todavía no tiene imágenes insertadas.' | t }}</p>
                       }
                       @if (inlineImageCount < INLINE_IMAGE_MIN) {
-                        <button class="au-btn au-btn--secondary au-btn--sm art-ai-action" type="button" (click)="generateInlineImages()"><app-icon name="sparkles" /> Generar imágenes pendientes</button>
+                        <button class="au-btn au-btn--secondary au-btn--sm art-ai-action" type="button" (click)="generateInlineImages()"><app-icon name="sparkles" /> {{ 'Generar imágenes pendientes' | t }}</button>
                       }
                     </section>
                   </div>
@@ -265,61 +268,61 @@ function hostOf(url: string): string {
               @case ('seo') {
                 <section class="art-tab-panel">
                   <header class="art-panel-heading">
-                    <div><p class="art-overline">Visibilidad en buscadores</p><h2>SEO del artículo</h2><p>Metadatos, intención de búsqueda y enlazado interno.</p></div>
+                    <div><p class="art-overline">{{ 'Visibilidad en buscadores' | t }}</p><h2>{{ 'SEO del artículo' | t }}</h2><p>{{ 'Metadatos, intención de búsqueda y enlazado interno.' | t }}</p></div>
                     @if (project.latestVersion) { <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="saving" (click)="save()"><app-icon name="check" />{{ saving ? 'Guardando…' : 'Guardar SEO' }}</button> }
                   </header>
                   <div class="art-tab-body">
                   @if (project.latestVersion) {
                     <div class="au-serp art-section-card art-serp-card">
-                      <h3><app-icon name="search" /> Vista previa en Google</h3>
+                      <h3><app-icon name="search" /> {{ 'Vista previa en Google' | t }}</h3>
                       <p class="au-serp__title">{{ draftSeoTitle || project.latestVersion.title }}</p>
                       <p class="au-serp__url">{{ serpUrl }}</p>
                       <p class="au-serp__desc">{{ draftSeoDescription || 'Aquí se mostrará la metadescripción.' }}</p>
                     </div>
                     <section class="art-section-card" (input)="metaDirty = true" (change)="metaDirty = true">
-                    <h3>Metadatos y estrategia</h3>
+                    <h3>{{ 'Metadatos y estrategia' | t }}</h3>
                     <div class="au-field-grid art-seo-fields">
                       <label class="au-field">
-                        <span class="au-field__label">Título SEO</span>
+                        <span class="au-field__label">{{ 'Título SEO' | t }}</span>
                         <input class="au-input" type="text" [(ngModel)]="draftSeoTitle" />
                         <span class="au-field__hint" [class.au-hint--over]="draftSeoTitle.length > 60">{{ draftSeoTitle.length }} / 60</span>
                       </label>
-                      <label class="au-field"><span class="au-field__label">Slug</span><input class="au-input" type="text" [(ngModel)]="draftSlug" /></label>
-                      <label class="au-field art-field-wide"><span class="au-field__label">Metadescripción</span><textarea class="au-textarea" rows="3" [(ngModel)]="draftSeoDescription"></textarea><span class="au-field__hint" [class.au-hint--over]="draftSeoDescription.length > 160">{{ draftSeoDescription.length }} / 160</span></label>
-                      <label class="au-field art-field-wide"><span class="au-field__label">URL canónica</span><input class="au-input" type="text" [(ngModel)]="draftCanonicalUrl" placeholder="https://" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'Slug' | t }}</span><input class="au-input" type="text" [(ngModel)]="draftSlug" /></label>
+                      <label class="au-field art-field-wide"><span class="au-field__label">{{ 'Metadescripción' | t }}</span><textarea class="au-textarea" rows="3" [(ngModel)]="draftSeoDescription"></textarea><span class="au-field__hint" [class.au-hint--over]="draftSeoDescription.length > 160">{{ draftSeoDescription.length }} / 160</span></label>
+                      <label class="au-field art-field-wide"><span class="au-field__label">{{ 'URL canónica' | t }}</span><input class="au-input" type="text" [(ngModel)]="draftCanonicalUrl" [placeholder]="'https://' | t" /></label>
                       <label class="au-field">
-                        <span class="au-field__label">Intención de búsqueda</span>
-                        <select class="au-select" [(ngModel)]="draftPrimaryIntent"><option value="">Sin especificar</option>@for (intent of intentOptions; track intent) { <option [value]="intent">{{ intent }}</option> }</select>
+                        <span class="au-field__label">{{ 'Intención de búsqueda' | t }}</span>
+                        <select class="au-select" [(ngModel)]="draftPrimaryIntent"><option value="">{{ 'Sin especificar' | t }}</option>@for (intent of intentOptions; track intent) { <option [value]="intent">{{ intent }}</option> }</select>
                       </label>
                       <label class="au-field">
-                        <span class="au-field__label">Formato</span>
-                        <select class="au-select" [(ngModel)]="draftContentType"><option value="">Sin especificar</option>@for (format of formatOptions; track format) { <option [value]="format">{{ format }}</option> }</select>
+                        <span class="au-field__label">{{ 'Formato' | t }}</span>
+                        <select class="au-select" [(ngModel)]="draftContentType"><option value="">{{ 'Sin especificar' | t }}</option>@for (format of formatOptions; track format) { <option [value]="format">{{ format }}</option> }</select>
                       </label>
-                      <label class="au-field"><span class="au-field__label">Palabra clave principal</span><input class="au-input" type="text" [(ngModel)]="draftPrimaryKeyword" /></label>
-                      <label class="au-field"><span class="au-field__label">Consulta objetivo</span><input class="au-input" type="text" [(ngModel)]="draftTargetQuery" /></label>
-                      <label class="au-field"><span class="au-field__label">Palabras clave secundarias</span><input class="au-input" type="text" [(ngModel)]="draftSecondaryKeywords" placeholder="Separadas por comas" /></label>
-                      <label class="au-field"><span class="au-field__label">Clúster temático</span><input class="au-input" type="text" [(ngModel)]="draftTopicCluster" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'Palabra clave principal' | t }}</span><input class="au-input" type="text" [(ngModel)]="draftPrimaryKeyword" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'Consulta objetivo' | t }}</span><input class="au-input" type="text" [(ngModel)]="draftTargetQuery" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'Palabras clave secundarias' | t }}</span><input class="au-input" type="text" [(ngModel)]="draftSecondaryKeywords" [placeholder]="'Separadas por comas' | t" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'Clúster temático' | t }}</span><input class="au-input" type="text" [(ngModel)]="draftTopicCluster" /></label>
                     </div>
                     <div class="art-actions">
-                      <button class="au-btn au-btn--secondary au-btn--sm art-ai-action" type="button" (click)="aiImprove('seoTitle')"><app-icon name="sparkles" /> Mejorar título SEO</button>
-                      <button class="au-btn au-btn--secondary au-btn--sm art-ai-action" type="button" (click)="aiImprove('metaDescription')"><app-icon name="sparkles" /> Mejorar metadescripción</button>
+                      <button class="au-btn au-btn--secondary au-btn--sm art-ai-action" type="button" (click)="aiImprove('seoTitle')"><app-icon name="sparkles" /> {{ 'Mejorar título SEO' | t }}</button>
+                      <button class="au-btn au-btn--secondary au-btn--sm art-ai-action" type="button" (click)="aiImprove('metaDescription')"><app-icon name="sparkles" /> {{ 'Mejorar metadescripción' | t }}</button>
                     </div>
                     </section>
                     <section class="art-section-card">
-                    <h3>Enlaces internos del sitemap</h3>
+                    <h3>{{ 'Enlaces internos del sitemap' | t }}</h3>
                     <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="linksLoading" (click)="loadLinkSuggestions()"><app-icon name="link" />{{ linksLoading ? 'Buscando…' : 'Sugerir enlaces internos' }}</button>
                     @if (linkSuggestions.length) {
                       <ul class="art-list">
                         @for (suggestion of linkSuggestions; track suggestion.url) {
-                          <li><span><strong>{{ suggestion.title }}</strong><span class="sp-meta">{{ suggestion.url }} · {{ suggestion.reason }}</span></span><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="insertLinkSuggestion(suggestion)">Insertar</button></li>
+                          <li><span><strong>{{ suggestion.title }}</strong><span class="sp-meta">{{ suggestion.url }} · {{ suggestion.reason }}</span></span><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="insertLinkSuggestion(suggestion)">{{ 'Insertar' | t }}</button></li>
                         }
                       </ul>
                     } @else if (linksChecked) {
-                      <p class="sp-muted">No hay páginas del sitio que coincidan con la palabra clave.</p>
+                      <p class="sp-muted">{{ 'No hay páginas del sitio que coincidan con la palabra clave.' | t }}</p>
                     }
                     </section>
                   } @else {
-                    <p class="sp-muted">Genera el artículo para editar el SEO de su última versión.</p>
+                    <p class="sp-muted">{{ 'Genera el artículo para editar el SEO de su última versión.' | t }}</p>
                   }
                   </div>
                 </section>
@@ -327,20 +330,20 @@ function hostOf(url: string): string {
               @case ('social') {
                 <section class="art-tab-panel">
                   <header class="art-panel-heading">
-                    <div><p class="art-overline">Distribución social</p><h2>Publicaciones para redes</h2><p>Genera, revisa y aprueba piezas específicas para cada canal.</p></div>
+                    <div><p class="art-overline">{{ 'Distribución social' | t }}</p><h2>{{ 'Publicaciones para redes' | t }}</h2><p>{{ 'Genera, revisa y aprueba piezas específicas para cada canal.' | t }}</p></div>
                     <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="socialGenerating || (!socialChannels.x && !socialChannels.instagram)" (click)="generateSocial()"><app-icon name="sparkles" />{{ socialGenerating ? 'Generando…' : 'Generar publicaciones' }}</button>
                   </header>
                   <div class="art-tab-body">
                   <div class="art-section-card art-social-config">
-                    <div><strong>Plataformas</strong>
+                    <div><strong>{{ 'Plataformas' | t }}</strong>
                       <div class="art-actions art-platform-options">
-                        <label><input type="checkbox" [(ngModel)]="socialChannels.x" /> X</label>
-                        <label><input type="checkbox" [(ngModel)]="socialChannels.instagram" /> Instagram</label>
+                        <label><input type="checkbox" [(ngModel)]="socialChannels.x" /> {{ 'X' | t }}</label>
+                        <label><input type="checkbox" [(ngModel)]="socialChannels.instagram" /> {{ 'Instagram' | t }}</label>
                       </div>
                     </div>
-                    <label class="au-field"><span class="au-field__label">Longitud del hilo de X</span>
+                    <label class="au-field"><span class="au-field__label">{{ 'Longitud del hilo de X' | t }}</span>
                       <select class="au-select" [(ngModel)]="socialThreadLength" [disabled]="!socialChannels.x">
-                        <option [ngValue]="1">Publicación individual</option><option [ngValue]="2">2 publicaciones</option><option [ngValue]="3">3 publicaciones</option><option [ngValue]="5">5 publicaciones</option>
+                        <option [ngValue]="1">{{ 'Publicación individual' | t }}</option><option [ngValue]="2">{{ '2 publicaciones' | t }}</option><option [ngValue]="3">{{ '3 publicaciones' | t }}</option><option [ngValue]="5">{{ '5 publicaciones' | t }}</option>
                       </select>
                     </label>
                   </div>
@@ -359,13 +362,13 @@ function hostOf(url: string): string {
                       </header>
                       <textarea class="au-textarea" rows="3" [ngModel]="piece.body" (ngModelChange)="updateSocialBody(piece, $event)" [attr.aria-label]="'Texto de ' + piece.channel"></textarea>
                       <footer class="art-actions art-social-footer">
-                        <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="regenerateSocialPiece(piece)"><app-icon name="refresh" /> Reescribir</button>
-                        <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="saveSocialPiece(piece)">Guardar</button>
-                        <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="approveSocial(piece)"><app-icon name="circle-check" /> Aprobar</button>
+                        <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="regenerateSocialPiece(piece)"><app-icon name="refresh" /> {{ 'Reescribir' | t }}</button>
+                        <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="saveSocialPiece(piece)">{{ 'Guardar' | t }}</button>
+                        <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="approveSocial(piece)"><app-icon name="circle-check" /> {{ 'Aprobar' | t }}</button>
                       </footer>
                     </article>
                   } @empty {
-                    <p class="sp-muted">Todavía no hay publicaciones para este artículo.</p>
+                    <p class="sp-muted">{{ 'Todavía no hay publicaciones para este artículo.' | t }}</p>
                   }
                   </div>
                 </section>
@@ -373,31 +376,31 @@ function hostOf(url: string): string {
               @case ('schedule') {
                 <section class="art-tab-panel">
                   <header class="art-panel-heading">
-                    <div><p class="art-overline">Planificación y destinos</p><h2>Programación</h2><p>Consulta los destinos y gestiona las acciones de publicación.</p></div>
-                    <a class="au-btn au-btn--primary au-btn--sm" routerLink="/studio/calendar" [queryParams]="{ projectId: projectId }"><app-icon name="calendar" /> Abrir calendario</a>
+                    <div><p class="art-overline">{{ 'Planificación y destinos' | t }}</p><h2>{{ 'Programación' | t }}</h2><p>{{ 'Consulta los destinos y gestiona las acciones de publicación.' | t }}</p></div>
+                    <a class="au-btn au-btn--primary au-btn--sm" routerLink="/studio/calendar" [queryParams]="{ projectId: projectId }"><app-icon name="calendar" /> {{ 'Abrir calendario' | t }}</a>
                   </header>
                   <div class="art-tab-body">
                     <div class="art-schedule-banner">
                       <span class="art-schedule-icon"><app-icon name="calendar" /></span>
-                      <div><h3>Publicación del artículo</h3><p>Organiza las fechas en Calendario y consulta el estado de cada destino aquí.</p></div>
+                      <div><h3>{{ 'Publicación del artículo' | t }}</h3><p>{{ 'Organiza las fechas en Calendario y consulta el estado de cada destino aquí.' | t }}</p></div>
                     </div>
                   @if (publications.length) {
                     <ul class="art-list art-destinations">
                       @for (publication of publications; track publication.id) {
                         <li>
-                          <span><strong>{{ destinationLabel(publication) }}</strong><span class="sp-meta">{{ publication.scheduledFor ? (publication.scheduledFor | date: 'medium') : 'Sin fecha programada' }}</span>
+                          <span><strong>{{ destinationLabel(publication) | t }}</strong><span class="sp-meta">{{ publication.scheduledFor ? (publication.scheduledFor | date: 'medium') : 'Sin fecha programada' }}</span>
                             @if (publication.lastError) { <span class="sp-meta sp-meta--danger">{{ publication.lastError }}</span> }</span>
                           <span class="sp-status" [attr.data-tone]="pubTone(publication.status)"><i class="sp-dot" aria-hidden="true"></i>{{ publication.status }}</span>
                         </li>
                       }
                     </ul>
                   } @else {
-                    <div class="art-section-card"><h3>Destinos de publicación</h3><p class="sp-muted">El artículo todavía no tiene publicaciones web programadas.</p></div>
+                    <div class="art-section-card"><h3>{{ 'Destinos de publicación' | t }}</h3><p class="sp-muted">{{ 'El artículo todavía no tiene publicaciones web programadas.' | t }}</p></div>
                   }
                   <div class="art-actions">
                     @if (canPublish) { <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="publish()"><app-icon name="publications" />{{ published ? 'Republicar' : 'Publicar ahora' }}</button> }
-                    @if (canSyncDraft) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="syncDraft()"><app-icon name="upload" /> Sincronizar borrador</button> }
-                    @if (publications.length) { <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/results" [queryParams]="{ projectId: projectId }">Ver en Resultados</a> }
+                    @if (canSyncDraft) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="syncDraft()"><app-icon name="upload" /> {{ 'Sincronizar borrador' | t }}</button> }
+                    @if (publications.length) { <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/results" [queryParams]="{ projectId: projectId }">{{ 'Ver en Resultados' | t }}</a> }
                   </div>
                   </div>
                 </section>
@@ -405,8 +408,8 @@ function hostOf(url: string): string {
               @case ('history') {
                 <section class="art-tab-panel">
                   <header class="art-panel-heading">
-                    <div><p class="art-overline">Control de cambios</p><h2>Historial de versiones</h2><p>Revisa cada versión del artículo antes de continuar.</p></div>
-                    <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="refresh()"><app-icon name="refresh" /> Actualizar historial</button>
+                    <div><p class="art-overline">{{ 'Control de cambios' | t }}</p><h2>{{ 'Historial de versiones' | t }}</h2><p>{{ 'Revisa cada versión del artículo antes de continuar.' | t }}</p></div>
+                    <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="refresh()"><app-icon name="refresh" /> {{ 'Actualizar historial' | t }}</button>
                   </header>
                   <div class="art-tab-body art-history-layout">
                   <ul class="art-versions">
@@ -422,7 +425,7 @@ function hostOf(url: string): string {
                   @if (selectedVersion ?? project.versions[0]; as version) {
                     <div class="art-section-card art-version-preview"><p class="art-overline">Versión {{ version.versionNumber }}</p><h3>{{ version.title }}</h3><p class="sp-muted">{{ version.updatedAt | date: 'medium' }}</p><pre class="au-diff">{{ version.bodyHtml }}</pre></div>
                   } @else {
-                    <p class="sp-muted">Todavía no hay versiones del artículo.</p>
+                    <p class="sp-muted">{{ 'Todavía no hay versiones del artículo.' | t }}</p>
                   }
                   </div>
                 </section>
@@ -431,10 +434,10 @@ function hostOf(url: string): string {
           }
         </div>
 
-        <aside class="art-rail" aria-label="Article panel">
+        <aside class="art-rail" [attr.aria-label]="'Article panel' | t">
           <header class="art-rail-heading">
-            <div><p class="art-overline">Panel de control</p><h2>Estado del artículo</h2></div>
-            <a class="au-btn au-btn--secondary au-btn--icon art-ai-action" routerLink="/studio/settings/writing" aria-label="Configurar próximos artículos"><app-icon name="settings" /></a>
+            <div><p class="art-overline">{{ 'Panel de control' | t }}</p><h2>{{ 'Estado del artículo' | t }}</h2></div>
+            <a class="au-btn au-btn--secondary au-btn--icon art-ai-action" routerLink="/studio/settings/writing" [attr.aria-label]="'Configurar próximos artículos' | t"><app-icon name="settings" /></a>
           </header>
 
           <section class="art-box" aria-labelledby="art-checks">
@@ -446,77 +449,77 @@ function hostOf(url: string): string {
               <app-icon [name]="checksOpen ? 'chevron-up' : 'chevron-down'"></app-icon>
             </button>
             @if (checklist.length) {
-              <div class="art-editorial-score"><strong>{{ (checklistPassed / checklist.length * 100) | number:'1.0-0' }}%</strong><span>Calidad editorial</span></div>
+              <div class="art-editorial-score"><strong>{{ (checklistPassed / checklist.length * 100) | number:'1.0-0' }}%</strong><span>{{ 'Calidad editorial' | t }}</span></div>
               <span class="art-bar art-quality-fill" aria-hidden="true"><i [style.width.%]="checklistPassed / checklist.length * 100"></i></span>
             }
             @if (checksOpen) {
               <ul class="art-checks" id="art-checks-list">
                 @for (issue of blockingIssues; track issue.message) {
-                  <li class="is-fail"><app-icon name="circle-x"></app-icon><span>{{ issue.message }}</span></li>
+                  <li class="is-fail"><app-icon name="circle-x"></app-icon><span>{{ issue.message | t }}</span></li>
                 }
                 @for (item of checklist; track item.key) {
-                  <li [class.is-fail]="!item.passed" [title]="item.detail"><app-icon [name]="item.passed ? 'circle-check' : 'warning'"></app-icon><span>{{ item.label }}<span class="sp-meta">{{ item.detail }}</span></span></li>
+                  <li [class.is-fail]="!item.passed" [title]="item.detail | t"><app-icon [name]="item.passed ? 'circle-check' : 'warning'"></app-icon><span>{{ item.label | t }}<span class="sp-meta">{{ item.detail | t }}</span></span></li>
                 }
               </ul>
-              @if (canFixWithAi) { <button class="au-btn au-btn--secondary au-btn--sm art-box__btn art-ai-action" type="button" (click)="fixWithAi()"><app-icon name="sparkles"></app-icon>Corregir con IA</button> }
+              @if (canFixWithAi) { <button class="au-btn au-btn--secondary au-btn--sm art-box__btn art-ai-action" type="button" (click)="fixWithAi()"><app-icon name="sparkles"></app-icon>{{ 'Corregir con IA' | t }}</button> }
             }
           </section>
 
           <section class="art-box">
-            <h2 class="art-label">URL publicada</h2>
+            <h2 class="art-label">{{ 'URL publicada' | t }}</h2>
             @if (project.latestPublicationJob?.externalUrl) {
               <a class="art-url" [href]="externalLink" target="_blank" rel="noopener" [title]="externalLink"><i class="sp-dot" data-tone="success" aria-hidden="true"></i><span>{{ externalLink }}</span><app-icon name="external"></app-icon></a>
             } @else {
-              <p class="sp-muted art-tight">Aún no publicado · <a class="au-link" routerLink="/studio/calendar" [queryParams]="{ projectId: projectId }">Programar</a></p>
+              <p class="sp-muted art-tight">{{ 'Aún no publicado ·' | t }} <a class="au-link" routerLink="/studio/calendar" [queryParams]="{ projectId: projectId }">{{ 'Programar' | t }}</a></p>
             }
           </section>
 
           @if (project.latestVersion) {
             <section class="art-box">
-              <h2 class="art-label">Datos del artículo</h2>
+              <h2 class="art-label">{{ 'Datos del artículo' | t }}</h2>
               <div class="art-kw">
-                <span class="sp-muted">Palabra clave objetivo</span>
+                <span class="sp-muted">{{ 'Palabra clave objetivo' | t }}</span>
                 <strong>{{ draftPrimaryKeyword || '—' }}</strong>
                 <div class="art-kw__metrics">
-                  <span><span class="sp-muted">Búsquedas/mes</span><b class="sp-num">{{ project.keywordMetrics?.searchVolume != null ? (project.keywordMetrics!.searchVolume | number) : '—' }}</b></span>
-                  <span><span class="sp-muted">Dificultad</span><b class="sp-num">{{ project.keywordMetrics?.keywordDifficulty ?? '—' }}</b>
-                    @if (difficultyWord(project.keywordMetrics?.keywordDifficulty); as word) { <em class="art-chip" [attr.data-tone]="word.tone"><i class="sp-dot" aria-hidden="true"></i>{{ word.label }}</em> }</span>
+                  <span><span class="sp-muted">{{ 'Búsquedas/mes' | t }}</span><b class="sp-num">{{ project.keywordMetrics?.searchVolume != null ? (project.keywordMetrics!.searchVolume | number) : '—' }}</b></span>
+                  <span><span class="sp-muted">{{ 'Dificultad' | t }}</span><b class="sp-num">{{ project.keywordMetrics?.keywordDifficulty ?? '—' }}</b>
+                    @if (difficultyWord(project.keywordMetrics?.keywordDifficulty); as word) { <em class="art-chip" [attr.data-tone]="word.tone"><i class="sp-dot" aria-hidden="true"></i>{{ word.label | t }}</em> }</span>
                 </div>
               </div>
               <ul class="art-stats">
                 @for (stat of stats; track stat.label) {
-                  <li [title]="stat.title"><app-icon [name]="stat.icon"></app-icon><span>{{ stat.label }}</span><b class="sp-num">{{ stat.value }}</b><i class="sp-dot" [attr.data-tone]="stat.ok ? 'success' : 'warning'" [attr.aria-label]="stat.ok ? 'meets target' : 'below target'"></i></li>
+                  <li [title]="stat.title"><app-icon [name]="stat.icon"></app-icon><span>{{ stat.label | t }}</span><b class="sp-num">{{ stat.value }}</b><i class="sp-dot" [attr.data-tone]="stat.ok ? 'success' : 'warning'" [attr.aria-label]="stat.ok ? 'meets target' : 'below target'"></i></li>
                 }
               </ul>
             </section>
 
             <section class="art-box">
-              <h2 class="art-label">URL y metadatos</h2>
-              <label class="art-label" for="art-slug">Slug</label>
-              <input class="au-input" id="art-slug" [(ngModel)]="draftSlug" (ngModelChange)="metaDirty = true" placeholder="article-slug" />
+              <h2 class="art-label">{{ 'URL y metadatos' | t }}</h2>
+              <label class="art-label" for="art-slug">{{ 'Slug' | t }}</label>
+              <input class="au-input" id="art-slug" [(ngModel)]="draftSlug" (ngModelChange)="metaDirty = true" [placeholder]="'article-slug' | t" />
               <span class="art-hint" [class.is-over]="draftSlug.length > 60">{{ draftSlug.length }}/60</span>
-              <label class="art-label" for="art-meta">Metadescripción <span class="sp-num" [class.art-ok]="metaOk" [class.art-warn]="!metaOk">{{ draftSeoDescription.length }}/160</span></label>
+              <label class="art-label" for="art-meta">{{ 'Metadescripción' | t }} <span class="sp-num" [class.art-ok]="metaOk" [class.art-warn]="!metaOk">{{ draftSeoDescription.length }}/160</span></label>
               <textarea class="au-textarea" id="art-meta" rows="4" [(ngModel)]="draftSeoDescription" (ngModelChange)="metaDirty = true"></textarea>
               <span class="art-bar" aria-hidden="true"><i [style.width.%]="metaPercent" [class.art-ok]="metaOk"></i></span>
               @if (metaDirty) { <button class="au-btn au-btn--primary au-btn--sm art-box__btn" type="button" [disabled]="saving" (click)="save()">{{ saving ? 'Guardando…' : 'Guardar metadatos' }}</button> }
             </section>
 
             <section class="art-box">
-              <h2 class="art-label">Portada</h2>
-              @if (coverUrl) { <img class="art-cover" [src]="coverUrl" alt="Portada del artículo" /> } @else { <p class="sp-muted art-tight">Todavía no hay portada</p> }
-              @if (coverUrl && project.latestVersion?.image?.metadataStripped) { <p class="art-badge" title="EXIF, XMP and C2PA metadata were removed before storing the image"><app-icon name="check"></app-icon>No AI watermark metadata</p> }
+              <h2 class="art-label">{{ 'Portada' | t }}</h2>
+              @if (coverUrl) { <img class="art-cover" [src]="coverUrl" alt="Portada del artículo" /> } @else { <p class="sp-muted art-tight">{{ 'Todavía no hay portada' | t }}</p> }
+              @if (coverUrl && project.latestVersion?.image?.metadataStripped) { <p class="art-badge" [title]="'EXIF, XMP and C2PA metadata were removed before storing the image' | t"><app-icon name="check"></app-icon>{{ 'No AI watermark metadata' | t }}</p> }
               <button class="au-btn au-btn--secondary au-btn--sm art-box__btn" type="button" (click)="generateAsset()"><app-icon name="refresh"></app-icon>{{ coverUrl ? 'Reemplazar portada' : 'Generar portada' }}</button>
             </section>
 
             @if (whyThisTopic) {
-              <details class="art-box art-why"><summary class="art-label">¿Por qué este tema?</summary><p class="sp-muted">{{ whyThisTopic }}</p></details>
+              <details class="art-box art-why"><summary class="art-label">{{ '¿Por qué este tema?' | t }}</summary><p class="sp-muted">{{ whyThisTopic }}</p></details>
             }
           }
         </aside>
       </div>
     </section>
     } @else {
-      <div class="au-boot"><span class="au-spinner" aria-label="Loading"></span></div>
+      <div class="au-boot"><span class="au-spinner" [attr.aria-label]="'Loading' | t"></span></div>
     }
   `,
 })
@@ -633,11 +636,11 @@ export class ContentWorkspacePageComponent implements OnInit, OnDestroy {
     const images = this.inlineImageCount + (this.coverUrl ? 1 : 0);
     const minWords = targets ? Math.round(targets.words * 0.87) : 0;
     return [
-      { icon: 'content', label: 'Word count', value: this.wordCount.toLocaleString('en-US'), ok: this.wordCount >= minWords, title: targets ? `Target ${minWords.toLocaleString('en-US')}+ words` : '' },
+      { icon: 'content', label: 'Word count', value: this.wordCount.toLocaleString(studioLocale()), ok: this.wordCount >= minWords, title: targets ? `Target ${minWords.toLocaleString(studioLocale())}+ words` : '' },
       { icon: 'search', label: 'Keywords', value: `${present.length}/${keywords.length}`, ok: keywords.length > 0 && present.length === keywords.length, title: keywords.length ? `In the text: ${present.join(', ') || 'none'}. Planned: ${keywords.join(', ')}` : 'No keywords planned' },
-      { icon: 'media', label: 'Images', value: images, ok: images >= (targets?.images ?? this.INLINE_IMAGE_MIN), title: `Target ${targets?.images ?? this.INLINE_IMAGE_MIN}, cover included` },
-      { icon: 'link', label: 'Internal links', value: internal, ok: internal >= (targets?.internalLinks ?? 0), title: `Target ${targets?.internalLinks ?? 0}` },
-      { icon: 'external', label: 'External links', value: external, ok: external >= (targets?.externalLinks ?? 0), title: `Target ${targets?.externalLinks ?? 0}` },
+      { icon: 'media', label: 'Images', value: images, ok: images >= (targets?.images ?? this.INLINE_IMAGE_MIN), title: tr('Target {v0}, cover included', { v0: targets?.images ?? this.INLINE_IMAGE_MIN }) },
+      { icon: 'link', label: 'Internal links', value: internal, ok: internal >= (targets?.internalLinks ?? 0), title: tr('Target {v0}', { v0: targets?.internalLinks ?? 0 }) },
+      { icon: 'external', label: 'External links', value: external, ok: external >= (targets?.externalLinks ?? 0), title: tr('Target {v0}', { v0: targets?.externalLinks ?? 0 }) },
     ];
   }
 

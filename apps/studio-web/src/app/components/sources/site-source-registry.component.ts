@@ -1,3 +1,5 @@
+import { tr } from '../../services/studio-i18n.service';
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +20,7 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
 @Component({
   selector: 'app-site-source-registry',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppIconComponent, AppEmptyStateComponent, RouterLink],
+  imports: [TPipe, CommonModule, FormsModule, AppIconComponent, AppEmptyStateComponent, RouterLink],
   styles: [
     `
       .reg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
@@ -39,31 +41,31 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
     `,
   ],
   template: `
-    <dl class="advanced-kpis" aria-label="Resumen de fuentes" *ngIf="section === 'sources' && sourcesLoaded()">
+    <dl class="advanced-kpis" [attr.aria-label]="'Resumen de fuentes' | t" *ngIf="section === 'sources' && sourcesLoaded()">
         <div class="au-stat">
-          <dt class="au-stat__label">Fuentes configuradas</dt>
+          <dt class="au-stat__label">{{ 'Fuentes configuradas' | t }}</dt>
           <dd class="au-stat__value">{{ sources().length }}</dd>
-          <dd class="au-stat__note">Por sitio y compartidas</dd>
+          <dd class="au-stat__note">{{ 'Por sitio y compartidas' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--good">
-          <dt class="au-stat__label">Activas</dt>
+          <dt class="au-stat__label">{{ 'Activas' | t }}</dt>
           <dd class="au-stat__value">{{ activeCount() }}</dd>
-          <dd class="au-stat__note">Habilitadas para ingesta</dd>
+          <dd class="au-stat__note">{{ 'Habilitadas para ingesta' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--warning">
-          <dt class="au-stat__label">Con errores</dt>
+          <dt class="au-stat__label">{{ 'Con errores' | t }}</dt>
           <dd class="au-stat__value">{{ errorCount() }}</dd>
-          <dd class="au-stat__note">Último resultado registrado</dd>
+          <dd class="au-stat__note">{{ 'Último resultado registrado' | t }}</dd>
         </div>
         <div class="au-stat">
-          <dt class="au-stat__label">Referencias recogidas</dt>
+          <dt class="au-stat__label">{{ 'Referencias recogidas' | t }}</dt>
           <dd class="au-stat__value">{{ referenceCount() }}</dd>
-          <dd class="au-stat__note">Elementos de las fuentes</dd>
+          <dd class="au-stat__note">{{ 'Elementos de las fuentes' | t }}</dd>
         </div>
       </dl>
 
     <p class="workspace-banner" role="note"><app-icon name="info"></app-icon><span>
-      <strong>Uso de las fuentes.</strong> Al aceptar una fuente, Auctorio puede leer sus títulos y enlaces como evidencia. La republicación requiere permiso.</span>
+      <strong>{{ 'Uso de las fuentes.' | t }}</strong> {{ 'Al aceptar una fuente, Auctorio puede leer sus títulos y enlaces como evidencia. La republicación requiere permiso.' | t }}</span>
     </p>
 
     <ng-template #filters>
@@ -71,22 +73,22 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
       <button *ngIf="section === 'recommendations'" class="au-btn au-btn--primary" type="button" [disabled]="busy()" (click)="discover()"><app-icon name="sparkles"></app-icon>{{ busy() ? 'Discovering...' : 'Discover sources' }}</button>
         <label class="au-search">
           <app-icon name="search"></app-icon>
-          <input class="au-input au-input--search" type="search" placeholder="Nombre, URL o categoría…" aria-label="Filter sources" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <input class="au-input au-input--search" type="search" [placeholder]="'Nombre, URL o categoría…' | t" [attr.aria-label]="'Filter sources' | t" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </label>
-        <select *ngIf="section === 'sources'" class="au-select" aria-label="State" [ngModel]="state()" (ngModelChange)="state.set($event)">
-          <option value="">Todos los estados</option>
-          <option value="active">Activas</option>
-          <option value="paused">Pausadas</option>
-          <option value="failed">Con error</option>
-          <option value="archived">Archivadas</option>
+        <select *ngIf="section === 'sources'" class="au-select" [attr.aria-label]="'State' | t" [ngModel]="state()" (ngModelChange)="state.set($event)">
+          <option value="">{{ 'Todos los estados' | t }}</option>
+          <option value="active">{{ 'Activas' | t }}</option>
+          <option value="paused">{{ 'Pausadas' | t }}</option>
+          <option value="failed">{{ 'Con error' | t }}</option>
+          <option value="archived">{{ 'Archivadas' | t }}</option>
         </select>
-      <select *ngIf="section === 'recommendations'" class="au-select" aria-label="Relationship" [ngModel]="relationship()" (ngModelChange)="relationship.set($event)">
-        <option value="">All relationships</option>
-        <option value="first_party">First-party</option>
-        <option value="external">External</option>
+      <select *ngIf="section === 'recommendations'" class="au-select" [attr.aria-label]="'Relationship' | t" [ngModel]="relationship()" (ngModelChange)="relationship.set($event)">
+        <option value="">{{ 'All relationships' | t }}</option>
+        <option value="first_party">{{ 'First-party' | t }}</option>
+        <option value="external">{{ 'External' | t }}</option>
       </select>
-      <select class="au-select" aria-label="Layout" [ngModel]="layout()" (ngModelChange)="layout.set($event)">
-        <option value="cards">Tarjetas</option>
+      <select class="au-select" [attr.aria-label]="'Layout' | t" [ngModel]="layout()" (ngModelChange)="layout.set($event)">
+        <option value="cards">{{ 'Tarjetas' | t }}</option>
         <option value="list">{{ section === 'sources' ? 'Tabla' : 'Lista' }}</option>
       </select>
       </div>
@@ -95,16 +97,16 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
     <!-- Recommendations: the site's own discovery plus workspace-wide web discovery, in one list. -->
     <section class="au-panel au-panel--padded au-mb-3 reg-recommendations" aria-labelledby="reg-rec" *ngIf="section === 'recommendations'">
       <div class="reg-row au-mb-2">
-        <div class="advanced-card-header"><h2 class="au-panel__title" id="reg-rec">Sugerencias para este sitio</h2><p>Revisa cada sugerencia antes de incorporarla.</p></div>
+        <div class="advanced-card-header"><h2 class="au-panel__title" id="reg-rec">{{ 'Sugerencias para este sitio' | t }}</h2><p>{{ 'Revisa cada sugerencia antes de incorporarla.' | t }}</p></div>
         <span class="au-toolbar__spacer"></span>
         <ng-container *ngIf="selected().size > 0">
           <span class="reg-muted">{{ selected().size }} selected</span>
-          <button class="au-btn au-btn--sm au-btn--primary" type="button" (click)="bulk('accept')">Accept selected</button>
-          <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="bulk('reject')">Reject selected</button>
+          <button class="au-btn au-btn--sm au-btn--primary" type="button" (click)="bulk('accept')">{{ 'Accept selected' | t }}</button>
+          <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="bulk('reject')">{{ 'Reject selected' | t }}</button>
         </ng-container>
       </div>
       <ng-container *ngTemplateOutlet="filters"></ng-container>
-      <app-empty-state *ngIf="openRecommendations().length === 0" icon="sources" title="No open recommendations" text="Run Discover sources to find first-party feeds and external sources for this site's topics."></app-empty-state>
+      <app-empty-state *ngIf="openRecommendations().length === 0" icon="sources" [title]="'No open recommendations' | t" text="Run Discover sources to find first-party feeds and external sources for this site's topics."></app-empty-state>
       <div [class.reg-grid]="layout() === 'cards'" [style.display]="layout() === 'list' ? 'grid' : null" [style.gap]="layout() === 'list' ? '8px' : null">
         <article class="reg-card" *ngFor="let rec of openRecommendations(); trackBy: trackId">
           <div class="reg-row">
@@ -112,7 +114,7 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
             <h3>{{ rec.name || rec.domain }}</h3>
             <span class="au-badge" [ngClass]="rec.relationship === 'first_party' ? 'au-badge--brand' : 'au-badge--neutral'">{{ rec.relationship === 'first_party' ? 'First-party' : 'External' }}</span>
             <span class="au-badge au-badge--outline">{{ rec.type || 'feed' }}</span>
-            <span class="au-badge au-badge--info" *ngIf="rec.shared" title="Found by workspace web discovery; accepting it creates a source shared by all sites">Shared</span>
+            <span class="au-badge au-badge--info" *ngIf="rec.shared" [title]="'Found by workspace web discovery; accepting it creates a source shared by all sites' | t">{{ 'Shared' | t }}</span>
           </div>
           <a class="reg-muted" [href]="rec.url" target="_blank" rel="noopener noreferrer">{{ rec.url }}</a>
           <div class="reg-row">
@@ -130,44 +132,44 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
           </p>
           <ul class="reg-muted" *ngIf="rec.limitations?.length"><li *ngFor="let l of rec.limitations">{{ l }}</li></ul>
           <div class="reg-row">
-            <button class="au-btn au-btn--sm au-btn--primary" type="button" (click)="decide(rec, 'accept')">Accept</button>
-            <button class="au-btn au-btn--sm au-btn--ghost" type="button" (click)="decide(rec, 'reject')">Reject</button>
+            <button class="au-btn au-btn--sm au-btn--primary" type="button" (click)="decide(rec, 'accept')">{{ 'Accept' | t }}</button>
+            <button class="au-btn au-btn--sm au-btn--ghost" type="button" (click)="decide(rec, 'reject')">{{ 'Reject' | t }}</button>
           </div>
         </article>
       </div>
     </section>
 
     <section class="au-panel au-panel--padded au-mb-3" *ngIf="section === 'recommendations'" aria-labelledby="reg-criteria">
-      <div class="advanced-card-header"><h2 class="au-panel__title" id="reg-criteria">Criterios de recomendación</h2><p>Comprueba la relación con el sitio, la cobertura temática y el estado de verificación.</p></div>
+      <div class="advanced-card-header"><h2 class="au-panel__title" id="reg-criteria">{{ 'Criterios de recomendación' | t }}</h2><p>{{ 'Comprueba la relación con el sitio, la cobertura temática y el estado de verificación.' | t }}</p></div>
       <div class="advanced-grid-2">
-        <div class="advanced-callout"><strong>Relevancia editorial</strong><p>Revisa los temas, la categoría y la procedencia indicados en cada sugerencia.</p></div>
-        <div class="advanced-callout"><strong>Prueba y alcance</strong><p>Confirma la URL y si su ingesta se compartirá con el workspace.</p></div>
+        <div class="advanced-callout"><strong>{{ 'Relevancia editorial' | t }}</strong><p>{{ 'Revisa los temas, la categoría y la procedencia indicados en cada sugerencia.' | t }}</p></div>
+        <div class="advanced-callout"><strong>{{ 'Prueba y alcance' | t }}</strong><p>{{ 'Confirma la URL y si su ingesta se compartirá con el workspace.' | t }}</p></div>
       </div>
     </section>
 
     <div *ngIf="section === 'evidence'">
-      <dl class="advanced-kpis" aria-label="Resumen de evidencias" *ngIf="evidence() as rows">
-        <div class="au-stat"><dt class="au-stat__label">Evidencias recientes</dt><dd class="au-stat__value">{{ rows.length }}</dd><dd class="au-stat__note">Resultados de este sitio</dd></div>
-        <div class="au-stat"><dt class="au-stat__label">Fuentes citadas</dt><dd class="au-stat__value">{{ evidenceSourceCount() }}</dd><dd class="au-stat__note">En este conjunto</dd></div>
-        <div class="au-stat"><dt class="au-stat__label">Temas relacionados</dt><dd class="au-stat__value">{{ evidenceTopicCount() }}</dd><dd class="au-stat__note">Temas únicos</dd></div>
-        <div class="au-stat"><dt class="au-stat__label">Con fecha</dt><dd class="au-stat__value">{{ datedEvidenceCount() }}</dd><dd class="au-stat__note">Fecha de publicación disponible</dd></div>
+      <dl class="advanced-kpis" [attr.aria-label]="'Resumen de evidencias' | t" *ngIf="evidence() as rows">
+        <div class="au-stat"><dt class="au-stat__label">{{ 'Evidencias recientes' | t }}</dt><dd class="au-stat__value">{{ rows.length }}</dd><dd class="au-stat__note">{{ 'Resultados de este sitio' | t }}</dd></div>
+        <div class="au-stat"><dt class="au-stat__label">{{ 'Fuentes citadas' | t }}</dt><dd class="au-stat__value">{{ evidenceSourceCount() }}</dd><dd class="au-stat__note">{{ 'En este conjunto' | t }}</dd></div>
+        <div class="au-stat"><dt class="au-stat__label">{{ 'Temas relacionados' | t }}</dt><dd class="au-stat__value">{{ evidenceTopicCount() }}</dd><dd class="au-stat__note">{{ 'Temas únicos' | t }}</dd></div>
+        <div class="au-stat"><dt class="au-stat__label">{{ 'Con fecha' | t }}</dt><dd class="au-stat__value">{{ datedEvidenceCount() }}</dd><dd class="au-stat__note">{{ 'Fecha de publicación disponible' | t }}</dd></div>
       </dl>
       <div class="advanced-source-split">
         <section class="au-panel au-panel--padded" aria-labelledby="reg-ev">
-          <div class="advanced-card-header"><h2 class="au-panel__title" id="reg-ev">Rastro de procedencia</h2><p>Referencias individuales de fuentes activas y verificadas.</p></div>
-          <p *ngIf="evidence() === null" role="status">Cargando evidencias…</p>
-          <app-empty-state *ngIf="evidence()?.length === 0" icon="sources" title="Aún no hay evidencias recientes" text="Comprueba una fuente y recoge elementos relacionados con los temas del sitio."></app-empty-state>
+          <div class="advanced-card-header"><h2 class="au-panel__title" id="reg-ev">{{ 'Rastro de procedencia' | t }}</h2><p>{{ 'Referencias individuales de fuentes activas y verificadas.' | t }}</p></div>
+          <p *ngIf="evidence() === null" role="status">{{ 'Cargando evidencias…' | t }}</p>
+          <app-empty-state *ngIf="evidence()?.length === 0" icon="sources" [title]="'Aún no hay evidencias recientes' | t" text="Comprueba una fuente y recoge elementos relacionados con los temas del sitio."></app-empty-state>
           <ul class="advanced-row-list" *ngIf="evidence()?.length">
             <li *ngFor="let item of evidence()">
               <span class="advanced-row-icon"><app-icon name="shield"></app-icon></span>
               <div><strong>{{ item.title }}</strong><p>{{ item.sourceName }}<ng-container *ngIf="item.publishedAt"> · {{ item.publishedAt | date: 'mediumDate' }}</ng-container><ng-container *ngIf="item.topics.length"> · {{ item.topics.join(', ') }}</ng-container></p></div>
-              <a class="au-btn au-btn--secondary au-btn--sm" [href]="item.url" target="_blank" rel="noopener noreferrer">Abrir evidencia</a>
+              <a class="au-btn au-btn--secondary au-btn--sm" [href]="item.url" target="_blank" rel="noopener noreferrer">{{ 'Abrir evidencia' | t }}</a>
             </li>
           </ul>
         </section>
         <aside class="advanced-source-stack">
-          <section class="au-panel au-panel--padded"><div class="advanced-card-header"><h2 class="au-panel__title">Descubrimiento y bloqueos</h2><p>Consulta los dominios detectados y la lista de exclusión.</p></div><a class="au-btn au-btn--secondary au-btn--sm" routerLink="." [queryParams]="{ tab: 'settings' }">Abrir diagnósticos</a></section>
-          <section class="au-panel au-panel--padded"><div class="advanced-card-header"><h2 class="au-panel__title">Dónde se usan</h2><p>Las propuestas editoriales pueden enlazar a las referencias de origen.</p></div><a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/plan">Abrir Plan editorial</a></section>
+          <section class="au-panel au-panel--padded"><div class="advanced-card-header"><h2 class="au-panel__title">{{ 'Descubrimiento y bloqueos' | t }}</h2><p>{{ 'Consulta los dominios detectados y la lista de exclusión.' | t }}</p></div><a class="au-btn au-btn--secondary au-btn--sm" routerLink="." [queryParams]="{ tab: 'settings' }">{{ 'Abrir diagnósticos' | t }}</a></section>
+          <section class="au-panel au-panel--padded"><div class="advanced-card-header"><h2 class="au-panel__title">{{ 'Dónde se usan' | t }}</h2><p>{{ 'Las propuestas editoriales pueden enlazar a las referencias de origen.' | t }}</p></div><a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/plan">{{ 'Abrir Plan editorial' | t }}</a></section>
         </aside>
       </div>
     </div>
@@ -177,31 +179,31 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
       <div class="reg-row au-mb-2">
         <div class="advanced-card-header">
           <h2 class="au-panel__title" id="reg-src">Registro de fuentes ({{ filteredSources().length }})</h2>
-          <p>Consulta el alcance, el estado y las acciones de cada fuente.</p>
+          <p>{{ 'Consulta el alcance, el estado y las acciones de cada fuente.' | t }}</p>
         </div>
         <span class="au-toolbar__spacer"></span>
         <ng-container *ngIf="selectedSources().size > 0">
           <span class="reg-muted">{{ selectedSources().size }} selected</span>
-          <input class="au-input au-input--sm" style="width: 140px" type="text" placeholder="Category" aria-label="Category for selected sources" [ngModel]="bulkCategory()" (ngModelChange)="bulkCategory.set($event)" />
-          <button class="au-btn au-btn--sm au-btn--secondary" type="button" [disabled]="!bulkCategory().trim()" (click)="bulkSources('assign_category')">Assign category</button>
-          <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="bulkSources('assign_site', true)">Share with all sites</button>
-          <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="bulkSources('assign_site', false)">This site only</button>
-          <button class="au-btn au-btn--sm au-btn--ghost" type="button" (click)="bulkSources('archive')">Archive</button>
-          <button class="au-btn au-btn--sm au-btn--danger-ghost" type="button" (click)="bulkSources('delete')">Delete</button>
+          <input class="au-input au-input--sm" style="width: 140px" type="text" [placeholder]="'Category' | t" [attr.aria-label]="'Category for selected sources' | t" [ngModel]="bulkCategory()" (ngModelChange)="bulkCategory.set($event)" />
+          <button class="au-btn au-btn--sm au-btn--secondary" type="button" [disabled]="!bulkCategory().trim()" (click)="bulkSources('assign_category')">{{ 'Assign category' | t }}</button>
+          <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="bulkSources('assign_site', true)">{{ 'Share with all sites' | t }}</button>
+          <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="bulkSources('assign_site', false)">{{ 'This site only' | t }}</button>
+          <button class="au-btn au-btn--sm au-btn--ghost" type="button" (click)="bulkSources('archive')">{{ 'Archive' | t }}</button>
+          <button class="au-btn au-btn--sm au-btn--danger-ghost" type="button" (click)="bulkSources('delete')">{{ 'Delete' | t }}</button>
         </ng-container>
       </div>
       <ng-container *ngTemplateOutlet="filters"></ng-container>
-      <app-empty-state *ngIf="filteredSources().length === 0" icon="sources" title="No hay fuentes para este sitio" text="Acepta una recomendación o añade una fuente."></app-empty-state>
-      <div class="au-table-wrap reg-table" role="region" aria-label="Fuentes registradas" tabindex="0" *ngIf="layout() === 'list' && filteredSources().length > 0">
+      <app-empty-state *ngIf="filteredSources().length === 0" icon="sources" [title]="'No hay fuentes para este sitio' | t" text="Acepta una recomendación o añade una fuente."></app-empty-state>
+      <div class="au-table-wrap reg-table" role="region" [attr.aria-label]="'Fuentes registradas' | t" tabindex="0" *ngIf="layout() === 'list' && filteredSources().length > 0">
         <table class="au-table au-table--keep-columns">
           <thead>
             <tr>
-              <th scope="col"><span class="au-visually-hidden">Selección</span></th>
-              <th scope="col">Fuente</th>
-              <th scope="col">Alcance</th>
-              <th scope="col">Estado / prueba</th>
-              <th scope="col">Referencias</th>
-              <th scope="col"><span class="au-visually-hidden">Acciones</span></th>
+              <th scope="col"><span class="au-visually-hidden">{{ 'Selección' | t }}</span></th>
+              <th scope="col">{{ 'Fuente' | t }}</th>
+              <th scope="col">{{ 'Alcance' | t }}</th>
+              <th scope="col">{{ 'Estado / prueba' | t }}</th>
+              <th scope="col">{{ 'Referencias' | t }}</th>
+              <th scope="col"><span class="au-visually-hidden">{{ 'Acciones' | t }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -230,10 +232,10 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
               <tr *ngIf="openId() === src.id">
                 <td colspan="6">
                   <div class="reg-row">
-                    <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'active'" (click)="setState(src, 'pause')">Pausar</button>
-                    <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'paused'" (click)="setState(src, 'resume')">Reactivar</button>
-                    <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state !== 'archived'" (click)="setState(src, 'archive')">Archivar</button>
-                    <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'archived'" (click)="setState(src, 'restore')">Restaurar</button>
+                    <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'active'" (click)="setState(src, 'pause')">{{ 'Pausar' | t }}</button>
+                    <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'paused'" (click)="setState(src, 'resume')">{{ 'Reactivar' | t }}</button>
+                    <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state !== 'archived'" (click)="setState(src, 'archive')">{{ 'Archivar' | t }}</button>
+                    <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'archived'" (click)="setState(src, 'restore')">{{ 'Restaurar' | t }}</button>
                   </div>
                   <p class="reg-muted reg-err" *ngIf="src.lastError">{{ src.lastError }}</p>
                   <ng-container *ngTemplateOutlet="sourceDetails; context: { $implicit: src }"></ng-container>
@@ -250,17 +252,17 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
             <h3>{{ src.name }}</h3>
             <span class="au-badge" [ngClass]="src.state === 'active' ? 'au-badge--success' : src.state === 'paused' ? 'au-badge--warning' : 'au-badge--neutral'">{{ src.state }}</span>
             <span class="au-badge au-badge--outline">{{ src.type }}</span>
-            <span class="au-badge au-badge--info" *ngIf="src.shared" title="Feeds every site">Shared</span>
+            <span class="au-badge au-badge--info" *ngIf="src.shared" [title]="'Feeds every site' | t">{{ 'Shared' | t }}</span>
           </div>
           <a class="reg-muted" [href]="src.url" target="_blank" rel="noopener noreferrer">{{ src.url }}</a>
           <p class="reg-muted">{{ src.itemsCount }} items - every {{ src.refreshIntervalMinutes }} min - priority {{ src.priority }}<span *ngIf="src.lastFetchedAt"> - last fetch {{ src.lastFetchedAt | date: 'short' }}</span></p>
           <p class="reg-muted reg-err" *ngIf="src.lastError">{{ src.lastError }}</p>
           <div class="reg-row">
             <button class="au-btn au-btn--sm au-btn--secondary" type="button" [disabled]="testing() === src.id" (click)="test(src)">{{ testing() === src.id ? 'Testing...' : 'Test source' }}</button>
-            <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'active'" (click)="setState(src, 'pause')">Pause</button>
-            <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'paused'" (click)="setState(src, 'resume')">Resume</button>
-            <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state !== 'archived'" (click)="setState(src, 'archive')">Archive</button>
-            <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'archived'" (click)="setState(src, 'restore')">Restore</button>
+            <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'active'" (click)="setState(src, 'pause')">{{ 'Pause' | t }}</button>
+            <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'paused'" (click)="setState(src, 'resume')">{{ 'Resume' | t }}</button>
+            <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state !== 'archived'" (click)="setState(src, 'archive')">{{ 'Archive' | t }}</button>
+            <button class="au-btn au-btn--sm au-btn--ghost" type="button" *ngIf="src.state === 'archived'" (click)="setState(src, 'restore')">{{ 'Restore' | t }}</button>
             <button class="au-btn au-btn--sm au-btn--ghost" type="button" (click)="open(src)">{{ openId() === src.id ? 'Close' : 'Details' }}</button>
           </div>
 
@@ -273,28 +275,28 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
       <ng-template #sourceDetails let-src>
           <div class="reg-detail">
             <div class="reg-row">
-              <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="verify(src)">Verify</button>
-              <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="fetchNow(src)">Fetch now</button>
+              <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="verify(src)">{{ 'Verify' | t }}</button>
+              <button class="au-btn au-btn--sm au-btn--secondary" type="button" (click)="fetchNow(src)">{{ 'Fetch now' | t }}</button>
               <button class="au-btn au-btn--sm au-btn--ghost" type="button" (click)="setScope(src, !src.shared)">{{ src.shared ? 'This site only' : 'Share with all sites' }}</button>
-              <button class="au-btn au-btn--sm au-btn--ghost" type="button" (click)="markUnsupported(src)">Mark unsupported</button>
-              <button class="au-btn au-btn--sm au-btn--danger-ghost" type="button" (click)="remove(src)">Delete</button>
+              <button class="au-btn au-btn--sm au-btn--ghost" type="button" (click)="markUnsupported(src)">{{ 'Mark unsupported' | t }}</button>
+              <button class="au-btn au-btn--sm au-btn--danger-ghost" type="button" (click)="remove(src)">{{ 'Delete' | t }}</button>
             </div>
             <p class="reg-muted" *ngIf="testResult() as r"><strong>{{ r.ok ? 'Extraction works' : 'Extraction failed' }}</strong> ({{ r.latencyMs }} ms)<span *ngIf="r.error" class="reg-err"> - {{ r.error }}</span></p>
             <ul *ngIf="testResult()?.items?.length"><li *ngFor="let i of testResult()!.items"><a [href]="i.url" target="_blank" rel="noopener noreferrer">{{ i.title }}</a></li></ul>
 
             <form class="reg-form" (ngSubmit)="save(src)">
-              <label class="au-field"><span class="au-field__label">Feed URL</span><input class="au-input" name="url" [(ngModel)]="edit.url" /></label>
-              <label class="au-field"><span class="au-field__label">Frequency (minutes)</span><input class="au-input" type="number" min="5" name="freq" [(ngModel)]="edit.refreshIntervalMinutes" /></label>
-              <label class="au-field"><span class="au-field__label">Language</span><input class="au-input" name="lang" [(ngModel)]="edit.language" /></label>
-              <label class="au-field"><span class="au-field__label">Priority</span><input class="au-input" type="number" name="prio" [(ngModel)]="edit.priority" /></label>
-              <label class="au-field"><span class="au-field__label">Trust</span>
-                <select class="au-select" name="trust" [(ngModel)]="edit.trustLevel"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+              <label class="au-field"><span class="au-field__label">{{ 'Feed URL' | t }}</span><input class="au-input" name="url" [(ngModel)]="edit.url" /></label>
+              <label class="au-field"><span class="au-field__label">{{ 'Frequency (minutes)' | t }}</span><input class="au-input" type="number" min="5" name="freq" [(ngModel)]="edit.refreshIntervalMinutes" /></label>
+              <label class="au-field"><span class="au-field__label">{{ 'Language' | t }}</span><input class="au-input" name="lang" [(ngModel)]="edit.language" /></label>
+              <label class="au-field"><span class="au-field__label">{{ 'Priority' | t }}</span><input class="au-input" type="number" name="prio" [(ngModel)]="edit.priority" /></label>
+              <label class="au-field"><span class="au-field__label">{{ 'Trust' | t }}</span>
+                <select class="au-select" name="trust" [(ngModel)]="edit.trustLevel"><option value="high">{{ 'High' | t }}</option><option value="medium">{{ 'Medium' | t }}</option><option value="low">{{ 'Low' | t }}</option></select>
               </label>
-              <label class="au-field"><span class="au-field__label">Topics</span><input class="au-input" name="topics" [(ngModel)]="edit.topics" /></label>
-              <label class="au-field"><span class="au-field__label">Pillars</span><input class="au-input" name="pillars" [(ngModel)]="edit.pillars" /></label>
-              <label class="au-field"><span class="au-field__label">Relevance keywords</span><input class="au-input" name="kw" [(ngModel)]="edit.keywords" /></label>
-              <label class="au-field"><span class="au-field__label">Selectors (item=.card, title=h2)</span><input class="au-input" name="sel" [(ngModel)]="edit.selectors" /></label>
-              <div class="reg-row"><button class="au-btn au-btn--primary au-btn--sm" type="submit">Save configuration</button></div>
+              <label class="au-field"><span class="au-field__label">{{ 'Topics' | t }}</span><input class="au-input" name="topics" [(ngModel)]="edit.topics" /></label>
+              <label class="au-field"><span class="au-field__label">{{ 'Pillars' | t }}</span><input class="au-input" name="pillars" [(ngModel)]="edit.pillars" /></label>
+              <label class="au-field"><span class="au-field__label">{{ 'Relevance keywords' | t }}</span><input class="au-input" name="kw" [(ngModel)]="edit.keywords" /></label>
+              <label class="au-field"><span class="au-field__label">{{ 'Selectors (item=.card, title=h2)' | t }}</span><input class="au-input" name="sel" [(ngModel)]="edit.selectors" /></label>
+              <div class="reg-row"><button class="au-btn au-btn--primary au-btn--sm" type="submit">{{ 'Save configuration' | t }}</button></div>
             </form>
 
             <div *ngIf="diagnostics() as d">
@@ -302,8 +304,8 @@ const list = (value: string): string[] => value.split(',').map((entry) => entry.
               <ul class="reg-muted"><li *ngFor="let run of d.runs.slice(0, 5)">{{ run.startedAt | date: 'short' }} - {{ run.status }}<span class="reg-err" *ngIf="run.errorMessage"> - {{ run.errorMessage }}</span></li></ul>
             </div>
             <div>
-              <strong class="reg-muted">Collected items</strong>
-              <p class="reg-muted" *ngIf="items().length === 0">Nothing collected yet.</p>
+              <strong class="reg-muted">{{ 'Collected items' | t }}</strong>
+              <p class="reg-muted" *ngIf="items().length === 0">{{ 'Nothing collected yet.' | t }}</p>
               <ul><li *ngFor="let i of items()"><a [href]="i.canonicalUrl || i.sourceUrl" target="_blank" rel="noopener noreferrer">{{ i.title }}</a> <span class="reg-muted">{{ i.processingStatus }}</span></li></ul>
             </div>
           </div>
@@ -460,7 +462,7 @@ export class SiteSourceRegistryComponent implements OnInit, OnDestroy {
     if (!this.siteId) return;
     try {
       const result = await firstValueFrom(this.api.bulk(this.siteId, Array.from(this.selected()), action));
-      this.toast.success(`${result.succeeded} done, ${result.failed} failed`);
+      this.toast.success(tr('{succeeded} done, {failed} failed', { succeeded: result.succeeded, failed: result.failed }));
       await this.reload();
     } catch (error) {
       this.toast.error(this.message(error));
@@ -481,9 +483,9 @@ export class SiteSourceRegistryComponent implements OnInit, OnDestroy {
     if (ids.length === 0) return;
     if (action === 'delete') {
       const confirmed = await this.confirm.confirm({
-        title: `Delete ${ids.length} source(s)?`,
+        title: tr('Delete {count} source(s)?', { count: ids.length }),
         message: 'Discovered stories stay in the inbox but these sources stop refreshing. This cannot be undone.',
-        confirmLabel: `Delete ${ids.length} sources`,
+        confirmLabel: tr('Delete {count} sources', { count: ids.length }),
         danger: true,
       });
       if (!confirmed) return;
@@ -497,8 +499,8 @@ export class SiteSourceRegistryComponent implements OnInit, OnDestroy {
           siteId: action === 'assign_site' && !shared ? this.siteId ?? undefined : undefined,
         }),
       );
-      if (result.failed > 0) this.toast.error(`${result.failed} failed, ${result.succeeded} done`);
-      else this.toast.success(`${result.succeeded} done`);
+      if (result.failed > 0) this.toast.error(tr('{failed} failed, {succeeded} done', { failed: result.failed, succeeded: result.succeeded }));
+      else this.toast.success(tr('{succeeded} done', { succeeded: result.succeeded }));
       await this.reload();
     } catch (error) {
       this.toast.error(this.message(error));
@@ -513,8 +515,8 @@ export class SiteSourceRegistryComponent implements OnInit, OnDestroy {
   async verify(src: SiteSource): Promise<void> {
     try {
       const result = await firstValueFrom(this.studio.verifySource(src.id));
-      if (result.ok) this.toast.success(`${src.name} verified (HTTP ${result.status ?? '?'}, ${result.itemCount ?? 0} items).`);
-      else this.toast.error(`Verification failed: ${result.error}`);
+      if (result.ok) this.toast.success(tr('{name} verified (HTTP {v1}, {v2} items).', { name: src.name, v1: result.status ?? '?', v2: result.itemCount ?? 0 }));
+      else this.toast.error(tr('Verification failed: {error}', { error: result.error }));
       await this.reload();
     } catch (error) {
       this.toast.error(this.message(error));
@@ -534,7 +536,7 @@ export class SiteSourceRegistryComponent implements OnInit, OnDestroy {
 
   async markUnsupported(src: SiteSource): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: `Mark "${src.name}" as unsupported?`,
+      title: tr('Mark "{name}" as unsupported?', { name: src.name }),
       message: 'The source will be disabled and labelled unsupported with the configured restrictions note.',
       confirmLabel: 'Mark unsupported',
       danger: true,
@@ -551,7 +553,7 @@ export class SiteSourceRegistryComponent implements OnInit, OnDestroy {
 
   async remove(src: SiteSource): Promise<void> {
     const confirmed = await this.confirm.confirm({
-      title: `Delete "${src.name}"?`,
+      title: tr('Delete "{name}"?', { name: src.name }),
       message: src.shared ? 'This source is shared: every site stops using it. Discovered stories stay in the inbox. This cannot be undone.' : 'Discovered stories stay in the inbox. This cannot be undone.',
       confirmLabel: 'Delete source',
       danger: true,

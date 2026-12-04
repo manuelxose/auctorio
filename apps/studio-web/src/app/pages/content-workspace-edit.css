@@ -2,7 +2,7 @@
 /* Edit mode */
 .art-tabs { margin-bottom: 12px; flex-wrap: wrap; }
 .art-card { display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border: 1px solid var(--sp-line); border-radius: var(--sp-r); background: var(--sp-cell); }
-.art-card__title { margin: 8px 0 0; font-size: 14px; font-weight: 600; }
+.art-card__title { margin: 8px 0 0; font-size: 14px; font-weight: 500; }
 .art-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .art-actions--top { padding-bottom: 12px; border-bottom: 1px solid var(--sp-line); }
 .art-select { width: auto; }

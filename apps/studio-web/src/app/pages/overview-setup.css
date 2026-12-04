@@ -21,7 +21,7 @@
   color: var(--au-muted);
   font-size: .72rem;
   letter-spacing: .06em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .ov__step {
   display: flex;

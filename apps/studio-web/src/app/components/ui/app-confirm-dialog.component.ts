@@ -1,11 +1,12 @@
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, effect, ElementRef, inject, PLATFORM_ID, viewChild } from '@angular/core';
 import { ConfirmService } from '../../services/confirm.service';
+import { TPipe } from '../../services/studio-i18n.service';
 
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, TPipe],
   template: `
     @if (active(); as options) {
       <div
@@ -20,8 +21,8 @@ import { ConfirmService } from '../../services/confirm.service';
           [attr.aria-labelledby]="titleId"
           [attr.aria-describedby]="bodyId"
         >
-          <h2 class="au-dialog__title" [id]="titleId">{{ options.title }}</h2>
-          <p class="au-dialog__body" [id]="bodyId">{{ options.message }}</p>
+          <h2 class="au-dialog__title" [id]="titleId">{{ options.title | t }}</h2>
+          <p class="au-dialog__body" [id]="bodyId">{{ options.message | t }}</p>
           <div class="au-dialog__actions">
             <button
               class="au-btn au-btn--secondary"
@@ -29,7 +30,7 @@ import { ConfirmService } from '../../services/confirm.service';
               #cancelButton
               (click)="respond(false)"
             >
-              {{ options.cancelLabel }}
+              {{ options.cancelLabel | t }}
             </button>
             <button
               class="au-btn"
@@ -39,7 +40,7 @@ import { ConfirmService } from '../../services/confirm.service';
               #confirmButton
               (click)="respond(true)"
             >
-              {{ options.confirmLabel }}
+              {{ options.confirmLabel | t }}
             </button>
           </div>
         </div>

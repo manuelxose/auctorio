@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -15,24 +16,24 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
 @Component({
   selector: 'app-ai-provider-settings',
   standalone: true,
-  imports: [FormsModule, AppIconComponent],
+  imports: [TPipe, FormsModule, AppIconComponent],
   template: `
     <section class="aip" aria-labelledby="aip-title">
       <div class="aip__head">
         <div>
-          <h3 id="aip-title" class="aip__title">{{ task() === 'image' ? 'Model used for images' : 'Model used for writing' }}</h3>
-          <p class="aip__sub">Used for: {{ uses() }}</p>
+          <h3 id="aip-title" class="aip__title">{{ (task() === 'image' ? 'Model used for images' : 'Model used for writing') | t }}</h3>
+          <p class="aip__sub">{{ 'Se usa para: {uses}' | t: { uses: uses() } }}</p>
         </div>
         @if (current(); as c) {
           <span class="aip__current"><span class="aip__dot"></span>{{ labelOf(c.provider) }} · {{ c.model }}</span>
         } @else if (view()) {
-          <span class="aip__current is-default">Server default: {{ view()!.environmentDefault.provider }}{{ view()!.environmentDefault.model ? ' · ' + view()!.environmentDefault.model : '' }}</span>
+          <span class="aip__current is-default">{{ 'Por defecto en el servidor:' | t }} {{ view()!.environmentDefault.provider }}{{ view()!.environmentDefault.model ? ' · ' + view()!.environmentDefault.model : '' }}</span>
         }
       </div>
 
       @if (error()) { <p class="au-error" role="alert">{{ error() }}</p> }
 
-      <div class="aip__grid" role="radiogroup" aria-label="Provider">
+      <div class="aip__grid" role="radiogroup" [attr.aria-label]="'Provider' | t">
         @for (p of view()?.providers ?? []; track p.id) {
           <button
             type="button"
@@ -43,8 +44,8 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
             (click)="pick(p)"
           >
             <span class="aip__card-top">
-              <strong>{{ p.label }}</strong>
-              <span class="aip__key" [class.is-on]="p.configured">{{ p.configured ? 'Key on server' : 'No key' }}</span>
+              <strong>{{ p.label | t }}</strong>
+              <span class="aip__key" [class.is-on]="p.configured">{{ (p.configured ? 'Key on server' : 'No key') | t }}</span>
             </span>
             <span class="aip__desc">{{ p.description }}</span>
             @if (!p.configured) { <code class="aip__env">{{ p.keyEnv }}</code> }
@@ -55,23 +56,23 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
       @if (selected(); as p) {
         <div class="aip__model">
           <label class="au-field">
-            <span class="au-field__label">Model</span>
+            <span class="au-field__label">{{ 'Model' | t }}</span>
             @if (p.models.length) {
               <select class="au-input au-select" [(ngModel)]="model" name="model" [disabled]="!canEdit()">
                 @for (m of p.models; track m) { <option [value]="m">{{ m }}</option> }
                 @if (p.freeModel && model && !p.models.includes(model)) { <option [value]="model">{{ model }}</option> }
               </select>
             } @else {
-              <input class="au-input" [(ngModel)]="model" name="model" placeholder="model id from your account" [disabled]="!canEdit()" />
+              <input class="au-input" [(ngModel)]="model" name="model" [placeholder]="'model id from your account' | t" [disabled]="!canEdit()" />
             }
           </label>
           <div class="aip__actions">
             <button class="au-btn au-btn--primary" type="button" (click)="save()" [disabled]="!canEdit() || saving() || !model.trim() || unchanged()">
-              {{ saving() ? 'Saving…' : 'Use this model' }}
+              {{ (saving() ? 'Saving…' : 'Use this model') | t }}
             </button>
             @if (task() === 'text') {
               <button class="au-btn" type="button" (click)="test()" [disabled]="!canEdit() || testing() || !current()">
-                <app-icon name="activity"></app-icon>{{ testing() ? 'Testing…' : 'Test connection' }}
+                <app-icon name="activity"></app-icon>{{ (testing() ? 'Testing…' : 'Test connection') | t }}
               </button>
             }
           </div>
@@ -85,45 +86,45 @@ type TestResult = { ok: boolean; provider?: string; model?: string; latencyMs: n
       }
       @if (task() === 'text' && current(); as c) {
         <div class="aip__uses">
-          <h4 class="aip__title">Model per use</h4>
-          <p class="aip__sub">Each use can run on its own model. If a model fails (no credit, outage, timeout), the fallback runs, then any other provider with a key on the server.</p>
+          <h4 class="aip__title">{{ 'Model per use' | t }}</h4>
+          <p class="aip__sub">{{ 'Each use can run on its own model. If a model fails (no credit, outage, timeout), the fallback runs, then any other provider with a key on the server.' | t }}</p>
           @for (u of data()?.uses ?? []; track u.key) {
             <label class="au-field aip__row">
-              <span class="au-field__label">{{ u.label }}</span>
+              <span class="au-field__label">{{ u.label | t }}</span>
               <select class="au-input au-select" [(ngModel)]="useChoice[u.key]" [name]="'use-' + u.key" [disabled]="!canEdit()">
-                <option value="">Same as above ({{ labelOf(c.provider) }} · {{ c.model }})</option>
-                @for (o of options(); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                <option value="">{{ 'Igual que arriba' | t }} ({{ labelOf(c.provider) }} · {{ c.model }})</option>
+                @for (o of options(); track o.value) { <option [value]="o.value">{{ o.label | t }}</option> }
               </select>
             </label>
           }
           <label class="au-field aip__row">
-            <span class="au-field__label">Fallback</span>
+            <span class="au-field__label">{{ 'Fallback' | t }}</span>
             <select class="au-input au-select" [(ngModel)]="fallbackChoice" name="fallback" [disabled]="!canEdit()">
-              <option value="">Automatic (any other provider with a key)</option>
-              @for (o of options(); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+              <option value="">{{ 'Automatic (any other provider with a key)' | t }}</option>
+              @for (o of options(); track o.value) { <option [value]="o.value">{{ o.label | t }}</option> }
             </select>
           </label>
           <div class="aip__actions">
-            <button class="au-btn au-btn--primary" type="button" (click)="saveUses()" [disabled]="!canEdit() || saving()">{{ saving() ? 'Saving…' : 'Save per-use models' }}</button>
+            <button class="au-btn au-btn--primary" type="button" (click)="saveUses()" [disabled]="!canEdit() || saving()">{{ (saving() ? 'Saving…' : 'Save per-use models') | t }}</button>
           </div>
         </div>
       }
-      @if (!canEdit()) { <p class="aip__sub">Only workspace admins can change the model.</p> }
+      @if (!canEdit()) { <p class="aip__sub">{{ 'Only workspace admins can change the model.' | t }}</p> }
     </section>
   `,
   styles: [
     `
       .aip { display: flex; flex-direction: column; gap: var(--au-s4); margin-bottom: var(--au-s6); }
       .aip__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--au-s3); flex-wrap: wrap; }
-      .aip__title { font-size: var(--au-fs-section); font-weight: 600; }
+      .aip__title { font-size: var(--au-fs-section); font-weight: 500; }
       .aip__sub { color: var(--au-muted); font-size: var(--au-fs-body-sm); }
-      .aip__current { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: var(--au-success-soft); color: var(--au-success); font-size: var(--au-fs-caption); font-weight: 500; }
+      .aip__current { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--au-success-soft); color: var(--au-success); font-size: var(--au-fs-caption); font-weight: 500; }
       .aip__current.is-default { background: var(--au-surface-2); color: var(--au-muted); }
       .aip__dot { width: 6px; height: 6px; border-radius: 3px; background: currentColor; }
       .aip__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--au-s3); }
       .aip__card { display: flex; flex-direction: column; gap: var(--au-s1); padding: var(--au-s4); border: 1px solid var(--au-border); border-radius: 12px; background: var(--au-surface-hover); color: var(--au-text); font: inherit; text-align: left; cursor: pointer; }
       .aip__card:disabled { cursor: not-allowed; opacity: 0.6; }
-      .aip__card[aria-checked='true'] { border-color: var(--au-brand); box-shadow: 0 0 0 3px var(--au-brand-soft); }
+      .aip__card[aria-checked='true'] { border-color: var(--au-text); box-shadow: inset 0 0 0 1px var(--au-text); background: var(--au-surface-solid); }
       .aip__card-top { display: flex; align-items: center; justify-content: space-between; gap: var(--au-s2); }
       .aip__key { font-size: var(--au-fs-caption); color: var(--au-muted); }
       .aip__key.is-on { color: var(--au-success); }
