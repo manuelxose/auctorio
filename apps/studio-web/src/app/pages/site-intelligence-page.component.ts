@@ -52,19 +52,17 @@ const SEO_LABELS: Record<string, { name: string; type: string; action: string }>
   selector: 'app-site-intelligence-page',
   standalone: true,
   imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent, OnboardingTimelineComponent, SeoOverviewComponent, SeoKeywordsComponent, SeoPerformanceComponent],
-  styleUrls: ['./site-intelligence-profile.css', './site-intelligence-sections.css'],
+  styles: [`.si-share { display: grid; grid-template-columns: 5ch minmax(60px, 1fr); align-items: center; gap: 8px; min-width: 120px; }`],
   template: `
-    <section class="au-page">
-      <header class="profile-reference">
-        <div class="page-head">
-          <div>
-            <h1>{{ 'Site Intelligence' | t }}</h1>
-            <p>{{ 'Qué sabe Auctorio del sitio, con qué evidencia y cómo influye en sus contenidos.' | t }}</p>
-          </div>
-          <div class="head-actions" *ngIf="!seoTab">
-            <button class="btn small" type="button" [disabled]="loading" (click)="load()"><app-icon name="refresh"></app-icon> {{ 'Actualizar datos' | t }}</button>
-            <button class="btn small primary" type="button" *ngIf="canIndex" [disabled]="busy" (click)="indexSite()"><app-icon name="scan"></app-icon> {{ busy ? 'Leyendo el sitio…' : 'Leer el sitio' }}</button>
-          </div>
+    <section class="au-page advanced-page">
+      <header class="au-page__header">
+        <div>
+          <h1 class="au-page__title">{{ 'Site Intelligence' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Qué sabe Auctorio del sitio, con qué evidencia y cómo influye en sus contenidos.' | t }}</p>
+        </div>
+        <div class="au-page__actions" *ngIf="!seoTab">
+          <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="loading" (click)="load()"><app-icon name="refresh"></app-icon>{{ 'Actualizar datos' | t }}</button>
+          <button class="au-btn au-btn--primary au-btn--sm" type="button" *ngIf="canIndex" [disabled]="busy" (click)="indexSite()"><app-icon name="scan"></app-icon>{{ (busy ? 'Leyendo el sitio…' : 'Leer el sitio') | t }}</button>
         </div>
       </header>
       <div class="au-banner au-banner--error" *ngIf="loadError && !seoTab" role="alert">
@@ -78,354 +76,328 @@ const SEO_LABELS: Record<string, { name: string; type: string; action: string }>
         <span class="au-banner__text">{{ overview?.profile?.warnings?.join(' · ') }}</span>
       </div>
 
-      <div class="advanced-page" *ngIf="seoTab">
+      <ng-container *ngIf="seoTab">
         <app-seo-overview *ngIf="tab === 'overview'" />
         <app-seo-keywords *ngIf="tab === 'keywords'" />
         <app-seo-performance *ngIf="tab === 'performance'" />
-      </div>
+      </ng-container>
 
-      <div class="profile-reference" *ngIf="tab === 'seo'">
-        <div class="section-note"><app-icon name="info"></app-icon><span><strong>{{ 'Señales del inventario propio.' | t }}</strong> {{ 'Las cifras corresponden a páginas analizadas por Auctorio. Los resultados en Google están en Rendimiento.' | t }}</span></div>
-        <dl class="kpis" [attr.aria-label]="'Métricas SEO' | t">
-          <div class="kpi"><dt class="top"><app-icon name="warning"></app-icon>{{ 'Señales abiertas' | t }}</dt><dd class="number">{{ seoOpenCount }}</dd><dd class="foot">{{ 'Agrupadas por causa' | t }}</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="content"></app-icon>{{ 'Páginas inventariadas' | t }}</dt><dd class="number">{{ (overview?.totalPages ?? 0) | number }}</dd><dd class="foot">{{ 'Inventario del sitio' | t }}</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="activity"></app-icon>{{ 'Señales de alcance alto' | t }}</dt><dd class="number">{{ seoHighCount }}</dd><dd class="foot">{{ 'Al menos la mitad de la muestra' | t }}</dd></div>
+      <ng-container *ngIf="tab === 'seo'">
+        <p class="advanced-note"><app-icon name="info"></app-icon><span>{{ 'Problemas encontrados en las páginas que Auctorio ha leído. Los resultados en Google están en Rendimiento, y el SEO de cada artículo se corrige en su editor.' | t }}</span></p>
+        <dl class="advanced-kpis" [attr.aria-label]="'Métricas SEO' | t">
+          <div class="au-stat" [class.advanced-stat--warning]="seoHighCount > 0"><dt class="au-stat__label">{{ 'Señales de alcance alto' | t }}</dt><dd class="au-stat__value">{{ seoHighCount }}</dd><dd class="au-stat__note">{{ 'Al menos la mitad de la muestra' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Señales abiertas' | t }}</dt><dd class="au-stat__value">{{ seoOpenCount }}</dd><dd class="au-stat__note">{{ 'Agrupadas por causa' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Páginas inventariadas' | t }}</dt><dd class="au-stat__value">{{ (overview?.totalPages ?? 0) | number }}</dd><dd class="au-stat__note">{{ 'Inventario del sitio' | t }}</dd></div>
         </dl>
-        <div class="stack">
-          <section class="card">
-            <div class="card-header"><div><h2>{{ 'Salud SEO y mejoras' | t }}</h2><p>{{ 'Consulta la muestra de páginas afectadas por cada señal' | t }}</p></div>
-              <button class="btn small primary" type="button" [disabled]="loading" (click)="load()"><app-icon name="refresh"></app-icon>{{ 'Comprobar señales' | t }}</button>
-            </div>
-            <form class="filter-bar" (ngSubmit)="seoQuery = seoSearch">
-              <label class="search"><app-icon name="search"></app-icon><input class="input" type="search" name="seoSearch" [attr.aria-label]="'Buscar señal SEO' | t" [placeholder]="'Buscar señal SEO…' | t" [(ngModel)]="seoSearch" /></label>
-              <select class="input filter-select" name="seoImpact" [attr.aria-label]="'Alcance en la muestra' | t" [(ngModel)]="seoImpact">
-                <option value="">{{ 'Todos los alcances' | t }}</option><option value="Alto">{{ 'Alto' | t }}</option><option value="Medio">{{ 'Medio' | t }}</option><option value="Bajo">{{ 'Bajo' | t }}</option>
-              </select>
-              <button class="btn small" type="submit">{{ 'Filtrar' | t }}</button>
-            </form>
-            <div class="table-wrap" role="region" [attr.aria-label]="'Señales SEO del sitio' | t" tabindex="0" *ngIf="filteredSeoSignals.length; else noSeo">
-              <table class="table">
-                <thead><tr><th>{{ 'Señal' | t }}</th><th>{{ 'Tipo' | t }}</th><th>{{ 'Páginas afectadas' | t }}</th><th>{{ 'Alcance' | t }}</th><th><span class="au-visually-hidden">{{ 'Acción' | t }}</span></th></tr></thead>
-                <tbody>
-                  <ng-container *ngFor="let signal of filteredSeoSignals; trackBy: seoSignalKey">
-                    <tr>
-                      <td><strong>{{ signal.name }}</strong></td><td>{{ signal.type }}</td><td>{{ signal.count }} / {{ signal.of }}</td>
-                      <td><span class="badge" [class.danger]="signal.reach === 'Alto'" [class.warning]="signal.reach === 'Medio'">{{ signal.reach }}</span></td>
-                      <td class="actions"><button class="btn small" type="button" [attr.aria-expanded]="openSeoSignal === signal.id" (click)="openSeoSignal = openSeoSignal === signal.id ? null : signal.id">{{ 'Inspeccionar' | t }}</button></td>
-                    </tr>
-                    <tr *ngIf="openSeoSignal === signal.id"><td colspan="5"><p>{{ signal.action }}</p><ul *ngIf="signal.samples.length"><li *ngFor="let url of signal.samples"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a></li></ul></td></tr>
-                  </ng-container>
-                </tbody>
-              </table>
-            </div>
-            <ng-template #noSeo><p class="profile-muted">{{ overview?.seoSignals?.[0]?.of ? 'Ninguna señal coincide con los filtros.' : 'Lee el sitio para obtener señales SEO.' }}</p></ng-template>
-          </section>
-          <section class="card">
-            <div class="card-header"><div><h2>{{ 'Qué no debe duplicarse' | t }}</h2><p>{{ 'SEO para el contenido frente a SEO técnico' | t }}</p></div></div>
-            <div class="grid2">
-              <div class="callout"><h3>{{ 'Señales de sitio' | t }}</h3><p>{{ 'Consulta aquí el inventario, las causas y las páginas afectadas.' | t }}</p></div>
-              <div class="callout"><h3>{{ 'SEO de un artículo' | t }}</h3><p>{{ 'El slug, los metadatos y los enlaces se corrigen en el editor del artículo.' | t }}</p></div>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <div class="profile-reference" *ngIf="tab === 'profile' && (overview || draft)">
-        <div class="split">
-          <div class="stack">
-            <section class="card" *ngIf="overview as data" aria-labelledby="site-profile-identity">
-              <div class="card-header">
-                <div><h2 id="site-profile-identity">{{ 'Identidad detectada' | t }}</h2><p>{{ 'Conclusiones del último análisis · solo lectura' | t }}</p></div>
-                <span class="badge ok" *ngIf="data.profile"><app-icon name="check"></app-icon> {{ 'Información del sitio' | t }}</span>
-              </div>
-              <ng-container *ngIf="data.profile as p; else missingIdentity">
-                <div class="callout success"><h3>{{ data.site.name }}</h3><p>{{ p.brandSummary || 'Aún no hay un resumen del sitio.' }}</p></div>
-                <div class="split-stats">
-                  <div class="split-stat"><b>{{ data.totalPages | number }}</b><small>{{ 'Páginas inventariadas' | t }}</small></div>
-                  <div class="split-stat"><b>{{ p.confidence !== null ? (p.confidence * 100 | number:'1.0-0') + '%' : '—' }}</b><small>{{ 'Confianza de perfil' | t }}</small></div>
-                  <div class="split-stat"><b>{{ (p.indexedAt || data.lastRun | date:'d MMM':undefined:'es') || '—' }}</b><small>{{ 'Última lectura' | t }}</small></div>
-                </div>
-                <dl class="metrics">
-                  <div class="metric-line"><dt class="metric-label">{{ 'Público detectado' | t }}</dt><dd>{{ p.detectedAudience || '—' }}</dd></div>
-                  <div class="metric-line"><dt class="metric-label">{{ 'Idioma principal' | t }}</dt><dd>{{ p.detectedLanguage || '—' }}</dd></div>
-                  <div class="metric-line"><dt class="metric-label">{{ 'Temas principales' | t }}</dt><dd>{{ p.mainTopics.join(', ') || '—' }}</dd></div>
-                </dl>
-                <details class="profile-extra">
-                  <summary>{{ 'Más datos detectados' | t }}</summary>
-                  <dl class="metrics">
-                    <div class="metric-line"><dt class="metric-label">{{ 'Tono' | t }}</dt><dd>{{ p.editorialTone || '—' }}</dd></div>
-                    <div class="metric-line"><dt class="metric-label">{{ 'Tipo de sitio' | t }}</dt><dd>{{ p.detectedSiteType || '—' }}</dd></div>
-                    <div class="metric-line"><dt class="metric-label">{{ 'Longitud habitual' | t }}</dt><dd>{{ p.commonArticleLength ? p.commonArticleLength + ' palabras' : '—' }}</dd></div>
-                    <div class="metric-line" *ngFor="let group of topicGroups"><dt class="metric-label">{{ group.label | t }}</dt><dd>{{ group.items.join(', ') }}</dd></div>
-                  </dl>
-                  <button class="btn small" type="button" [disabled]="busy" (click)="crawlChanged()">{{ 'Leer cambios' | t }}</button>
-                </details>
-              </ng-container>
-              <ng-template #missingIdentity>
-                <p>{{ 'Lee el sitio para obtener un perfil a partir de sus páginas.' | t }}</p>
-                <button class="btn small" type="button" [disabled]="busy" (click)="crawlChanged()">{{ 'Leer cambios' | t }}</button>
-              </ng-template>
-            </section>
-
-            <section class="card" *ngIf="draft" aria-labelledby="site-profile-strategy">
-              <div class="card-header">
-                <div><h2 id="site-profile-strategy">{{ layers?.approved ? 'Estrategia editorial aprobada' : 'Estrategia editorial' }}</h2><p>{{ 'Campos que guían la planificación y la redacción' | t }}</p></div>
-                <span class="badge purple">{{ 'Configurable' | t }}</span>
-              </div>
-              <form class="stack" (ngSubmit)="save()">
-                <div class="fields">
-                  <label class="profile-field" *ngFor="let field of profileFields">
-                    <span>{{ field.label | t }}</span>
-                    <input class="input" type="text" [name]="field.key" [attr.aria-label]="field.label" [ngModel]="field.kind === 'list' ? csv(draft[field.key]) : draft[field.key] ?? ''" (ngModelChange)="field.kind === 'list' ? setList(field.key, $event) : setText(field.key, $event)" />
-                  </label>
-                </div>
-                <label class="profile-field">
-                  <span>{{ 'Restricciones editoriales' | t }}</span>
-                  <textarea class="textarea" rows="2" name="editorialRestrictions" [attr.aria-label]="'Restricciones' | t" [ngModel]="csv(draft.editorialRestrictions)" (ngModelChange)="setList('editorialRestrictions', $event)"></textarea>
-                </label>
-                <div class="form-footer">
-                  <span class="badge" [class.ok]="layers?.approved" [class.warning]="!layers?.approved">{{ layers?.approved ? 'Versión ' + layers?.approved?.version : 'Pendiente de aprobación' }}</span>
-                  <button class="btn primary" type="submit" [disabled]="saving"><app-icon name="check"></app-icon>{{ saving ? 'Guardando…' : 'Guardar nueva versión' }}</button>
-                  <button class="btn ghost" type="button" [disabled]="saving" (click)="resetDraft()">{{ 'Deshacer cambios' | t }}</button>
-                </div>
-                <details class="profile-extra">
-                  <summary>{{ 'Más ajustes de estrategia' | t }}</summary>
-                  <div class="fields">
-                    <label class="profile-field" *ngFor="let field of additionalFields">
-                      <span>{{ field.label | t }} <small>{{ sourceLabel(field.key) | t }}</small></span>
-                      <textarea class="textarea" [name]="field.key" [attr.aria-label]="field.label" rows="2" [ngModel]="field.kind === 'list' ? csv(draft[field.key]) : draft[field.key] ?? ''" (ngModelChange)="field.kind === 'list' ? setList(field.key, $event) : setText(field.key, $event)"></textarea>
-                    </label>
-                    <label class="profile-field"><span>{{ 'Nota de versión' | t }}</span><input class="input" type="text" name="note" [(ngModel)]="note" /></label>
-                  </div>
-                  <button class="btn small" type="button" [disabled]="saving" (click)="regenerate()">{{ 'Actualizar sugerencias' | t }}</button>
-                </details>
-                <p class="au-error" role="alert" *ngIf="strategyError">{{ strategyError }}</p>
-              </form>
-            </section>
+        <section class="au-panel au-panel--padded" aria-labelledby="si-seo">
+          <div class="advanced-card-header advanced-card-header--row">
+            <div><h2 class="au-panel__title" id="si-seo">{{ 'Salud SEO y mejoras' | t }}</h2><p>{{ 'Cada señal agrupa las páginas afectadas por la misma causa' | t }}</p></div>
+            <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="loading" (click)="load()"><app-icon name="refresh"></app-icon>{{ 'Comprobar señales' | t }}</button>
           </div>
+          <form class="au-toolbar advanced-filter-bar" role="search" (ngSubmit)="seoQuery = seoSearch">
+            <label class="au-search au-flex-1"><app-icon name="search"></app-icon><input class="au-search__input" type="search" name="seoSearch" [attr.aria-label]="'Buscar señal SEO' | t" [placeholder]="'Buscar señal SEO…' | t" [(ngModel)]="seoSearch" /></label>
+            <select class="au-select" name="seoImpact" [attr.aria-label]="'Alcance en la muestra' | t" [(ngModel)]="seoImpact">
+              <option value="">{{ 'Todos los alcances' | t }}</option><option value="Alto">{{ 'Alto' | t }}</option><option value="Medio">{{ 'Medio' | t }}</option><option value="Bajo">{{ 'Bajo' | t }}</option>
+            </select>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="submit">{{ 'Filtrar' | t }}</button>
+          </form>
+          <div class="au-panel au-table-wrap au-table-wrap--scrollable" role="region" [attr.aria-label]="'Señales SEO del sitio' | t" tabindex="0" *ngIf="filteredSeoSignals.length; else noSeo">
+            <table class="au-table au-table--hover au-table--keep-columns">
+              <thead><tr><th scope="col">{{ 'Señal' | t }}</th><th scope="col">{{ 'Tipo' | t }}</th><th scope="col" class="au-num">{{ 'Páginas afectadas' | t }}</th><th scope="col">{{ 'Alcance' | t }}</th><th scope="col" class="au-table__actions"><span class="au-visually-hidden">{{ 'Acción' | t }}</span></th></tr></thead>
+              <tbody>
+                <ng-container *ngFor="let signal of filteredSeoSignals; trackBy: seoSignalKey">
+                  <tr>
+                    <td><strong>{{ signal.name | t }}</strong></td><td>{{ signal.type | t }}</td><td class="au-num">{{ signal.count }} / {{ signal.of }}</td>
+                    <td><span class="au-badge" [ngClass]="signal.reach === 'Alto' ? 'au-badge--danger' : signal.reach === 'Medio' ? 'au-badge--warning' : 'au-badge--neutral'">{{ signal.reach | t }}</span></td>
+                    <td class="au-table__actions"><button class="au-btn au-btn--ghost au-btn--sm" type="button" [attr.aria-expanded]="openSeoSignal === signal.id" (click)="openSeoSignal = openSeoSignal === signal.id ? null : signal.id">{{ (openSeoSignal === signal.id ? 'Cerrar' : 'Inspeccionar') | t }}</button></td>
+                  </tr>
+                  <tr class="advanced-detail-row" *ngIf="openSeoSignal === signal.id"><td colspan="5"><p>{{ signal.action | t }}</p><ul *ngIf="signal.samples.length"><li *ngFor="let url of signal.samples"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a></li></ul></td></tr>
+                </ng-container>
+              </tbody>
+            </table>
+          </div>
+          <ng-template #noSeo><p class="au-muted">{{ (overview?.seoSignals?.[0]?.of ? 'Ninguna señal coincide con los filtros.' : 'Lee el sitio para obtener señales SEO.') | t }}</p></ng-template>
+        </section>
+      </ng-container>
 
-          <aside class="stack" [attr.aria-label]="'Historial y evidencia del sitio' | t">
-            <section class="card" aria-labelledby="site-profile-related">
-              <div class="card-header"><div><h2 id="site-profile-related">{{ 'Qué conservar aquí' | t }}</h2><p>{{ 'Configuración con un único responsable' | t }}</p></div></div>
-              <dl class="metrics">
-                <div class="metric-line"><dt class="metric-label">{{ 'Voz y longitud de los artículos' | t }}</dt><dd><a routerLink="/studio/settings/writing">{{ 'Ajustes de escritura' | t }} <app-icon name="external"></app-icon></a></dd></div>
-                <div class="metric-line"><dt class="metric-label">{{ 'Frecuencia y modos' | t }}</dt><dd><a routerLink="/studio/automation">{{ 'Modo y ritmo' | t }} <app-icon name="external"></app-icon></a></dd></div>
-                <div class="metric-line"><dt class="metric-label">{{ 'Fuentes individuales' | t }}</dt><dd><a class="btn small ghost" routerLink="/studio/sources">{{ 'Fuentes' | t }}</a></dd></div>
-                <div class="metric-line"><dt class="metric-label">{{ 'Mercados y audiencia' | t }}</dt><dd>{{ 'Esta estrategia' | t }}</dd></div>
+      <div class="advanced-split" *ngIf="tab === 'profile' && (overview || draft)">
+        <div class="advanced-stack">
+          <section class="au-panel au-panel--padded" *ngIf="overview as data" aria-labelledby="site-profile-identity">
+            <div class="advanced-card-header"><h2 class="au-panel__title" id="site-profile-identity">{{ 'Identidad detectada' | t }}</h2><p>{{ 'Lo que el último análisis dedujo de tus páginas. Solo lectura' | t }}</p></div>
+            <ng-container *ngIf="data.profile as p; else missingIdentity">
+              <p class="advanced-summary"><strong>{{ data.site.name }}</strong> · {{ p.brandSummary || ('Aún no hay un resumen del sitio.' | t) }}</p>
+              <dl class="au-kv">
+                <dt>{{ 'Páginas inventariadas' | t }}</dt><dd class="au-num">{{ data.totalPages | number }}</dd>
+                <dt>{{ 'Confianza de perfil' | t }}</dt><dd class="au-num">{{ p.confidence !== null ? (p.confidence * 100 | number:'1.0-0') + ' %' : '—' }}</dd>
+                <dt>{{ 'Última lectura' | t }}</dt><dd>{{ (p.indexedAt || data.lastRun | date:'d MMM y':undefined:'es') || '—' }}</dd>
+                <dt>{{ 'Público detectado' | t }}</dt><dd>{{ p.detectedAudience || '—' }}</dd>
+                <dt>{{ 'Idioma principal' | t }}</dt><dd>{{ p.detectedLanguage || '—' }}</dd>
+                <dt>{{ 'Temas principales' | t }}</dt><dd>{{ p.mainTopics.join(', ') || '—' }}</dd>
               </dl>
-              <p class="section-note"><app-icon name="info"></app-icon><span>{{ 'Los valores detectados no se sobrescriben al guardar. Las ediciones crean una versión aprobada separada.' | t }}</span></p>
-            </section>
-
-            <section class="card" *ngIf="selectedSiteId" aria-labelledby="site-profile-history">
-              <div class="card-header"><div><h2 id="site-profile-history">{{ 'Historial de estrategia' | t }}</h2><p>{{ 'Control de cambios y restauración' | t }}</p></div></div>
-              <p class="profile-muted" *ngIf="versionsLoading">{{ 'Cargando versiones…' | t }}</p>
-              <p class="profile-muted" *ngIf="!versionsLoading && !versionsError && !versions.length">{{ 'Aún no hay versiones guardadas.' | t }}</p>
-              <p class="au-error" role="alert" *ngIf="versionsError">{{ versionsError }}</p>
-              <ul class="timeline">
-                <li *ngFor="let version of versions">
-                  <strong>Versión {{ version.version }}</strong><small>{{ version.createdAt | date:'d MMM y':undefined:'es' }}</small>
-                  {{ version.note }}<span *ngIf="version.restoredFromVersion"> · Restaurada desde v{{ version.restoredFromVersion }}</span>
-                  <details>
-                    <summary class="btn small ghost">{{ 'Ver o restaurar' | t }}</summary>
-                    <p *ngIf="version.config.description">{{ version.config.description }}</p>
-                    <button class="btn small" type="button" [disabled]="saving" (click)="restore(version.version)">{{ 'Restaurar' | t }}</button>
-                  </details>
-                </li>
-              </ul>
-            </section>
-
-            <section class="card" *ngIf="overview as data" aria-labelledby="site-profile-evidence">
-              <div class="card-header">
-                <div><h2 id="site-profile-evidence">{{ 'Origen de las conclusiones' | t }}</h2><p>{{ 'No ocultar incertidumbre' | t }}</p></div>
-                <a class="btn small" routerLink="." [queryParams]="{ tab: 'crawl' }">{{ 'Abrir páginas rastreadas' | t }}</a>
-              </div>
-              <dl class="metrics">
-                <div class="metric-line"><dt class="metric-label">{{ 'Evidencia' | t }}</dt><dd>{{ data.extractedPages }} / {{ data.totalPages }} páginas analizadas</dd></div>
-                <div class="metric-line"><dt class="metric-label">{{ 'Prueba de indexación Google' | t }}</dt><dd>{{ 'Sin datos verificados' | t }}</dd></div>
-                <div class="metric-line"><dt class="metric-label">{{ 'Última confirmación humana' | t }}</dt><dd>{{ layers?.approved ? 'Confirmada' : 'Pendiente' }}</dd></div>
-              </dl>
-              <details class="profile-extra">
-                <summary>{{ 'Más datos del rastreo' | t }}</summary>
-                <dl class="metrics">
-                  <div class="metric-line"><dt class="metric-label">{{ 'Grupos temáticos detectados' | t }}</dt><dd>{{ data.profile?.topicClusters?.length ?? 0 }}</dd></div>
-                  <div class="metric-line"><dt class="metric-label">{{ 'Sitemaps leídos' | t }}</dt><dd>{{ healthySitemaps }} / {{ data.sitemaps.length }}</dd></div>
-                  <div class="metric-line"><dt class="metric-label">{{ 'Último análisis' | t }}</dt><dd>{{ (data.lastRun | date:'short') || '—' }}</dd></div>
+              <details class="advanced-more">
+                <summary>{{ 'Más datos detectados' | t }}</summary>
+                <dl class="au-kv">
+                  <dt>{{ 'Tono' | t }}</dt><dd>{{ p.editorialTone || '—' }}</dd>
+                  <dt>{{ 'Tipo de sitio' | t }}</dt><dd>{{ p.detectedSiteType || '—' }}</dd>
+                  <dt>{{ 'Longitud habitual' | t }}</dt><dd>{{ p.commonArticleLength ? p.commonArticleLength + ' palabras' : '—' }}</dd>
+                  <ng-container *ngFor="let group of topicGroups"><dt>{{ group.label | t }}</dt><dd>{{ group.items.join(', ') }}</dd></ng-container>
                 </dl>
-                <a class="btn small ghost" routerLink="." [queryParams]="{ tab: 'pillars' }">{{ 'Ver brechas' | t }}</a>
+                <div class="advanced-actions"><button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy" (click)="crawlChanged()">{{ 'Leer cambios' | t }}</button></div>
               </details>
-            </section>
-          </aside>
+            </ng-container>
+            <ng-template #missingIdentity>
+              <p class="au-muted">{{ 'Lee el sitio para obtener un perfil a partir de sus páginas.' | t }}</p>
+              <div class="advanced-actions"><button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy" (click)="crawlChanged()">{{ 'Leer cambios' | t }}</button></div>
+            </ng-template>
+          </section>
+
+          <section class="au-panel au-panel--padded" *ngIf="draft" aria-labelledby="site-profile-strategy">
+            <div class="advanced-card-header advanced-card-header--row">
+              <div><h2 class="au-panel__title" id="site-profile-strategy">{{ 'Estrategia editorial' | t }}</h2><p>{{ 'Lo que guía la planificación y la redacción. Guardar crea una versión nueva y no toca lo detectado' | t }}</p></div>
+              <span class="au-badge" [ngClass]="layers?.approved ? 'au-badge--success' : 'au-badge--warning'">{{ layers?.approved ? ('Versión' | t) + ' ' + layers?.approved?.version : ('Pendiente de aprobación' | t) }}</span>
+            </div>
+            <form (ngSubmit)="save()">
+              <div class="au-field-grid">
+                <label class="au-field" *ngFor="let field of profileFields">
+                  <span class="au-field__label">{{ field.label | t }}</span>
+                  <input class="au-input" type="text" [name]="field.key" [ngModel]="field.kind === 'list' ? csv(draft[field.key]) : draft[field.key] ?? ''" (ngModelChange)="field.kind === 'list' ? setList(field.key, $event) : setText(field.key, $event)" />
+                </label>
+                <label class="au-field au-field--wide">
+                  <span class="au-field__label">{{ 'Restricciones editoriales' | t }}</span>
+                  <textarea class="au-textarea" rows="2" name="editorialRestrictions" [ngModel]="csv(draft.editorialRestrictions)" (ngModelChange)="setList('editorialRestrictions', $event)"></textarea>
+                </label>
+              </div>
+              <details class="advanced-more">
+                <summary>{{ 'Más ajustes de estrategia' | t }}</summary>
+                <div class="au-field-grid">
+                  <label class="au-field" *ngFor="let field of additionalFields">
+                    <span class="au-field__label">{{ field.label | t }} <span class="au-muted">· {{ sourceLabel(field.key) | t }}</span></span>
+                    <textarea class="au-textarea" [name]="field.key" rows="2" [ngModel]="field.kind === 'list' ? csv(draft[field.key]) : draft[field.key] ?? ''" (ngModelChange)="field.kind === 'list' ? setList(field.key, $event) : setText(field.key, $event)"></textarea>
+                  </label>
+                  <label class="au-field"><span class="au-field__label">{{ 'Nota de versión' | t }}</span><input class="au-input" type="text" name="note" [(ngModel)]="note" /></label>
+                </div>
+                <div class="advanced-actions"><button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="saving" (click)="regenerate()">{{ 'Actualizar sugerencias' | t }}</button></div>
+              </details>
+              <div class="advanced-actions">
+                <button class="au-btn au-btn--primary" type="submit" [disabled]="saving"><app-icon name="check"></app-icon>{{ (saving ? 'Guardando…' : 'Guardar nueva versión') | t }}</button>
+                <button class="au-btn au-btn--ghost" type="button" [disabled]="saving" (click)="resetDraft()">{{ 'Deshacer cambios' | t }}</button>
+              </div>
+              <p class="au-error" role="alert" *ngIf="strategyError">{{ strategyError }}</p>
+            </form>
+          </section>
         </div>
+
+        <aside class="advanced-stack" [attr.aria-label]="'Historial y evidencia del sitio' | t">
+          <section class="au-panel au-panel--padded" *ngIf="overview as data" aria-labelledby="site-profile-evidence">
+            <div class="advanced-card-header advanced-card-header--row">
+              <div><h2 class="au-panel__title" id="site-profile-evidence">{{ 'En qué se basa' | t }}</h2><p>{{ 'Evidencia del último análisis' | t }}</p></div>
+              <a class="au-btn au-btn--ghost au-btn--sm" routerLink="." [queryParams]="{ tab: 'crawl' }">{{ 'Ver páginas' | t }}</a>
+            </div>
+            <dl class="au-kv">
+              <dt>{{ 'Páginas analizadas' | t }}</dt><dd class="au-num">{{ data.extractedPages | number }} / {{ data.totalPages | number }}</dd>
+              <dt>{{ 'Sitemaps leídos' | t }}</dt><dd class="au-num">{{ healthySitemaps }} / {{ data.sitemaps.length }}</dd>
+              <dt>{{ 'Grupos temáticos' | t }}</dt><dd class="au-num">{{ data.profile?.topicClusters?.length ?? 0 }}</dd>
+              <dt>{{ 'Indexación en Google' | t }}</dt><dd>{{ 'Sin datos verificados' | t }}</dd>
+              <dt>{{ 'Revisado por una persona' | t }}</dt><dd>{{ (layers?.approved ? 'Sí' : 'Pendiente') | t }}</dd>
+            </dl>
+          </section>
+
+          <section class="au-panel au-panel--padded" *ngIf="selectedSiteId" aria-labelledby="site-profile-history">
+            <div class="advanced-card-header"><h2 class="au-panel__title" id="site-profile-history">{{ 'Versiones de la estrategia' | t }}</h2><p>{{ 'Puedes volver a cualquiera' | t }}</p></div>
+            <p class="au-muted" *ngIf="versionsLoading">{{ 'Cargando versiones…' | t }}</p>
+            <p class="au-muted" *ngIf="!versionsLoading && !versionsError && !versions.length">{{ 'Aún no hay versiones guardadas.' | t }}</p>
+            <p class="au-error" role="alert" *ngIf="versionsError">{{ versionsError }}</p>
+            <ul class="advanced-row-list" *ngIf="versions.length">
+              <li *ngFor="let version of versions">
+                <div>
+                  <strong>{{ 'Versión' | t }} {{ version.version }}</strong> <span class="au-muted">· {{ version.createdAt | date:'d MMM y':undefined:'es' }}</span>
+                  <p *ngIf="version.note || version.restoredFromVersion">{{ version.note }}<span *ngIf="version.restoredFromVersion"> · {{ 'Restaurada desde' | t }} v{{ version.restoredFromVersion }}</span></p>
+                </div>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="saving" (click)="restore(version.version)">{{ 'Restaurar' | t }}</button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="au-panel au-panel--padded" aria-labelledby="site-profile-related">
+            <div class="advanced-card-header"><h2 class="au-panel__title" id="site-profile-related">{{ 'Se ajusta en otro sitio' | t }}</h2><p>{{ 'También influye en lo que se escribe' | t }}</p></div>
+            <dl class="au-kv">
+              <dt>{{ 'Voz y longitud' | t }}</dt><dd><a routerLink="/studio/settings/writing">{{ 'Ajustes de escritura' | t }}</a></dd>
+              <dt>{{ 'Frecuencia y modos' | t }}</dt><dd><a routerLink="/studio/automation">{{ 'Modo y ritmo' | t }}</a></dd>
+              <dt>{{ 'Fuentes individuales' | t }}</dt><dd><a routerLink="/studio/sources">{{ 'Fuentes' | t }}</a></dd>
+            </dl>
+          </section>
+        </aside>
       </div>
 
-      <div class="profile-reference stack" *ngIf="tab === 'pillars'">
-        <dl class="kpis" [attr.aria-label]="'Métricas de pilares' | t">
-          <div class="kpi"><dt class="top"><app-icon name="layers"></app-icon>{{ 'Pilares activos' | t }}</dt><dd class="number">{{ activePillarCount }}</dd><dd class="foot">{{ 'Guían el plan editorial' | t }}</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="content"></app-icon>{{ 'Páginas asignadas' | t }}</dt><dd class="number">{{ pillarPageTotal | number }}</dd><dd class="foot">{{ 'Suma por pilares' | t }}</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="search"></app-icon>{{ 'Brechas detectadas' | t }}</dt><dd class="number">{{ overview?.opportunities?.length ?? 0 }}</dd><dd class="foot">{{ 'Requieren validación humana' | t }}</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="check"></app-icon>{{ 'Última estrategia' | t }}</dt><dd class="number">{{ layers?.approved ? 'v' + layers?.approved?.version : '—' }}</dd><dd class="foot">{{ 'Versionada y editable' | t }}</dd></div>
+      <div class="advanced-stack" *ngIf="tab === 'pillars'">
+        <dl class="advanced-kpis" [attr.aria-label]="'Métricas de pilares' | t">
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Pilares activos' | t }}</dt><dd class="au-stat__value">{{ activePillarCount }}</dd><dd class="au-stat__note">{{ 'Guían el plan editorial' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Páginas asignadas' | t }}</dt><dd class="au-stat__value">{{ pillarPageTotal | number }}</dd><dd class="au-stat__note">{{ 'Suma por pilares' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Brechas detectadas' | t }}</dt><dd class="au-stat__value">{{ overview?.opportunities?.length ?? 0 }}</dd><dd class="au-stat__note">{{ 'Requieren validación humana' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Última estrategia' | t }}</dt><dd class="au-stat__value">{{ layers?.approved ? 'v' + layers?.approved?.version : '—' }}</dd><dd class="au-stat__note">{{ 'Versionada y editable' | t }}</dd></div>
         </dl>
-        <section class="card" *ngIf="draft as strategy">
-          <div class="card-header">
-            <div><h2>{{ 'Pilares de contenido' | t }}</h2><p>{{ 'Temas e intención editorial que guían el plan' | t }}</p></div>
-            <button class="btn small primary" type="button" (click)="addPillar()"><app-icon name="plus"></app-icon>{{ 'Añadir pilar' | t }}</button>
+        <section class="au-panel au-panel--padded" *ngIf="draft as strategy" aria-labelledby="si-pillars">
+          <div class="advanced-card-header advanced-card-header--row">
+            <div><h2 class="au-panel__title" id="si-pillars">{{ 'Pilares de contenido' | t }}</h2><p>{{ 'Temas e intención editorial que guían el plan. Los cambios se aplican al guardar' | t }}</p></div>
+            <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="addPillar()"><app-icon name="plus"></app-icon>{{ 'Añadir pilar' | t }}</button>
           </div>
-          <div class="pillars">
-            <article class="pillar" *ngFor="let p of strategy.pillars; let i = index">
-              <div class="pillar-h">
-                <div><h3>{{ p.name || 'Nuevo pilar' }}</h3><p *ngIf="p.description">{{ p.description }}</p></div>
-                <span class="badge" [class.ok]="p.included" [class.warning]="!p.included">{{ p.included ? 'En el plan' : 'Excluido' }}</span>
-              </div>
-              <div class="meter" role="meter" [attr.aria-label]="'Cuota del plan' | t" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="p.included ? share(p) : 0"><span [style.width.%]="p.included ? share(p) : 0"></span></div>
-              <div class="pillar-foot"><span>{{ pillarPages(p) }} páginas · {{ p.included ? share(p) : 0 }} % del plan</span><strong>{{ pillarGaps(p) }} brechas</strong></div>
-              <div class="tag-list" *ngIf="p.subtopics.length || p.keywords.length"><span *ngFor="let topic of p.subtopics.length ? p.subtopics : p.keywords">{{ topic }}</span></div>
-              <div class="form-footer">
-                <button class="btn small" type="button" [attr.aria-expanded]="editingPillar === p" (click)="editingPillar = editingPillar === p ? null : p">{{ 'Editar pilar' | t }}</button>
-                <button class="btn small ghost" type="button" (click)="p.included = !p.included">{{ p.included ? 'Excluir' : 'Incluir' }}</button>
-                <button class="btn small ghost" type="button" (click)="investigate(p)" [disabled]="!p.clusterSlug">{{ 'Ver brechas' | t }}</button>
-              </div>
-              <div class="profile-extra" *ngIf="editingPillar === p">
-                <div class="fields">
-                  <label class="profile-field"><span>{{ 'Nombre' | t }}</span><input class="input" type="text" [(ngModel)]="p.name" /></label>
-                  <label class="profile-field"><span>{{ 'Peso en el plan' | t }}</span><input class="input" type="number" min="0" max="10" step="0.1" [(ngModel)]="p.weight" [disabled]="!p.included" /></label>
-                  <label class="profile-field"><span>{{ 'Descripción' | t }}</span><textarea class="textarea" rows="2" [(ngModel)]="p.description"></textarea></label>
-                  <label class="profile-field"><span>{{ 'Subtemas separados por comas' | t }}</span><textarea class="textarea" rows="2" [ngModel]="csv(p.subtopics)" (ngModelChange)="p.subtopics = split($event)"></textarea></label>
-                </div>
-                <div class="form-footer">
-                  <span class="badge">{{ pillarLabel(i) | t }}</span>
-                  <a class="btn small" routerLink="/studio/plan" [queryParams]="{ pillar: p.name }">{{ 'Generar propuestas' | t }}</a>
-                  <button class="btn small ghost" type="button" (click)="removePillar(i)">{{ 'Eliminar pilar' | t }}</button>
-                </div>
-              </div>
-              <div class="profile-extra" *ngIf="coverage && coverageFor === p.clusterSlug">
-                <strong>{{ coverage.cluster.pagesCount }} páginas del sitio</strong>
-                <ul><li *ngFor="let c of coverage.coverage">{{ c.subtopic }}: {{ c.pagesCovering }} páginas</li></ul>
-                <p *ngIf="coverage.gaps.length">Brechas: {{ coverage.gaps.join(', ') }}</p>
-                <p *ngIf="!coverage.gaps.length && coverage.coverage.length">{{ 'No se encontraron brechas en los subtemas.' | t }}</p>
-                <ul><li *ngFor="let pg of coverage.pages.slice(0, 8)"><a [href]="pg.url" target="_blank" rel="noopener">{{ pg.title || pg.url }}</a></li></ul>
-              </div>
-            </article>
+          <div class="au-panel au-table-wrap au-table-wrap--scrollable" role="region" [attr.aria-label]="'Pilares de contenido' | t" tabindex="0" *ngIf="strategy.pillars.length; else noPillars">
+            <table class="au-table au-table--keep-columns">
+              <thead><tr><th scope="col">{{ 'Pilar' | t }}</th><th scope="col">{{ 'Cuota del plan' | t }}</th><th scope="col" class="au-num">{{ 'Páginas' | t }}</th><th scope="col" class="au-num">{{ 'Brechas' | t }}</th><th scope="col">{{ 'Estado' | t }}</th><th scope="col" class="au-table__actions"><span class="au-visually-hidden">{{ 'Acciones' | t }}</span></th></tr></thead>
+              <tbody>
+                <ng-container *ngFor="let p of strategy.pillars; let i = index">
+                  <tr [class.is-selected]="editingPillar === p">
+                    <td>
+                      <strong>{{ p.name || ('Nuevo pilar' | t) }}</strong>
+                      <span class="au-cell-title__meta" *ngIf="p.description">{{ p.description }}</span>
+                      <span class="au-cell-title__meta" *ngIf="p.subtopics.length || p.keywords.length">{{ (p.subtopics.length ? p.subtopics : p.keywords).slice(0, 6).join(' · ') }}</span>
+                    </td>
+                    <td><div class="si-share"><span class="au-num">{{ p.included ? share(p) : 0 }} %</span><div class="au-progress" role="meter" [attr.aria-label]="'Cuota del plan' | t" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="p.included ? share(p) : 0"><span class="au-progress__bar" [style.width.%]="p.included ? share(p) : 0"></span></div></div></td>
+                    <td class="au-num">{{ pillarPages(p) }}</td>
+                    <td class="au-num">{{ pillarGaps(p) }}</td>
+                    <td><span class="au-badge" [ngClass]="p.included ? 'au-badge--success' : 'au-badge--neutral'">{{ (p.included ? 'En el plan' : 'Excluido') | t }}</span></td>
+                    <td class="au-table__actions">
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" [attr.aria-expanded]="editingPillar === p" (click)="editingPillar = editingPillar === p ? null : p">{{ 'Editar' | t }}</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="investigate(p)" [disabled]="!p.clusterSlug">{{ 'Cobertura' | t }}</button>
+                    </td>
+                  </tr>
+                  <tr class="advanced-detail-row" *ngIf="editingPillar === p">
+                    <td colspan="6">
+                      <div class="au-field-grid">
+                        <label class="au-field"><span class="au-field__label">{{ 'Nombre' | t }}</span><input class="au-input" type="text" [(ngModel)]="p.name" /></label>
+                        <label class="au-field"><span class="au-field__label">{{ 'Peso en el plan' | t }}</span><input class="au-input" type="number" min="0" max="10" step="0.1" [(ngModel)]="p.weight" [disabled]="!p.included" /></label>
+                        <label class="au-field"><span class="au-field__label">{{ 'Descripción' | t }}</span><textarea class="au-textarea" rows="2" [(ngModel)]="p.description"></textarea></label>
+                        <label class="au-field"><span class="au-field__label">{{ 'Subtemas separados por comas' | t }}</span><textarea class="au-textarea" rows="2" [ngModel]="csv(p.subtopics)" (ngModelChange)="p.subtopics = split($event)"></textarea></label>
+                      </div>
+                      <div class="advanced-actions">
+                        <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="p.included = !p.included">{{ (p.included ? 'Excluir del plan' : 'Incluir en el plan') | t }}</button>
+                        <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/plan" [queryParams]="{ pillar: p.name }">{{ 'Generar propuestas' | t }}</a>
+                        <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="removePillar(i)">{{ 'Eliminar pilar' | t }}</button>
+                        <span class="au-muted">{{ pillarLabel(i) | t }}</span>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr class="advanced-detail-row" *ngIf="coverage && coverageFor === p.clusterSlug">
+                    <td colspan="6">
+                      <p><strong>{{ coverage.cluster.pagesCount }} {{ 'páginas del sitio' | t }}</strong></p>
+                      <ul><li *ngFor="let c of coverage.coverage">{{ c.subtopic }}: {{ c.pagesCovering }} {{ 'páginas' | t }}</li></ul>
+                      <p *ngIf="coverage.gaps.length">{{ 'Brechas' | t }}: {{ coverage.gaps.join(', ') }}</p>
+                      <p *ngIf="!coverage.gaps.length && coverage.coverage.length">{{ 'No se encontraron brechas en los subtemas.' | t }}</p>
+                      <ul><li *ngFor="let pg of coverage.pages.slice(0, 8)"><a [href]="pg.url" target="_blank" rel="noopener">{{ pg.title || pg.url }}</a></li></ul>
+                    </td>
+                  </tr>
+                </ng-container>
+              </tbody>
+            </table>
           </div>
-          <p class="profile-muted" *ngIf="!strategy.pillars.length">{{ 'Lee el sitio para detectar temas o añade un pilar.' | t }}</p>
-          <details class="profile-extra" *ngIf="unlinkedClusters.length">
+          <ng-template #noPillars><p class="au-muted">{{ 'Lee el sitio para detectar temas o añade un pilar.' | t }}</p></ng-template>
+          <details class="advanced-more" *ngIf="unlinkedClusters.length">
             <summary>{{ 'Otros temas detectados' | t }}</summary>
-            <button class="btn small ghost" type="button" *ngFor="let c of unlinkedClusters" (click)="addPillar(c.name, c.slug, c.keywords)">+ {{ c.name }}</button>
+            <div class="advanced-actions"><button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngFor="let c of unlinkedClusters" (click)="addPillar(c.name, c.slug, c.keywords)"><app-icon name="plus"></app-icon>{{ c.name }}</button></div>
           </details>
-          <div class="form-footer">
-            <button class="btn primary" type="button" [disabled]="saving" (click)="save()">{{ saving ? 'Guardando…' : 'Guardar nueva versión' }}</button>
-            <button class="btn ghost" type="button" [disabled]="saving" (click)="resetDraft()">{{ 'Deshacer cambios' | t }}</button>
+          <div class="advanced-actions">
+            <button class="au-btn au-btn--primary" type="button" [disabled]="saving" (click)="save()">{{ (saving ? 'Guardando…' : 'Guardar nueva versión') | t }}</button>
+            <button class="au-btn au-btn--ghost" type="button" [disabled]="saving" (click)="resetDraft()">{{ 'Deshacer cambios' | t }}</button>
           </div>
           <p class="au-error" *ngIf="strategyError" role="alert">{{ strategyError }}</p>
         </section>
-        <section class="card">
-          <div class="card-header"><div><h2>{{ 'Brechas que merecen investigación' | t }}</h2><p>{{ 'Oportunidades inferidas del inventario propio' | t }}</p></div></div>
-          <ul class="row-list" *ngIf="overview?.opportunities?.length; else noGaps">
+        <section class="au-panel au-panel--padded" aria-labelledby="si-gaps">
+          <div class="advanced-card-header"><h2 class="au-panel__title" id="si-gaps">{{ 'Brechas que merecen investigación' | t }}</h2><p>{{ 'Subtemas de tus pilares que el sitio aún no cubre' | t }}</p></div>
+          <ul class="advanced-row-list" *ngIf="overview?.opportunities?.length; else noGaps">
             <li *ngFor="let gap of overview?.opportunities">
-              <div class="row-main"><span class="row-icon"><app-icon name="sparkles"></app-icon></span><div><strong class="row-title">{{ gap.subtopic }}</strong><p class="row-desc">{{ gap.pillar }} · {{ gap.pagesRead }} páginas analizadas · Confianza {{ confidenceLabels[gap.confidence] }}</p></div></div>
-              <a class="btn primary small" routerLink="/studio/plan" [queryParams]="{ pillar: gap.pillar }">{{ 'Enviar al plan' | t }}</a>
+              <div><strong>{{ gap.subtopic }}</strong><p>{{ gap.pillar }} · {{ gap.pagesRead }} {{ 'páginas analizadas' | t }} · {{ 'Confianza' | t }} {{ confidenceLabels[gap.confidence] | t }}</p></div>
+              <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/plan" [queryParams]="{ pillar: gap.pillar }">{{ 'Enviar al plan' | t }}</a>
             </li>
           </ul>
-          <ng-template #noGaps><p class="profile-muted">{{ overview?.opportunitiesBasis === 'detected-keywords' ? 'Añade subtemas a los pilares para poder detectar brechas.' : 'No se encontraron brechas en las páginas analizadas.' }}</p></ng-template>
+          <ng-template #noGaps><p class="au-muted">{{ (overview?.opportunitiesBasis === 'detected-keywords' ? 'Añade subtemas a los pilares para poder detectar brechas.' : 'No se encontraron brechas en las páginas analizadas.') | t }}</p></ng-template>
         </section>
       </div>
 
-      <div class="profile-reference" *ngIf="tab === 'crawl' && overview as data">
-        <div class="section-note"><app-icon name="info"></app-icon><span>{{ 'El rastreo descubre y analiza páginas.' | t }} <strong>{{ 'La indexación en Google se consulta en Search Console.' | t }}</strong></span></div>
-        <dl class="kpis" [attr.aria-label]="'Métricas de rastreo' | t">
-          <div class="kpi"><dt class="top"><app-icon name="globe"></app-icon>{{ 'Sitemaps' | t }}</dt><dd class="number">{{ data.sitemaps.length }}</dd><dd class="foot">{{ healthySitemaps }} leídos</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="content"></app-icon>{{ 'Páginas descubiertas' | t }}</dt><dd class="number">{{ data.totalPages | number }}</dd><dd class="foot">{{ 'Inventario del sitio' | t }}</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="check"></app-icon>{{ 'Páginas analizadas' | t }}</dt><dd class="number">{{ data.extractedPages | number }}</dd><dd class="foot">{{ 'Extracción propia' | t }}</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="warning"></app-icon>{{ 'Fallos de lectura' | t }}</dt><dd class="number">{{ data.evidence?.failed ?? data.pageStates['failed'] ?? 0 }}</dd><dd class="foot">{{ 'Revisar antes del próximo ciclo' | t }}</dd></div>
+      <ng-container *ngIf="tab === 'crawl' && overview as data">
+        <p class="advanced-note"><app-icon name="info"></app-icon><span>{{ 'El rastreo descubre y analiza páginas.' | t }} {{ 'La indexación en Google se consulta en Search Console.' | t }}</span></p>
+        <dl class="advanced-kpis" [attr.aria-label]="'Métricas de rastreo' | t">
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Páginas descubiertas' | t }}</dt><dd class="au-stat__value">{{ data.totalPages | number }}</dd><dd class="au-stat__note">{{ 'Inventario del sitio' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Páginas analizadas' | t }}</dt><dd class="au-stat__value">{{ data.extractedPages | number }}</dd><dd class="au-stat__note">{{ 'Extracción propia' | t }}</dd></div>
+          <div class="au-stat" [class.advanced-stat--warning]="failedPages(data) > 0"><dt class="au-stat__label">{{ 'Fallos de lectura' | t }}</dt><dd class="au-stat__value">{{ failedPages(data) }}</dd><dd class="au-stat__note">@if (failedPages(data) > 0) { <a routerLink="/studio/activity" [queryParams]="{ tab: 'failed' }">{{ 'Ver la causa' | t }}</a> } @else { {{ 'Sin fallos' | t }} }</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Sitemaps' | t }}</dt><dd class="au-stat__value">{{ data.sitemaps.length }}</dd><dd class="au-stat__note">{{ healthySitemaps }} {{ 'leídos' | t }}</dd></div>
         </dl>
-        <div class="split">
-          <div class="stack">
-            <section class="card">
-              <div class="card-header">
-                <div><h2>{{ 'Sitemaps encontrados' | t }}</h2><p>{{ 'Estado de lectura e inventario' | t }}</p></div>
-                <button class="btn small primary" type="button" [disabled]="busy" (click)="indexSite()"><app-icon name="refresh"></app-icon>{{ 'Nueva lectura' | t }}</button>
-              </div>
-              <div class="table-wrap" role="region" [attr.aria-label]="'Sitemaps encontrados' | t" tabindex="0" *ngIf="data.sitemaps.length; else noSitemaps">
-                <table class="table sitemap-table">
-                  <thead><tr><th>{{ 'Sitemap' | t }}</th><th>{{ 'Tipo' | t }}</th><th>{{ 'URLs' | t }}</th><th>{{ 'Estado' | t }}</th></tr></thead>
-                  <tbody><tr *ngFor="let sitemap of data.sitemaps">
-                    <td><strong>{{ sitemap.url }}</strong><div class="smtext" *ngIf="sitemap.lastFetchedAt">{{ sitemap.lastFetchedAt | date:'d MMM, HH:mm':undefined:'es' }}</div></td>
-                    <td>{{ sitemap.kind === 'index' ? 'Índice' : sitemap.kind }}</td><td>{{ sitemap.urlCount ?? '—' }}</td>
-                    <td><span class="badge" [class.ok]="sitemap.status === 'fetched'" [class.warning]="sitemap.status !== 'fetched'">{{ sitemap.status === 'fetched' ? 'Correcto' : sitemap.status === 'failed' || sitemap.status === 'blocked' ? 'Revisión' : sitemap.status }}</span><div class="smtext" *ngIf="sitemap.error">{{ sitemap.error }}</div></td>
-                  </tr></tbody>
-                </table>
-              </div>
-              <ng-template #noSitemaps><p class="profile-muted">{{ 'Aún no se han encontrado sitemaps.' | t }}</p></ng-template>
-            </section>
-
-            <section class="card">
-              <div class="card-header"><div><h2>{{ 'Inventario de páginas' | t }}</h2><p>{{ 'Búsqueda y filtros por estado de extracción' | t }}</p></div></div>
-              <form class="filter-bar" (ngSubmit)="applyPageFilters()">
-                <label class="search"><app-icon name="search"></app-icon><input class="input" type="search" name="pageQuery" [placeholder]="'Buscar URL o título…' | t" [attr.aria-label]="'Buscar URL o título' | t" [(ngModel)]="pageQuery" /></label>
-                <select class="input filter-select" name="pageCrawlState" [attr.aria-label]="'Estado de extracción' | t" [(ngModel)]="pageCrawlState" (ngModelChange)="applyPageFilters()">
+        <div class="advanced-split">
+          <div class="advanced-stack">
+            <section class="au-panel au-panel--padded" aria-labelledby="si-pages">
+              <div class="advanced-card-header"><h2 class="au-panel__title" id="si-pages">{{ 'Inventario de páginas' | t }}</h2><p>{{ 'Busca una página o filtra por estado de lectura' | t }}</p></div>
+              <form class="au-toolbar advanced-filter-bar" role="search" (ngSubmit)="applyPageFilters()">
+                <label class="au-search au-flex-1"><app-icon name="search"></app-icon><input class="au-search__input" type="search" name="pageQuery" [placeholder]="'Buscar URL o título…' | t" [attr.aria-label]="'Buscar URL o título' | t" [(ngModel)]="pageQuery" /></label>
+                <select class="au-select" name="pageCrawlState" [attr.aria-label]="'Estado de extracción' | t" [(ngModel)]="pageCrawlState" (ngModelChange)="applyPageFilters()">
                   <option value="">{{ 'Todos los estados' | t }}</option><option value="extracted">{{ 'Analizada' | t }}</option><option value="failed">{{ 'Fallida' | t }}</option><option value="stale">{{ 'Desactualizada' | t }}</option>
                   <option value="discovered">{{ 'Descubierta' | t }}</option><option value="skipped">{{ 'Omitida' | t }}</option>
                 </select>
-                <button class="btn small" type="submit">{{ 'Filtrar' | t }}</button>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="submit">{{ 'Filtrar' | t }}</button>
               </form>
-              <div class="table-wrap" role="region" [attr.aria-label]="'Páginas del inventario' | t" tabindex="0" *ngIf="pages.length; else noPages">
-                <table class="table">
-                  <thead><tr><th>{{ 'URL / título' | t }}</th><th>{{ 'Tipo' | t }}</th><th>{{ 'Palabras' | t }}</th><th>{{ 'Estado' | t }}</th><th><span class="au-visually-hidden">{{ 'Acción' | t }}</span></th></tr></thead>
+              <div class="au-panel au-table-wrap au-table-wrap--scrollable" role="region" [attr.aria-label]="'Páginas del inventario' | t" tabindex="0" *ngIf="pages.length; else noPages">
+                <table class="au-table au-table--hover au-table--keep-columns">
+                  <thead><tr><th scope="col">{{ 'URL / título' | t }}</th><th scope="col">{{ 'Tipo' | t }}</th><th scope="col" class="au-num">{{ 'Palabras' | t }}</th><th scope="col">{{ 'Estado' | t }}</th><th scope="col" class="au-table__actions"><span class="au-visually-hidden">{{ 'Acción' | t }}</span></th></tr></thead>
                   <tbody>
                     <ng-container *ngFor="let item of pages">
                       <tr>
-                        <td><strong>{{ item.title || 'Sin título' }}</strong><div class="smtext">{{ item.url }}</div></td>
-                        <td>{{ item.contentType || '—' }}</td><td>{{ item.wordCount ?? '—' }}</td>
-                        <td><span class="badge" [class.ok]="item.crawlState === 'extracted'" [class.danger]="item.crawlState === 'failed'" [class.warning]="item.crawlState === 'stale'">{{ crawlStateLabels[item.crawlState] || item.crawlState }}</span></td>
-                        <td class="actions"><button class="btn small" type="button" [attr.aria-expanded]="openPageId === item.id" (click)="openPageId = openPageId === item.id ? null : item.id">{{ 'Ver' | t }}</button></td>
+                        <td><strong>{{ item.title || ('Sin título' | t) }}</strong><span class="au-cell-title__meta">{{ item.url }}</span></td>
+                        <td>{{ item.contentType || '—' }}</td><td class="au-num">{{ item.wordCount ?? '—' }}</td>
+                        <td><span class="au-badge" [ngClass]="item.crawlState === 'extracted' ? 'au-badge--success' : item.crawlState === 'failed' ? 'au-badge--danger' : item.crawlState === 'stale' ? 'au-badge--warning' : 'au-badge--neutral'">{{ (crawlStateLabels[item.crawlState] || item.crawlState) | t }}</span></td>
+                        <td class="au-table__actions"><button class="au-btn au-btn--ghost au-btn--sm" type="button" [attr.aria-expanded]="openPageId === item.id" (click)="openPageId = openPageId === item.id ? null : item.id">{{ (openPageId === item.id ? 'Cerrar' : 'Ver') | t }}</button></td>
                       </tr>
-                      <tr *ngIf="openPageId === item.id"><td colspan="5">
-                        <p>Último intento de rastreo · {{ (item.lastIndexedAt | date:'d MMM y, HH:mm':undefined:'es') || 'Sin registro' }}</p>
-                        <p *ngIf="item.modifiedAt">Última modificación · {{ item.modifiedAt | date:'d MMM y, HH:mm':undefined:'es' }}</p>
+                      <tr class="advanced-detail-row" *ngIf="openPageId === item.id"><td colspan="5">
+                        <p>{{ 'Último intento de rastreo' | t }} · {{ (item.lastIndexedAt | date:'d MMM y, HH:mm':undefined:'es') || ('Sin registro' | t) }}</p>
+                        <p *ngIf="item.modifiedAt">{{ 'Última modificación' | t }} · {{ item.modifiedAt | date:'d MMM y, HH:mm':undefined:'es' }}</p>
                         <a [href]="item.url" target="_blank" rel="noopener">{{ item.url }}</a>
                       </td></tr>
                     </ng-container>
                   </tbody>
                 </table>
               </div>
-              <ng-template #noPages><p class="profile-muted">{{ pagesLoading ? 'Cargando inventario…' : 'Ninguna página coincide con los filtros.' }}</p></ng-template>
+              <ng-template #noPages><p class="au-muted">{{ (pagesLoading ? 'Cargando inventario…' : 'Ninguna página coincide con los filtros.') | t }}</p></ng-template>
               <p class="au-error" role="alert" *ngIf="pagesError">{{ pagesError }}</p>
-              <div class="form-footer" *ngIf="pagesTotal > 25">
-                <button class="btn small" type="button" [disabled]="page <= 1 || pagesLoading" (click)="goPage(page - 1)">Anterior</button>
-                <span class="profile-muted">Página {{ page }}</span>
-                <button class="btn small" type="button" [disabled]="page * 25 >= pagesTotal || pagesLoading" (click)="goPage(page + 1)">Siguiente</button>
+              <div class="advanced-actions" *ngIf="pagesTotal > 25">
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="page <= 1 || pagesLoading" (click)="goPage(page - 1)">{{ 'Anterior' | t }}</button>
+                <span class="au-muted au-num">{{ 'Página' | t }} {{ page }}</span>
+                <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="page * 25 >= pagesTotal || pagesLoading" (click)="goPage(page + 1)">{{ 'Siguiente' | t }}</button>
               </div>
             </section>
+
+            <section class="au-panel au-panel--padded" aria-labelledby="si-sitemaps">
+              <div class="advanced-card-header advanced-card-header--row">
+                <div><h2 class="au-panel__title" id="si-sitemaps">{{ 'Sitemaps encontrados' | t }}</h2><p>{{ 'De aquí salen las páginas del inventario' | t }}</p></div>
+                <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy" (click)="crawlChanged()"><app-icon name="refresh"></app-icon>{{ 'Leer cambios' | t }}</button>
+              </div>
+              <div class="au-panel au-table-wrap au-table-wrap--scrollable" role="region" [attr.aria-label]="'Sitemaps encontrados' | t" tabindex="0" *ngIf="data.sitemaps.length; else noSitemaps">
+                <table class="au-table au-table--keep-columns">
+                  <thead><tr><th scope="col">{{ 'Sitemap' | t }}</th><th scope="col">{{ 'Tipo' | t }}</th><th scope="col" class="au-num">{{ 'URLs' | t }}</th><th scope="col">{{ 'Estado' | t }}</th></tr></thead>
+                  <tbody><tr *ngFor="let sitemap of data.sitemaps">
+                    <td><strong>{{ sitemap.url }}</strong><span class="au-cell-title__meta" *ngIf="sitemap.lastFetchedAt">{{ sitemap.lastFetchedAt | date:'d MMM, HH:mm':undefined:'es' }}</span></td>
+                    <td>{{ sitemap.kind === 'index' ? ('Índice' | t) : sitemap.kind }}</td><td class="au-num">{{ sitemap.urlCount ?? '—' }}</td>
+                    <td><span class="au-badge" [ngClass]="sitemap.status === 'fetched' ? 'au-badge--success' : 'au-badge--warning'">{{ sitemap.status === 'fetched' ? ('Correcto' | t) : sitemap.status === 'failed' || sitemap.status === 'blocked' ? ('Revisión' | t) : sitemap.status }}</span><span class="au-cell-title__meta" *ngIf="sitemap.error">{{ sitemap.error }}</span></td>
+                  </tr></tbody>
+                </table>
+              </div>
+              <ng-template #noSitemaps><p class="au-muted">{{ 'Aún no se han encontrado sitemaps.' | t }}</p></ng-template>
+            </section>
           </div>
-          <aside class="stack" [attr.aria-label]="'Ejecución y errores de rastreo' | t">
-            <section class="card">
-              <div class="card-header"><div><h2>{{ 'Última ejecución de setup' | t }}</h2><p>{{ 'El proceso inicial configura la evidencia editorial' | t }}</p></div>
-                <a class="btn small" routerLink="/studio/activity">{{ 'Ver trabajos' | t }}</a>
+          <aside class="advanced-stack" [attr.aria-label]="'Ejecución y errores de rastreo' | t">
+            <section class="au-panel au-panel--padded" aria-labelledby="si-setup">
+              <div class="advanced-card-header advanced-card-header--row">
+                <div><h2 class="au-panel__title" id="si-setup">{{ 'Última ejecución de setup' | t }}</h2><p>{{ 'El proceso inicial configura la evidencia editorial' | t }}</p></div>
+                <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/activity">{{ 'Ver trabajos' | t }}</a>
               </div>
               <app-onboarding-timeline *ngIf="selectedSiteId" [siteId]="selectedSiteId" [allowStart]="true" [embedded]="true"></app-onboarding-timeline>
             </section>
-            <section class="card">
-              <div class="card-header"><div><h2>{{ 'Tratamiento de errores' | t }}</h2><p>{{ 'Estado de lectura y siguientes pasos' | t }}</p></div></div>
-              <div class="callout" [class.warn]="(data.evidence?.failed ?? data.pageStates['failed'] ?? 0) > 0">
-                <h3>{{ (data.evidence?.failed ?? data.pageStates['failed'] ?? 0) }} URLs con fallos de extracción</h3><p>{{ 'Consulta las operaciones del sitio para revisar su causa.' | t }}</p>
-              </div>
-              <div class="form-footer">
-                <a class="btn small" routerLink="/studio/activity" [queryParams]="{ tab: 'failed' }">{{ 'Inspeccionar operaciones' | t }}</a>
-                <button class="btn small ghost" type="button" [disabled]="busy" (click)="crawlChanged()">{{ 'Leer cambios' | t }}</button>
-              </div>
-              <details class="profile-extra" *ngIf="data.evidence as evidence">
-                <summary>{{ 'Cobertura por sección' | t }}</summary>
-                <p>{{ evidence.fetched }} consultadas · {{ evidence.skipped }} omitidas</p>
-                <div class="table-wrap" role="region" [attr.aria-label]="'Cobertura por sección' | t" tabindex="0">
-                  <table class="table sitemap-table">
-                    <thead><tr><th>{{ 'Sección' | t }}</th><th>{{ 'Analizadas' | t }}</th><th>{{ 'Descubiertas' | t }}</th></tr></thead>
-                    <tbody><tr *ngFor="let section of evidence.sections"><td>/{{ section.family === '/' ? '' : section.family }}</td><td>{{ section.extracted }}</td><td>{{ section.discovered }}</td></tr></tbody>
-                  </table>
-                </div>
-              </details>
+            <section class="au-panel au-panel--padded" *ngIf="data.evidence as evidence" aria-labelledby="si-coverage">
+              <div class="advanced-card-header"><h2 class="au-panel__title" id="si-coverage">{{ 'Cobertura por sección' | t }}</h2><p>{{ evidence.fetched }} {{ 'consultadas' | t }} · {{ evidence.skipped }} {{ 'omitidas' | t }}</p></div>
+              <table class="au-table au-table--keep-columns" style="min-width: 0">
+                <thead><tr><th scope="col">{{ 'Sección' | t }}</th><th scope="col" class="au-num">{{ 'Analizadas' | t }}</th><th scope="col" class="au-num">{{ 'Descubiertas' | t }}</th></tr></thead>
+                <tbody><tr *ngFor="let section of evidence.sections"><td>/{{ section.family === '/' ? '' : section.family }}</td><td class="au-num">{{ section.extracted }}</td><td class="au-num">{{ section.discovered }}</td></tr></tbody>
+              </table>
             </section>
           </aside>
         </div>
-      </div>
+      </ng-container>
 
       <app-empty-state
         *ngIf="!seoTab && !loading && !overview && !loadError"
@@ -693,6 +665,10 @@ export class SiteIntelligencePageComponent implements OnInit {
       { label: 'Commercial', items: p.commercialTopics },
       { label: 'Sports', items: p.sportsTopics },
     ].filter((g) => g.items?.length);
+  }
+
+  failedPages(data: SiteIntelligenceOverview): number {
+    return data.evidence?.failed ?? data.pageStates['failed'] ?? 0;
   }
 
   get healthySitemaps(): number {

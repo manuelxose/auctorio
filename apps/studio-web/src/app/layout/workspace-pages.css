@@ -334,7 +334,27 @@
 .advanced-row-icon app-icon { width: 16px; height: 16px; }
 .advanced-review .advanced-review-row { padding: 12px 0; border: 0; border-bottom: 1px solid var(--au-border); border-radius: 0; }
 .advanced-review .advanced-review-row:last-child { border-bottom: 0; }
-.advanced-inbox .advanced-grid-2 > article { border: 1px solid var(--au-border); border-radius: var(--au-r-md); padding: 16px; background: var(--au-surface-solid); }
+.advanced-inbox .advanced-grid-2 > article { min-width: 0; }
+/* One container level in Advanced: a mist panel; inside it rows, facts and a white table sheet, never another box. */
+.advanced-stack { display: grid; gap: 14px; min-width: 0; }
+.advanced-stack > .advanced-kpis { margin: 0; }.advanced-split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, .8fr); gap: 14px; align-items: start; }
+.advanced-card-header--row { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 10px; }
+.advanced-note { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; color: var(--au-text-2); font-size: 13px; }
+.advanced-note app-icon { flex: none; width: 14px; height: 14px; color: var(--au-muted); }
+.advanced-summary { margin: 0 0 12px; color: var(--au-text-2); }
+.advanced-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.advanced-more { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--au-border); }
+.advanced-more > summary { min-height: 24px; color: var(--au-muted); font-size: 12px; cursor: pointer; }
+.advanced-more[open] > summary { margin-bottom: 8px; }
+.advanced-page .au-kv { grid-template-columns: max-content 1fr; column-gap: 24px; }
+.advanced-page .au-kv dd { font-weight: 500; text-align: left; overflow-wrap: anywhere; }
+.advanced-page .au-kv a app-icon { width: 12px; height: 12px; vertical-align: middle; }
+.advanced-page .au-table td { overflow-wrap: anywhere; }
+.advanced-page .au-table .au-cell-title__meta { display: block; color: var(--au-muted); font-size: 12px; }
+.advanced-page .au-table tr.advanced-detail-row td { background: var(--au-table-row-hover); }
+.advanced-page .au-table tr.advanced-detail-row :is(p, ul) { margin: 0 0 8px; }
+.advanced-page .au-progress { min-width: 60px; }
+@media (max-width: 1080px) { .advanced-split { grid-template-columns: 1fr; } }
 .advanced-plan-heading { padding: 20px 20px 0; }
 .advanced-media .au-media-card__thumb { position: relative; }
 .advanced-media-badge {
@@ -365,8 +385,7 @@
 .workspace-location__root:hover { color: var(--au-brand); }
 
 /* The reference styles of Advanced are drawn on paper: in the dark theme they follow the theme's own surfaces. */
-html[data-theme="dark"] .au-shell--profile-reference .au-content :is(.advanced-page .au-page__title, .advanced-kpis .au-stat__value, .profile-reference > .page-head h1) { color: var(--au-text); }
-html[data-theme="dark"] .au-shell--profile-reference .au-content .profile-reference > .page-head p { color: var(--au-muted); }
+html[data-theme="dark"] .au-shell--profile-reference .au-content :is(.advanced-page .au-page__title, .advanced-kpis .au-stat__value) { color: var(--au-text); }
 html[data-theme="dark"] .au-shell--profile-reference .workspace-location strong { color: var(--au-text); }
 html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page :is(.au-panel__title, .au-table td) { color: var(--au-text); }
 html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page .advanced-filter-bar :is(.au-select, .au-search, .au-input) { background: var(--au-surface-2); border-color: var(--au-border-strong); color: var(--au-text); }
@@ -377,5 +396,5 @@ html[data-theme="dark"] .au-shell--profile-reference .profile-section-pills a { 
 html[data-theme="dark"] .au-shell--profile-reference .profile-section-pills a[aria-current] { background: var(--au-brand-soft); color: var(--au-brand); }
 html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page,
 html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page :is(.au-drawer, .au-drawer__title, .au-field__label, dd, li, summary) { color: var(--au-text); }
-html[data-theme="dark"] .au-shell--profile-reference .au-content :is(.advanced-page dt, .advanced-page .au-stat__label, .advanced-page .au-tab__count, .profile-reference > .page-head .overline) { color: var(--au-muted); }
+html[data-theme="dark"] .au-shell--profile-reference .au-content :is(.advanced-page dt, .advanced-page .au-stat__label, .advanced-page .au-tab__count) { color: var(--au-muted); }
 html[data-theme="dark"] .au-shell--profile-reference .au-content .advanced-page .chart text { fill: var(--au-muted); }
