@@ -59,7 +59,7 @@ export class SeoService {
     });
     this.meta.updateTag({ name: 'author', content: BRAND_NAME });
     this.meta.updateTag({ name: 'application-name', content: BRAND_NAME });
-    this.meta.updateTag({ name: 'theme-color', content: '#4f46e5' });
+    this.meta.updateTag({ name: 'theme-color', content: '#ffffff' });
     if (keywords) {
       this.meta.updateTag({ name: 'keywords', content: keywords });
     }

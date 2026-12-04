@@ -11,7 +11,7 @@
 .profile-reference .search app-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); color: #5c5a78; width:14px; height:14px; }
 .profile-reference .search input { padding-left:34px; }
 .profile-reference .meter { height:7px; background:#ece9f2; border-radius:9px; overflow:hidden; }
-.profile-reference .meter span { display:block; height:100%; background:linear-gradient(90deg,#8c73ea,#503bdb); border-radius:9px; max-width:100%; }
+.profile-reference .meter span { display:block; height:100%; background:var(--au-brand); border-radius:9px; max-width:100%; }
 .profile-reference .row-list { list-style:none; margin:0; padding:0; }
 .profile-reference .row-list>li { padding:12px 0; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:13px; min-width:0; }
 .profile-reference .row-list>li:last-child { border:0; }

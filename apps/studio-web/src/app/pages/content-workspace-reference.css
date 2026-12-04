@@ -48,9 +48,9 @@
 .art-preview-cover {
   position: relative; isolation: isolate; display: grid; align-content: center; overflow: hidden;
   min-height: 296px; margin-bottom: 28px; padding: 30px 40px; border-radius: 13px; color: #fff;
-  background: radial-gradient(ellipse at 83% 5%, #7b62c6, transparent 45%), linear-gradient(120deg, #21183b 10%, #5539a1 53%, #bb7bbf);
+  background: #17191c;
 }
-.art-preview-cover::before, .art-preview-cover::after { content: ''; position: absolute; z-index: -1; border: 1px solid rgb(255 255 255 / .13); border-radius: 50%; background: linear-gradient(120deg, rgb(255 255 255 / .17), transparent); }
+.art-preview-cover::before, .art-preview-cover::after { content: none; }
 .art-preview-cover::before { width: 380px; height: 380px; right: -30px; top: -100px; }
 .art-preview-cover::after { width: 220px; height: 220px; right: 155px; bottom: -180px; }
 .art-cover-copy { display: grid; justify-items: start; gap: 14px; max-width: 405px; }
