@@ -23,8 +23,9 @@ export class StudioI18nService {
   /** Loads the dictionaries (a lazy chunk, kept out of the public site's bundle). The studio route waits for it. */
   load(): Promise<true> {
     if (this.dict()) return Promise.resolve(true);
-    return Promise.all([import('./studio-i18n.en'), import('./studio-i18n.pages'), import('@angular/common/locales/es')]).then(([core, pages, es]) => {
+    return Promise.all([import('./studio-i18n.en'), import('./studio-i18n.pages'), import('./studio-i18n.patterns'), import('@angular/common/locales/es')]).then(([core, pages, patterns, es]) => {
       registerLocaleData(es.default);
+      this.patterns = compilePatterns(patterns.PATTERNS_ES);
       this.dict.set({ en: { ...pages.PAGES_EN, ...core.STUDIO_EN }, es: pages.PAGES_ES });
       return true as const;
     });
@@ -33,9 +34,18 @@ export class StudioI18nService {
   t(source: string, params?: Record<string, string | number | null | undefined>): string {
     // Sources are mostly Spanish; older pages still hold English sources, translated back via PAGES_ES.
     const dict = this.dict();
-    let text = (dict && dict[this.lang()][source]) ?? source;
+    let text = (dict && dict[this.lang()][source]) ?? (dict && this.lang() === 'es' ? this.fromPattern(source) : null) ?? source;
     if (params) for (const [key, value] of Object.entries(params)) text = text.replaceAll(`{${key}}`, String(value ?? ''));
     return text;
+  }
+
+  private patterns: Pattern[] = [];
+  private readonly matched = new Map<string, string | null>();
+
+  /** Backend messages with figures inside, e.g. "SEO title is 82 characters (35–70)." */
+  private fromPattern(source: string): string | null {
+    if (!this.matched.has(source)) this.matched.set(source, translatePattern(this.patterns, source));
+    return this.matched.get(source)!;
   }
 
   set(lang: StudioLang): void {
@@ -60,6 +70,24 @@ export class StudioI18nService {
     // Spanish until the person picks English: it is the source language and what teams use today.
     return this.browser && localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'es';
   }
+}
+
+type Pattern = { re: RegExp; names: string[]; text: string };
+
+export function compilePatterns(map: Record<string, string>): Pattern[] {
+  return Object.entries(map).map(([source, text]) => {
+    const names: string[] = [];
+    const body = source.split(/\{(\w+)\}/).map((part, i) => (i % 2 ? (names.push(part), '(.+?)') : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
+    return { re: new RegExp(`^${body}$`), names, text };
+  });
+}
+
+export function translatePattern(patterns: Pattern[], source: string): string | null {
+  for (const { re, names, text } of patterns) {
+    const match = re.exec(source);
+    if (match) return names.reduce((out, name, i) => out.replaceAll(`{${name}}`, match[i + 1]), text);
+  }
+  return null;
 }
 
 let active: StudioI18nService | null = null;

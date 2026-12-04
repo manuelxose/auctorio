@@ -9,7 +9,7 @@ describe('studio nav (M5)', () => {
   it('groups Artículos and Redes under Publicaciones and Oportunidades under Home', () => {
     const bar = STUDIO_NAV.filter((group) => !group.hidden);
     expect(bar.map((group) => group.label)).toEqual(['Inicio', 'Calendario', 'Publicaciones', 'Resultados', 'Avanzado', 'Configuración']);
-    expect(bar.find((group) => group.id === 'articles')?.items.map((item) => item.label)).toEqual(['Artículos', 'Redes']);
+    expect(bar.find((group) => group.id === 'articles')?.items.map((item) => item.label)).toEqual(['Artículos', 'Redes', 'Cola de revisión', 'Biblioteca multimedia']);
     expect(bar.find((group) => group.id === 'home')?.items.map((item) => item.label)).toContain('Oportunidades');
     expect(bar.filter((group) => group.end).map((group) => group.id)).toEqual(['advanced', 'settings']);
   });
@@ -17,8 +17,14 @@ describe('studio nav (M5)', () => {
   it('keeps the specialist tools under Advanced', () => {
     const advanced = STUDIO_NAV.find((group) => group.id === 'advanced')!;
     expect(advanced.items.map((item) => item.label)).toEqual([
-      'Inteligencia del sitio', 'Oportunidades SEO', 'Competidores', 'Investigación SEO', 'Fuentes', 'Bandeja', 'Plan editorial', 'Cola de revisión', 'Biblioteca multimedia', 'Trabajos en segundo plano',
+      'Inteligencia del sitio', 'Oportunidades SEO', 'Competidores', 'Investigación SEO', 'Fuentes', 'Bandeja', 'Trabajos en segundo plano',
     ]);
+  });
+
+  it('puts the everyday tools next to their area', () => {
+    const labels = (id: string) => STUDIO_NAV.find((group) => group.id === id)!.items.map((item) => item.label);
+    expect(labels('calendar')).toEqual(['Calendario', 'Plan editorial']);
+    expect(labels('articles')).toEqual(['Artículos', 'Redes', 'Cola de revisión', 'Biblioteca multimedia']);
   });
 
   it('lights up the area of deep links', () => {
@@ -46,7 +52,7 @@ describe('studio nav (M5)', () => {
     expect(visible([])).toEqual(base);
     expect(visible(['users.manage', 'workspace.manage'], true)).toEqual(base);
     expect(settings.items.filter((item) => item.sidebar !== false).flatMap((item) => item.sections ?? []).length).toBe(22);
-    expect(STUDIO_NAV.find((group) => group.id === 'advanced')!.items.flatMap((item) => item.sections ?? []).length).toBe(27);
+    expect(STUDIO_NAV.find((group) => group.id === 'advanced')!.items.flatMap((item) => item.sections ?? []).length).toBe(20);
     expect(activeNavItem('/studio/admin/ai')?.item.platformAdminOnly).toBeTrue();
     expect(activeNavItem('/studio/admin/seo')?.item.sections?.map(({ label }) => label)).toContain('Operaciones SEO');
     expect(activeNavItem('/studio/settings/social')?.item.sidebar).toBeFalse();

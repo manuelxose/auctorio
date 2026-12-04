@@ -67,7 +67,13 @@ export const STUDIO_NAV: StudioNavGroup[] = [
     id: 'calendar',
     label: 'Calendario',
     icon: 'calendar',
-    items: [{ label: 'Calendario', path: '/studio/calendar', icon: 'calendar', hint: 'Los próximos 30 días: añade palabras clave, mueve artículos, revisa borradores.' }],
+    items: [
+      { label: 'Calendario', path: '/studio/calendar', icon: 'calendar', hint: 'Los próximos 30 días: añade palabras clave, mueve artículos, revisa borradores.' },
+      {
+        label: 'Plan editorial', path: '/studio/plan', icon: 'plan', hint: 'Temas propuestos y en qué paso está cada uno.',
+        sections: [{ id: 'backlog', label: 'Backlog' }, { id: 'pipeline', label: 'Pipeline' }],
+      },
+    ],
   },
   {
     id: 'articles',
@@ -76,6 +82,14 @@ export const STUDIO_NAV: StudioNavGroup[] = [
     items: [
       { label: 'Artículos', path: '/studio/content', icon: 'content', hint: 'Consulta, aprueba y publica los artículos de la web.' },
       { label: 'Redes', path: '/studio/social', icon: 'share', sections: [...SOCIAL_VIEWS], hint: 'Consulta y programa publicaciones de Instagram y X.' },
+      {
+        label: 'Cola de revisión', path: '/studio/review-queue', icon: 'sparkles', hint: 'Artículos que esperan a una persona antes de publicarse.',
+        sections: [{ id: 'pending', label: 'Pendientes' }, { id: 'history', label: 'Historial' }],
+      },
+      {
+        label: 'Biblioteca multimedia', path: '/studio/media', icon: 'media', hint: 'Imágenes de los artículos: las que fallaron y las que no se usan.',
+        sections: [{ id: 'all', label: 'Todos los recursos' }, { id: 'failed', label: 'Con errores' }, { id: 'unused', label: 'Sin utilizar' }],
+      },
     ],
   },
   {
@@ -125,18 +139,6 @@ export const STUDIO_NAV: StudioNavGroup[] = [
       {
         label: 'Bandeja', path: '/studio/inbox', icon: 'inbox', heading: 'Fuentes y noticias',
         sections: [{ id: 'inbox', label: 'Historias', aliases: ['stories'] }, { id: 'clusters', label: 'Clústeres' }],
-      },
-      {
-        label: 'Plan editorial', path: '/studio/plan', icon: 'plan', heading: 'Producción',
-        sections: [{ id: 'backlog', label: 'Backlog' }, { id: 'pipeline', label: 'Pipeline' }],
-      },
-      {
-        label: 'Cola de revisión', path: '/studio/review-queue', icon: 'sparkles',
-        sections: [{ id: 'pending', label: 'Pendientes' }, { id: 'history', label: 'Historial' }],
-      },
-      {
-        label: 'Biblioteca multimedia', path: '/studio/media', icon: 'media',
-        sections: [{ id: 'all', label: 'Todos los recursos' }, { id: 'failed', label: 'Con errores' }, { id: 'unused', label: 'Sin utilizar' }],
       },
       {
         label: 'Trabajos en segundo plano', path: '/studio/activity', icon: 'activity', heading: 'Operaciones',
