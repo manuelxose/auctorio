@@ -607,6 +607,8 @@ export function renderStructureSpec(spec: StructureSpec, language: "es" | "en" =
   if (language === "es") lines.push("All headings and body text must be written in Spanish.");
   lines.push(`Conclusion: ${spec.allowsConclusion ? "allowed when it adds value" : "NOT appropriate for this type — do not add one"}.`);
   const faqOff = targets ? !targets.sections.faq : false;
-  lines.push(`FAQ section: ${faqOff ? "switched off for this site — do not add one" : spec.allowsFaq ? "allowed only if genuinely useful" : "NOT appropriate — do not force a FAQ onto this article"}.`);
+  // A template that requires the FAQ must not also call it optional: the writer followed this line and dropped it.
+  const faqRequired = !faqOff && spec.sections.some((section) => section.kind === "faq" && section.required && sectionEnabled(section, targets));
+  lines.push(`FAQ section: ${faqOff ? "switched off for this site — do not add one" : faqRequired ? `REQUIRED — its own H2 «${localizedHeading("Frequently asked questions", language)}»${targets ? ` with ${targets.faqCount} questions` : ""}, separate from the sources list` : spec.allowsFaq ? "allowed only if genuinely useful" : "NOT appropriate — do not force a FAQ onto this article"}.`);
   return lines.join("\n");
 }

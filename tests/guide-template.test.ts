@@ -259,6 +259,7 @@ test("guide: with an approved outline the FAQ, sources and table stay required; 
   assert.match(spec, /- faq \(heading: Preguntas frecuentes\) \[required, after the approved outline H2s\]/);
   assert.match(spec, /- sources \(heading: [^)]+\) \[required, after the approved outline H2s\]/);
   assert.match(spec, /- table \[required\]/);
+  assert.match(spec, /FAQ section: REQUIRED — its own H2 «Preguntas frecuentes» with 5 questions/);
   const { buildWriterPrompt } = await import("../src/studio/editorial-engine/writer-prompt");
   const brief = { storyAngle: "a", targetSite: { id: "s", name: "S", type: "guiatv", locale: "es-ES" }, audience: "r", searchIntent: "informational", articleType: "guide", primaryKeyword: "el comite horario", secondaryKeywords: ["ver online", "el comité canal", "ver online"], entities: [], verifiedFacts: [], unresolvedFacts: [], requiredAttribution: [], internalLinkOpportunities: [], relatedSiteContent: [], uniqueValueProposition: "u", targetLengthRange: { min: 400, max: 800 }, freshnessConstraints: [], contentWarnings: [], generatedAt: new Date().toISOString() };
   const prompt = buildWriterPrompt({ brief: brief as unknown as EditorialBrief, licenses: [], siteValueBlocks: [], language: "es" });
