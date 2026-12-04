@@ -71,42 +71,53 @@ const KIND_LABEL: Record<string, string> = {
           </form>
           <app-empty-state *ngIf="unavailableReason() === 'site_without_base_url'" icon="competency" [title]="'Este sitio aún no tiene dirección web' | t" text="Conéctalo para descubrir competidores."></app-empty-state>
           <app-empty-state *ngIf="loaded() && !shown().length && !unavailableReason()" icon="competency" [title]="competitors().length ? 'Ningún competidor coincide' : 'Aún no hay competidores'" [text]="competitors().length ? 'Cambia la búsqueda o el estado.' : 'Descubre competidores a partir de la evidencia del sitio o añade uno manualmente.'"></app-empty-state>
-          <div class="grid2">
-            <article class="mini-card" *ngFor="let c of shown(); trackBy: trackId">
-              <div class="row-main cp-card-title">
-                <span class="row-icon"><app-icon name="globe"></app-icon></span>
-                <div><h3>{{ c.name }}</h3><a class="muted-sm" [href]="'https://' + c.domain" target="_blank" rel="noopener noreferrer">{{ c.domain }}</a></div>
-              </div>
-              <p class="cp-summary">{{ c.notes || c.evidence?.[0]?.note || originLabel(c.origin) }}</p>
-              <div class="cp-actions">
-                <span class="badge" [class.ok]="c.status === 'accepted'" [class.warning]="c.status === 'suggested' || c.status === 'paused'">{{ competitorLabels[c.status] }}</span>
-                <span class="badge">{{ c.snapshotsCount }} páginas</span>
-                <span class="badge">{{ c.keywordOverlap === null ? 'Palabras sin investigar' : c.keywordOverlap + ' palabras en común' }}</span>
-                <span class="badge" [class.warning]="stale(c)">{{ researched(c) }}</span>
-              </div>
-              <div class="form-footer">
-                <button class="btn small" type="button" [attr.aria-expanded]="detailId() === c.id" (click)="detailId.set(detailId() === c.id ? null : c.id)">{{ 'Detalles' | t }}</button>
-                <button class="btn small primary" type="button" *ngIf="canEdit() && (c.status === 'suggested' || c.status === 'paused' || c.status === 'rejected')" (click)="setStatus(c, 'accepted')">{{ c.status === 'paused' ? 'Reanudar' : 'Aceptar' }}</button>
-                <button class="btn small ghost" type="button" *ngIf="canEdit() && c.status === 'suggested'" (click)="setStatus(c, 'rejected')">{{ 'Rechazar' | t }}</button>
-                <button class="btn small ghost" type="button" *ngIf="canEdit() && c.status === 'accepted'" (click)="setStatus(c, 'paused')">{{ 'Pausar' | t }}</button>
-                <button class="btn small ghost" type="button" *ngIf="canEdit()" [attr.aria-expanded]="editId() === c.id" (click)="startEdit(c)">{{ 'Editar' | t }}</button>
-              </div>
-              <div class="profile-extra" *ngIf="detailId() === c.id">
-                <div class="cp-actions"><span class="badge" [class.ok]="c.verification === 'verified'">{{ c.verification === 'verified' ? 'Verificado' : 'Por verificar' }}</span><span class="badge">{{ c.opportunitiesCount }} huecos de contenido</span></div>
-                <p>{{ originLabel(c.origin) | t }}<span *ngIf="c.overlapScore !== null"> · Coincidencia {{ c.overlapScore | percent }}</span></p>
-                <div class="cp-actions" *ngIf="c.overlapTopics?.length"><span class="badge" *ngFor="let topic of c.overlapTopics">{{ overlapLabel(topic) | t }}</span></div>
-                <ul class="cp-ev" *ngIf="c.evidence?.length"><li *ngFor="let e of c.evidence!.slice(0, 4)">{{ e.note }} <a *ngIf="e.url" [href]="e.url" target="_blank" rel="noopener noreferrer">{{ 'Fuente' | t }}</a></li></ul>
-                <p class="au-error" *ngIf="c.lastError">{{ c.lastError }}</p>
-                <button class="btn small ghost cp-danger" type="button" *ngIf="canEdit()" (click)="setStatus(c, 'removed')">{{ 'Retirar' | t }}</button>
-              </div>
-              <form class="fields profile-extra cp-form" *ngIf="editId() === c.id" (ngSubmit)="saveEdit(c)">
-                <label class="profile-field"><span>{{ 'Nombre' | t }}</span><input class="input" name="name" [(ngModel)]="edit.name" /></label>
-                <label class="profile-field"><span>{{ 'URL del feed' | t }}</span><input class="input" name="feed" [(ngModel)]="edit.feedUrl" /></label>
-                <label class="profile-field"><span>{{ 'URL del sitemap' | t }}</span><input class="input" name="sitemap" [(ngModel)]="edit.sitemapUrl" /></label>
-                <label class="profile-field"><span>{{ 'Notas' | t }}</span><input class="input" name="notes" [(ngModel)]="edit.notes" /></label>
-                <div class="cp-actions"><button class="btn small primary" type="submit">{{ 'Guardar' | t }}</button></div>
-              </form>
-            </article>
+          <div class="table-wrap" tabindex="0" role="region" [attr.aria-label]="'Competidores observados' | t" *ngIf="shown().length">
+            <table class="table cp-table">
+              <thead><tr>
+                <th scope="col">{{ 'Competidor' | t }}</th><th scope="col">{{ 'Estado' | t }}</th>
+                <th scope="col" class="num">{{ 'Páginas' | t }}</th><th scope="col" class="num">{{ 'Palabras en común' | t }}</th>
+                <th scope="col">{{ 'Investigado' | t }}</th><th scope="col"><span class="au-sr-only">{{ 'Acciones' | t }}</span></th>
+              </tr></thead>
+              <tbody>
+                <ng-container *ngFor="let c of shown(); trackBy: trackId">
+                  <tr>
+                    <td class="cp-name">
+                      <strong>{{ c.name }}</strong>
+                      <a class="muted-sm" [href]="'https://' + c.domain" target="_blank" rel="noopener noreferrer">{{ c.domain }}</a>
+                      <span class="muted-sm cp-summary">{{ c.notes || c.evidence?.[0]?.note || (originLabel(c.origin) | t) }}</span>
+                    </td>
+                    <td><span class="badge" [class.ok]="c.status === 'accepted'" [class.warning]="c.status === 'suggested' || c.status === 'paused'">{{ competitorLabels[c.status] | t }}</span></td>
+                    <td class="num">{{ c.snapshotsCount }}</td>
+                    <td class="num">{{ c.keywordOverlap ?? '—' }}</td>
+                    <td [class.cp-stale]="stale(c)">{{ lastResearch(c) ? (lastResearch(c) | date: 'd MMM y') : ('Sin investigar' | t) }}</td>
+                    <td><div class="row-action">
+                      <button class="btn small primary" type="button" *ngIf="canEdit() && (c.status === 'suggested' || c.status === 'paused' || c.status === 'rejected')" (click)="setStatus(c, 'accepted')">{{ (c.status === 'paused' ? 'Reanudar' : 'Aceptar') | t }}</button>
+                      <button class="btn small ghost" type="button" *ngIf="canEdit() && c.status === 'suggested'" (click)="setStatus(c, 'rejected')">{{ 'Rechazar' | t }}</button>
+                      <button class="btn small ghost" type="button" *ngIf="canEdit() && c.status === 'accepted'" (click)="setStatus(c, 'paused')">{{ 'Pausar' | t }}</button>
+                      <button class="btn small ghost" type="button" *ngIf="canEdit()" [attr.aria-expanded]="editId() === c.id" (click)="startEdit(c)">{{ 'Editar' | t }}</button>
+                      <button class="btn small" type="button" [attr.aria-expanded]="detailId() === c.id" (click)="detailId.set(detailId() === c.id ? null : c.id)">{{ 'Detalles' | t }}</button>
+                    </div></td>
+                  </tr>
+                  <tr class="cp-extra" *ngIf="detailId() === c.id"><td colspan="6">
+                    <div class="cp-actions"><span class="badge" [class.ok]="c.verification === 'verified'">{{ (c.verification === 'verified' ? 'Verificado' : 'Por verificar') | t }}</span><span class="badge">{{ '{n} huecos de contenido' | t: { n: c.opportunitiesCount } }}</span></div>
+                    <p>{{ originLabel(c.origin) | t }}<span *ngIf="c.overlapScore !== null"> · {{ 'Coincidencia' | t }} {{ c.overlapScore | percent }}</span></p>
+                    <div class="cp-actions" *ngIf="c.overlapTopics?.length"><span class="badge" *ngFor="let topic of c.overlapTopics">{{ overlapLabel(topic) | t }}</span></div>
+                    <ul class="cp-ev" *ngIf="c.evidence?.length"><li *ngFor="let e of c.evidence!.slice(0, 4)">{{ e.note }} <a *ngIf="e.url" [href]="e.url" target="_blank" rel="noopener noreferrer">{{ 'Fuente' | t }}</a></li></ul>
+                    <p class="au-error" *ngIf="c.lastError">{{ c.lastError }}</p>
+                    <button class="btn small ghost cp-danger" type="button" *ngIf="canEdit()" (click)="setStatus(c, 'removed')">{{ 'Retirar' | t }}</button>
+                  </td></tr>
+                  <tr class="cp-extra" *ngIf="editId() === c.id"><td colspan="6">
+                    <form class="fields cp-form" (ngSubmit)="saveEdit(c)">
+                      <label class="profile-field"><span>{{ 'Nombre' | t }}</span><input class="input" name="name" [(ngModel)]="edit.name" /></label>
+                      <label class="profile-field"><span>{{ 'URL del feed' | t }}</span><input class="input" name="feed" [(ngModel)]="edit.feedUrl" /></label>
+                      <label class="profile-field"><span>{{ 'URL del sitemap' | t }}</span><input class="input" name="sitemap" [(ngModel)]="edit.sitemapUrl" /></label>
+                      <label class="profile-field"><span>{{ 'Notas' | t }}</span><input class="input" name="notes" [(ngModel)]="edit.notes" /></label>
+                      <div class="cp-actions"><button class="btn small primary" type="submit">{{ 'Guardar' | t }}</button></div>
+                    </form>
+                  </td></tr>
+                </ng-container>
+              </tbody>
+            </table>
           </div>
         </section>
       </ng-container>
@@ -234,12 +245,8 @@ export class CompetitorsPageComponent implements OnDestroy {
   searchText = '';
   opportunitySearchText = '';
 
-  private lastResearch(c: Competitor): string | null {
+  lastResearch(c: Competitor): string | null {
     return [c.lastCheckedAt, c.keywordsResearchedAt].filter((at): at is string => Boolean(at)).sort().at(-1) ?? null;
-  }
-  researched(c: Competitor): string {
-    const at = this.lastResearch(c);
-    return at ? `Investigado el ${new Date(at).toLocaleDateString('es-ES')}` : 'Sin investigar';
   }
   /** Rankings older than their freshness (60 days) are history, not the present. */
   stale(c: Competitor): boolean {

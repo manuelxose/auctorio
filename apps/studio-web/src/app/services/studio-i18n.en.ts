@@ -386,6 +386,10 @@ export const STUDIO_EN: Record<string, string> = {
   'Se usa para: {uses}': 'Used for: {uses}',
   'Por defecto en el servidor:': 'Server default:',
   'Igual que arriba': 'Same as above',
+  'Palabras en común': 'Shared keywords',
+  'Investigado': 'Researched',
+  '{n} huecos de contenido': '{n} content gaps',
+  'Coincidencia': 'Overlap',
   'Hoy: {searches} búsquedas · {pages} páginas': 'Today: {searches} searches · {pages} pages',
   'La búsqueda web necesita una clave de proveedor en el servidor. Configura crawl4ai o tavily para lanzar el descubrimiento.': 'Web search needs a provider key server-side. Configure crawl4ai or tavily to enable discovery runs.',
 };

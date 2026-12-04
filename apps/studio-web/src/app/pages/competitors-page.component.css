@@ -1,19 +1,23 @@
-.cp-page .muted-sm { color: var(--au-muted); font-size:11px; }
-.cp-page .row-action { display:flex; flex-wrap:wrap; align-items:center; gap:8px; justify-content:flex-end; }
-.cp-page .mini-card { border:1px solid var(--au-border); background:var(--au-surface-solid); border-radius:12px; padding:14px; min-width:0; }
-.cp-page .mini-card h3 { font-size:12px; margin:0 0 4px; }
-.cp-page .mini-card p { font-size:11px; color: var(--au-muted); margin:0 0 12px; }
-.cp-page .mini-card, .cp-page .row-list { overflow-wrap: anywhere; }
-.cp-page .cp-card-title { align-items: center; }
-.cp-page .cp-summary { margin-block: 12px 12px; }
+.cp-page .muted-sm { color: var(--au-muted); font-size: 12px; }
+.cp-page .row-action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; flex: 0 0 auto; }
+.cp-page .row-list { overflow-wrap: anywhere; }
 .cp-page .cp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cp-page .cp-form { margin-bottom: 12px; }
 .cp-page .cp-form > .cp-actions { align-self: end; }
 .cp-page .cp-row-meta { margin-top: 8px; }
-.cp-page .cp-ev { margin: 6px 0; padding-left: 18px; }
+.cp-page .cp-ev { margin: 8px 0; padding-left: 18px; }
 .cp-page .cp-danger { color: var(--au-danger); }
 .cp-page .cp-note { margin-bottom: 2px; }
 .cp-page .row-title { margin: 0; }
 .cp-page .table caption { padding: 8px 12px; text-align: left; color: var(--au-muted); }
-.cp-page .row-action { flex: 0 0 auto; }
+/* Shortlist table: name with domain and note, figures right-aligned, details open in a row below */
+.cp-page .cp-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.cp-page .cp-table td:nth-child(5) { white-space: nowrap; }
+.cp-page .cp-name { display: grid; gap: 2px; min-width: 240px; }
+.cp-page .cp-name strong { font-weight: 500; }
+.cp-page .cp-summary { max-width: 52ch; }
+.cp-page .cp-stale { color: var(--au-warning); }
+.cp-page .cp-extra td { background: var(--au-surface); }
+.cp-page .cp-extra p { margin: 8px 0; color: var(--au-muted); }
+.cp-page .cp-table tr.cp-extra:hover td { background: var(--au-surface); }
 @media (max-width: 760px) { .cp-page .row-action { justify-content: flex-start; } }
