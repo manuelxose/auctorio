@@ -191,6 +191,11 @@ const STUDIO_PROVISIONING_MODES = ["invite_only"] as const;
 
 const prisma = getPrismaClient();
 
+/** The external-link target can't exceed the sources the article had (same cap as the QA checklist). */
+function capExternalTarget<T extends { externalLinks: number }>(targets: T, inventory: unknown): T {
+  return typeof inventory === "number" ? { ...targets, externalLinks: Math.max(1, Math.min(targets.externalLinks, inventory)) } : targets;
+}
+
 function authErrorReply(reply: FastifyReply, status: number, message: string) {
   return reply.code(status).send(errorBody(reply, "auth_error", message));
 }
@@ -1222,7 +1227,7 @@ export function registerStudioRoutes(fastify: FastifyInstance) {
       keywordMetrics: planItem?.keywordMetricsSource
         ? { searchVolume: planItem.searchVolume, keywordDifficulty: planItem.keywordDifficulty, source: planItem.keywordMetricsSource }
         : null,
-      articleTargets: resolveArticleTargets(planning?.articleTargets, metadata.articleTargets),
+      articleTargets: capExternalTarget(resolveArticleTargets(planning?.articleTargets, metadata.articleTargets), metadata.externalSourceInventorySize),
     });
   });
 

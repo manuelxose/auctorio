@@ -174,12 +174,12 @@ async function write(ctx: StageContext): Promise<WriteArtifact> {
     await updateGeneration(ctx, { provider: result.provider, model: result.model, articleOutput: result.output.slice(0, 300_000) });
     let parsed = parseWriterOutput(result.output);
     if (parsed) {
-      // Up to two bounded "expand" passes while the body falls clearly short of the configured length (below QA's 85 % tolerance).
+      // Up to two bounded "expand" passes while the body is under the configured minimum (the panel's own threshold).
       const minimum = briefArtifact.brief.articleTargets ? briefArtifact.brief.targetLengthRange.min : 0;
       let output = result.output;
       for (let pass = 0; pass < 2; pass++) {
         const words = bodyWordCount(parsed.bodyHtml);
-        if (words >= minimum * 0.85) break;
+        if (words >= minimum) break;
         let expanded: Awaited<ReturnType<ReturnType<typeof getArticleWriter>["generate"]>> | null = null;
         try {
           expanded = await getArticleWriter().generate({

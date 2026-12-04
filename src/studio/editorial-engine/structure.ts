@@ -477,7 +477,7 @@ export const STRUCTURE_SPECS: Record<ArticleType, StructureSpec> = {
           "Body: 8–12 H2s phrased as sub-queries of the primary keyword («Qué…», «Cómo…», «Dónde…», «Cuánto…»), split into H3s where useful; for a list/ranking keyword, one H2 per entry. Use <ol> for steps and <ul> for lists. Give concrete dates and figures from the fact ledger, each attributed inline to its publisher with a link to its source URL («según X, en mayo de 2026…»).",
         required: true,
       },
-      { kind: "table", heading: null, instruction: "At least one <table> with <thead> wherever options or criteria are compared (options as rows, criteria as columns).", required: true },
+      { kind: "table", heading: null, instruction: "At least one <table> with <thead> comparing the options the article covers (channels, platforms, schedules, prices, alternatives…): options as rows, criteria as columns, values only from the fact ledger.", required: true },
       {
         kind: "promo",
         heading: null,
@@ -574,12 +574,20 @@ export function localizedHeading(heading: string, language: "es" | "en"): string
  * Renders the template in the article language. An approved plan outline replaces
  * the template's own headings: its entries become the required H2s, in order.
  */
+const CLOSING_KINDS = new Set(["faq", "sources", "further_reading"]);
+
 export function renderStructureSpec(spec: StructureSpec, language: "es" | "en" = "en", plannedOutline: string[] = [], targets?: ArticleTargets): string {
   const lines: string[] = [`Article type: ${spec.articleType}`, spec.description, "Structure:"];
   const outline = plannedOutline.map((heading) => heading.replace(/[()\n]/g, " ").trim()).filter(Boolean);
   for (const section of spec.sections.filter((entry) => sectionEnabled(entry, targets))) {
-    if (outline.length > 0 && section.heading) {
+    // Closing blocks with their own heading (FAQ, sources, further reading) stay required: they go after the approved outline.
+    const closing = section.required && CLOSING_KINDS.has(section.kind);
+    if (outline.length > 0 && section.heading && !closing) {
       lines.push(`- ${section.kind} [guidance]: ${section.instruction} Place this material under the approved H2 sections below.`);
+      continue;
+    }
+    if (outline.length > 0 && section.heading) {
+      lines.push(`- ${section.kind} (heading: ${localizedHeading(section.heading, language)}) [required, after the approved outline H2s]: ${section.instruction}`);
       continue;
     }
     const heading = section.heading ? ` (heading: ${localizedHeading(section.heading, language)})` : "";

@@ -253,3 +253,14 @@ test("generic REST: JSON-LD only when the site keeps it on", () => {
   (context.project.metadata as Record<string, unknown>).articleTargets = { sections: { jsonLd: false } };
   assert.equal(publicationJsonLd(context, null), undefined);
 });
+
+test("guide: with an approved outline the FAQ, sources and table stay required; related terms go to the writer verbatim", async () => {
+  const spec = renderStructureSpec(getStructureSpec("guide"), "es", ["Horario de El Comité", "En qué canal ver El Comité"], resolveArticleTargets(GUIDE_TARGETS));
+  assert.match(spec, /- faq \(heading: Preguntas frecuentes\) \[required, after the approved outline H2s\]/);
+  assert.match(spec, /- sources \(heading: [^)]+\) \[required, after the approved outline H2s\]/);
+  assert.match(spec, /- table \[required\]/);
+  const { buildWriterPrompt } = await import("../src/studio/editorial-engine/writer-prompt");
+  const brief = { storyAngle: "a", targetSite: { id: "s", name: "S", type: "guiatv", locale: "es-ES" }, audience: "r", searchIntent: "informational", articleType: "guide", primaryKeyword: "el comite horario", secondaryKeywords: ["ver online", "el comité canal", "ver online"], entities: [], verifiedFacts: [], unresolvedFacts: [], requiredAttribution: [], internalLinkOpportunities: [], relatedSiteContent: [], uniqueValueProposition: "u", targetLengthRange: { min: 400, max: 800 }, freshnessConstraints: [], contentWarnings: [], generatedAt: new Date().toISOString() };
+  const prompt = buildWriterPrompt({ brief: brief as unknown as EditorialBrief, licenses: [], siteValueBlocks: [], language: "es" });
+  assert.match(prompt.systemPrompt, /Related search terms: .*at least 2 of the 2: «ver online», «el comité canal»\./);
+});

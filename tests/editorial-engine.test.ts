@@ -406,6 +406,7 @@ test("writer prompt: embeds originality rules, fact ledger and structure; parser
   assert.match(prompt.systemPrompt, /SINTETIZAS/i);
   assert.match(prompt.userPrompt, /FACT LEDGER/);
   assert.match(prompt.userPrompt, /STRUCTURE TEMPLATE/);
+  assert.doesNotMatch(prompt.systemPrompt, /Related search terms/, "no line without terms");
 
   const parsed = parseWriterOutput(
     `\`\`\`json\n${JSON.stringify({

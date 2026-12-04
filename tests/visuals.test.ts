@@ -40,7 +40,7 @@ test("M6 visuals settings: validated, stored next to the targets, ignored by tar
   assert.equal(resolveVisualSettings({ visuals: { infographic: true } }).infographic, true);
   assert.equal(resolveVisualSettings(null).infographic, false);
   assert.ok(!("visuals" in resolveArticleTargets({ visuals: { infographic: true } })));
-  assert.match(imageStylePrompt("illustration", "sin personas"), /flat editorial illustration[\s\S]*Site image instructions: sin personas/);
+  assert.match(imageStylePrompt("illustration", "sin personas"), /2D vector editorial illustration[\s\S]*Not a photograph[\s\S]*Site image instructions: sin personas/);
   assert.equal(imageStylePrompt("media_library", ""), "");
 });
 
