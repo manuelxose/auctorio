@@ -17,27 +17,39 @@ import { SeoService } from '../services/seo.service';
     </section>
 
     <section class="marketing-section">
-      <div class="marketing-card-grid marketing-card-grid--triple">
-        <article class="marketing-card use-case-card" *ngFor="let article of articles">
-          <figure class="marketing-visual" *ngIf="article.asset">
-            <img
-              [src]="article.asset.compactPath"
-              [srcset]="article.asset.compactPath + ' 960w, ' + article.asset.defaultPath + ' 1600w'"
-              sizes="(max-width: 780px) 100vw, 33vw"
-              [alt]="article.asset.alt[locale]"
-              [width]="article.asset.width"
-              [height]="article.asset.height"
-              loading="lazy"
-              decoding="async"
-            />
-          </figure>
-          <p class="marketing-kicker">
-            {{ article.kicker }} · {{ article.minutes }} {{ copy.minutes }}
-          </p>
-          <h2><a [routerLink]="article.path">{{ article.title }}</a></h2>
-          <p>{{ article.description }}</p>
-          <a class="marketing-inline-link" [routerLink]="article.path">{{ copy.read }}</a>
+      @if (articles[0]; as lead) {
+        <article class="h-show h-show--lead">
+          @if (lead.asset) {
+            <figure>
+              <img
+                [src]="lead.asset.compactPath"
+                [srcset]="lead.asset.compactPath + ' 960w, ' + lead.asset.defaultPath + ' 1600w'"
+                sizes="(max-width: 900px) 100vw, 680px"
+                [alt]="lead.asset.alt[locale]"
+                [width]="lead.asset.width"
+                [height]="lead.asset.height"
+                decoding="async"
+              />
+            </figure>
+          }
+          <div class="h-show__copy">
+            <p class="marketing-kicker">{{ lead.kicker }} · {{ lead.minutes }} {{ copy.minutes }}</p>
+            <h2><a [routerLink]="lead.path">{{ lead.title }}</a></h2>
+            <p>{{ lead.description }}</p>
+            <a class="h-more" [routerLink]="lead.path">{{ copy.read }}<svg class="h-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg></a>
+          </div>
         </article>
+      }
+
+      <div class="h-posts">
+        @for (article of articles.slice(1); track article.path) {
+          <a class="h-post" [routerLink]="article.path">
+            <span class="h-post__meta">{{ article.kicker }} · {{ article.minutes }} {{ copy.minutes }}</span>
+            <span class="h-post__title">{{ article.title }}</span>
+            <span class="h-post__text">{{ article.description }}</span>
+            <svg class="h-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+          </a>
+        }
       </div>
     </section>
   `,

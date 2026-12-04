@@ -47,7 +47,8 @@ export class SeoService {
     const description = clampDescription(config.description);
     const canonicalUrl = this.resolveUrl(config.path);
     const keywords = config.keywords?.join(', ');
-    const imageUrl = config.imageAsset ? this.resolveUrl(config.imageAsset.defaultPath) : null;
+    // Pages without their own product image still get a social preview card.
+    const imageUrl = this.resolveUrl(config.imageAsset?.defaultPath ?? '/og-default.png');
 
     this.title.setTitle(pageTitle);
     // index.html ships lang="en"; Spanish pages must declare their own language (SSR and client).
@@ -59,7 +60,6 @@ export class SeoService {
     });
     this.meta.updateTag({ name: 'author', content: BRAND_NAME });
     this.meta.updateTag({ name: 'application-name', content: BRAND_NAME });
-    this.meta.updateTag({ name: 'theme-color', content: '#ffffff' });
     if (keywords) {
       this.meta.updateTag({ name: 'keywords', content: keywords });
     }
@@ -77,13 +77,8 @@ export class SeoService {
     this.meta.updateTag({ name: 'twitter:title', content: pageTitle });
     this.meta.updateTag({ name: 'twitter:description', content: description });
 
-    if (imageUrl) {
-      this.meta.updateTag({ property: 'og:image', content: imageUrl });
-      this.meta.updateTag({ name: 'twitter:image', content: imageUrl });
-    } else {
-      this.meta.removeTag("property='og:image'");
-      this.meta.removeTag("name='twitter:image'");
-    }
+    this.meta.updateTag({ property: 'og:image', content: imageUrl });
+    this.meta.updateTag({ name: 'twitter:image', content: imageUrl });
 
     // A noindex page (404, studio) must not canonicalise to an indexable URL.
     this.ensureCanonical(config.noIndex ? null : canonicalUrl);
