@@ -12,7 +12,7 @@ import type { OpportunityEvidence } from "../seo-research/reservoir";
 import { prioritizeSources, serpNeed, serpSourceFacts } from "../serp-sources";
 import { buildStoryBrief } from "../editorial-engine/brief-builder";
 import { LENGTH_BY_TYPE } from "../editorial-engine/classifier";
-import { formatInternalUrl, LENGTH_MODES, readArticleTargetsOverride, renderWritingGuidance, resolveArticleTargets, resolveBrandSettings, resolveVisualSettings, resolveWritingSettings, wordTargetRange } from "../editorial-engine/structure";
+import { formatInternalUrl, getStructureSpec, LENGTH_MODES, readArticleTargetsOverride, renderWritingGuidance, resolveArticleTargets, resolveBrandSettings, resolveVisualSettings, resolveWritingSettings, wordTargetRange } from "../editorial-engine/structure";
 import { youtubeVideoFor } from "../youtube-videos";
 import { hasContactCard, hasMapCard, readBrandSettings, renderBrandGuidance, resolveBrand, type ResolvedBrand } from "../editorial-engine/brand";
 
@@ -542,6 +542,8 @@ export function buildPlanBrief(input: PreparedInput, factSafety: FactSafetyRepor
     articleTargets.sections.contactCard &&= hasContactCard(brand);
     articleTargets.sections.mapCard &&= hasMapCard(brand);
   }
+  // An article type that has no FAQ (news) is not held to one: prompt, checklist and panel all read these targets.
+  if (!getStructureSpec(articleType).allowsFaq) articleTargets.sections.faq = false;
   const siteWriting = resolveWritingSettings(input.siteArticleTargets);
   const words = articleTargets?.words ?? readArticleTargetsOverride(plan.generation.articleTargets).words ?? LENGTH_MODES[siteWriting.length];
   const typeLength = words ? wordTargetRange(words) : LENGTH_BY_TYPE[articleType];

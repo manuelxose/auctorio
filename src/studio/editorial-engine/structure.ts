@@ -608,8 +608,7 @@ export function renderStructureSpec(spec: StructureSpec, language: "es" | "en" =
   lines.push(`Conclusion: ${spec.allowsConclusion ? "allowed when it adds value" : "NOT appropriate for this type — do not add one"}.`);
   const faqOff = targets ? !targets.sections.faq : false;
   // A template that requires the FAQ must not also call it optional: the writer followed this line and dropped it.
-  // With site targets the QA checklist demands the FAQ whatever the template (news included), so the prompt does too.
-  const faqRequired = !faqOff && (targets ? targets.sections.faq : spec.sections.some((section) => section.kind === "faq" && section.required));
+  const faqRequired = !faqOff && spec.sections.some((section) => section.kind === "faq" && section.required);
   lines.push(`FAQ section: ${faqOff ? "switched off for this site — do not add one" : faqRequired ? `REQUIRED — its own H2 «${localizedHeading("Frequently asked questions", language)}»${targets ? ` with ${targets.faqCount} questions` : ""}, separate from the sources list` : spec.allowsFaq ? "allowed only if genuinely useful" : "NOT appropriate — do not force a FAQ onto this article"}.`);
   return lines.join("\n");
 }
