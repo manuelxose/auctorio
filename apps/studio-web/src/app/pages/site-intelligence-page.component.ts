@@ -151,6 +151,20 @@ const SEO_LABELS: Record<string, { name: string; type: string; action: string }>
             </ng-template>
           </section>
 
+          <section class="au-panel au-panel--padded" *ngIf="overview as data" aria-labelledby="site-profile-evidence">
+            <div class="advanced-card-header advanced-card-header--row">
+              <div><h2 class="au-panel__title" id="site-profile-evidence">{{ 'En qué se basa' | t }}</h2><p>{{ 'Evidencia del último análisis' | t }}</p></div>
+              <a class="au-btn au-btn--ghost au-btn--sm" routerLink="." [queryParams]="{ tab: 'crawl' }">{{ 'Ver páginas' | t }}</a>
+            </div>
+            <dl class="au-kv">
+              <dt>{{ 'Páginas analizadas' | t }}</dt><dd class="au-num">{{ data.extractedPages | number }} / {{ data.totalPages | number }}</dd>
+              <dt>{{ 'Sitemaps leídos' | t }}</dt><dd class="au-num">{{ healthySitemaps }} / {{ data.sitemaps.length }}</dd>
+              <dt>{{ 'Grupos temáticos' | t }}</dt><dd class="au-num">{{ data.profile?.topicClusters?.length ?? 0 }}</dd>
+              <dt>{{ 'Indexación en Google' | t }}</dt><dd>{{ 'Sin datos verificados' | t }}</dd>
+              <dt>{{ 'Revisado por una persona' | t }}</dt><dd>{{ (layers?.approved ? 'Sí' : 'Pendiente') | t }}</dd>
+            </dl>
+          </section>
+
           <section class="au-panel au-panel--padded" *ngIf="draft" aria-labelledby="site-profile-strategy">
             <div class="advanced-card-header advanced-card-header--row">
               <div><h2 class="au-panel__title" id="site-profile-strategy">{{ 'Estrategia editorial' | t }}</h2><p>{{ 'Lo que guía la planificación y la redacción. Guardar crea una versión nueva y no toca lo detectado' | t }}</p></div>
@@ -188,20 +202,6 @@ const SEO_LABELS: Record<string, { name: string; type: string; action: string }>
         </div>
 
         <aside class="advanced-stack" [attr.aria-label]="'Historial y evidencia del sitio' | t">
-          <section class="au-panel au-panel--padded" *ngIf="overview as data" aria-labelledby="site-profile-evidence">
-            <div class="advanced-card-header advanced-card-header--row">
-              <div><h2 class="au-panel__title" id="site-profile-evidence">{{ 'En qué se basa' | t }}</h2><p>{{ 'Evidencia del último análisis' | t }}</p></div>
-              <a class="au-btn au-btn--ghost au-btn--sm" routerLink="." [queryParams]="{ tab: 'crawl' }">{{ 'Ver páginas' | t }}</a>
-            </div>
-            <dl class="au-kv">
-              <dt>{{ 'Páginas analizadas' | t }}</dt><dd class="au-num">{{ data.extractedPages | number }} / {{ data.totalPages | number }}</dd>
-              <dt>{{ 'Sitemaps leídos' | t }}</dt><dd class="au-num">{{ healthySitemaps }} / {{ data.sitemaps.length }}</dd>
-              <dt>{{ 'Grupos temáticos' | t }}</dt><dd class="au-num">{{ data.profile?.topicClusters?.length ?? 0 }}</dd>
-              <dt>{{ 'Indexación en Google' | t }}</dt><dd>{{ 'Sin datos verificados' | t }}</dd>
-              <dt>{{ 'Revisado por una persona' | t }}</dt><dd>{{ (layers?.approved ? 'Sí' : 'Pendiente') | t }}</dd>
-            </dl>
-          </section>
-
           <section class="au-panel au-panel--padded" *ngIf="selectedSiteId" aria-labelledby="site-profile-history">
             <div class="advanced-card-header"><h2 class="au-panel__title" id="site-profile-history">{{ 'Versiones de la estrategia' | t }}</h2><p>{{ 'Puedes volver a cualquiera' | t }}</p></div>
             <p class="au-muted" *ngIf="versionsLoading">{{ 'Cargando versiones…' | t }}</p>
