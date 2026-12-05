@@ -431,4 +431,18 @@ html .au-shell--profile-reference .au-content .advanced-page .au-table tr.advanc
 html .au-shell--profile-reference .au-content .advanced-page .advanced-kpis { display: flex; flex-wrap: wrap; gap: 16px 64px; border: 0; }
 html .au-shell--profile-reference .au-content .advanced-page .advanced-kpis .au-stat { padding: 0; border: 0; border-radius: 0; background: transparent; }
 /* Notes inside a section: a rule on the left, not another box */
-html .au-shell--profile-reference .au-content .advanced-page .advanced-callout { padding: 4px 0 4px 12px; border: 0; border-left: 2px solid var(--au-border-strong); border-radius: 0; background: transparent; color: var(--au-text-2); }
+html .au-shell--profile-reference .au-content .advanced-page :is(.advanced-callout, .workspace-banner) { padding: 4px 0 4px 12px; border: 0; border-left: 2px solid var(--au-border-strong); border-radius: 0; background: transparent; color: var(--au-text-2); }
+/* Plan: the plan picker is a toolbar, not a note */
+html .au-shell--profile-reference .au-content .advanced-page .pw-bar.workspace-banner { padding: 0; border-left: 0; }
+/* Plan backlog: rows and header rule, no white sheet */
+html .au-shell--profile-reference .au-content .advanced-page .pb__list { border: 0; border-radius: 0; background: transparent; }
+html .au-shell--profile-reference .au-content .advanced-page .pb__row { padding-left: 0; padding-right: 0; }
+html .au-shell--profile-reference .au-content .advanced-page .pb__row--head { background: transparent; border-bottom: 1px solid var(--au-border); }
+/* Plan pipeline: stages split by a hairline, the cards are the only boxes */
+html .au-shell--profile-reference .au-content .advanced-page .pp__col { padding: 0 0 0 12px; border-left: 1px solid var(--au-border); border-radius: 0; background: transparent; }
+html .au-shell--profile-reference .au-content .advanced-page .pp__col:first-child { padding-left: 0; border-left: 0; }
+/* Media: the picture is the object, no grey tile around it */
+html .au-shell--profile-reference .au-content .advanced-page .au-media-card { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html .au-shell--profile-reference .au-content .advanced-page .au-media-card__thumb { border-radius: var(--au-r-md); overflow: hidden; }
+html .au-shell--profile-reference .au-content .advanced-page .au-media-card__body { padding: 10px 0 0; }
+html .au-shell--profile-reference .au-content .advanced-page .au-media-card .au-error { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
