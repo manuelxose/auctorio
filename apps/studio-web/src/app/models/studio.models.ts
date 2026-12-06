@@ -960,10 +960,30 @@ export type SiteSocialSettings = {
 
 export type SiteSocialPost = StudioSocialContent & {
   projectTitle: string;
+  coverUrl?: string | null;
   publication: {
-    id: string; status: string; scheduledFor: string | null; externalUrl?: string | null;
-    account?: { displayName: string } | null;
+    id: string; status: string; scheduledFor: string | null; publishedAt?: string | null; externalUrl?: string | null;
+    accountId?: string | null; lastError?: string | null; failureReason?: string | null;
+    account?: { id?: string; displayName: string } | null;
   } | null;
+};
+
+export type SocialMetricFigures = {
+  impressions: number | null; reach: number | null; likes: number | null; comments: number | null;
+  shares: number | null; saves: number | null; clicks: number | null;
+};
+
+export type SiteSocialMetrics = {
+  syncedAt: string | null;
+  published: number;
+  measured: number;
+  intervalMs: number;
+  totals: { [K in keyof SocialMetricFigures]: number };
+  posts: Array<{
+    publicationId: string; socialContentId: string; channel: 'x' | 'instagram' | 'facebook'; contentType: string;
+    title: string; publishedAt: string | null; externalUrl: string | null; account: string | null;
+    simulated: boolean; readable: boolean; fetchedAt: string | null; metrics: SocialMetricFigures | null; lastError: string | null;
+  }>;
 };
 
 export type PublicationChannel = 'website' | 'x' | 'instagram' | 'facebook';

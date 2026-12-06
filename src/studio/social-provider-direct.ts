@@ -6,6 +6,7 @@ import type {
   SocialExchangeResult,
   SocialIntegrationProvider,
   SocialPlatform,
+  SocialPostMetrics,
   SocialProfile,
   SocialPublishInput,
   SocialPublishResult,
@@ -14,6 +15,7 @@ import type {
 } from "./social-provider";
 import { validateFacebookPayload, validateInstagramPayload, validateXPayload } from "./social-provider";
 import { getSocialPublisher, publishXPosts } from "./social-publishers";
+import { parseInstagramInsights, parseXMetrics } from "./social-metrics-parse";
 
 // Direct OAuth integration (Bring Your Own App).
 // - X: OAuth 2.0 Authorization Code with PKCE against api.x.com (scopes
@@ -524,5 +526,20 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
       throw new Error(`instagram_delete_failed status=${response.status} body=${body.slice(0, 300)}`);
     }
     return { externalId: null, externalUrl: null, responsePayload: { provider: "direct", deleted: true }, dryRun: false };
+  }
+
+  async fetchMetrics(externalId: string, credentials: Record<string, unknown>, account: { platform: string }): Promise<SocialPostMetrics> {
+    const token = String(credentials.accessToken ?? "");
+    if (!token) throw new Error("social_metrics_missing_access_token");
+    const request: { url: string; headers: Record<string, string> } | null = account.platform === "x"
+      ? { url: `${X_API_BASE}/tweets/${encodeURIComponent(externalId)}?tweet.fields=public_metrics`, headers: { authorization: `Bearer ${token}` } }
+      : account.platform === "instagram"
+        ? { url: `${META_GRAPH_BASE}/${encodeURIComponent(externalId)}/insights?metric=views,reach,likes,comments,shares,saved&access_token=${encodeURIComponent(token)}`, headers: {} }
+        : null;
+    if (!request) throw new Error(`social_metrics_unsupported_platform ${account.platform}`);
+    const response = await fetchWithTimeout(request.url, { headers: request.headers, timeoutMs: getNumberEnv("PUBLISH_TIMEOUT_MS", 30_000), retries: 1 });
+    const body = await response.text();
+    if (!response.ok) throw new Error(`${account.platform}_metrics_failed status=${response.status} body=${body.slice(0, 200)}`);
+    return account.platform === "x" ? parseXMetrics(JSON.parse(body)) : parseInstagramInsights(JSON.parse(body));
   }
 }

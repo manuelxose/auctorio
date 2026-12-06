@@ -14,6 +14,7 @@ const prisma = getPrismaClient();
 export { X_POST_LIMIT } from "./social-x";
 export const X_THREAD_POST_LIMIT = 280;
 export const INSTAGRAM_CAPTION_LIMIT = 2200;
+const INSTAGRAM_CAROUSEL_MAX = 10;
 
 export type SocialGenerateRequest = {
   projectId: string;
@@ -81,6 +82,7 @@ type SocialPromptContext = {
   category?: string;
   brandVoice?: string;
   threadLength?: number;
+  instructions?: string;
 };
 
 const CATEGORY_HINTS: Record<string, string> = {
@@ -168,9 +170,12 @@ Rules:
     ].join("\n"),
   };
 
+  const instructions = context.instructions?.trim()
+    ? `\n\nEditor's instructions for this version (follow them unless they break the rules above): ${context.instructions.trim().slice(0, 500)}`
+    : "";
   return {
     systemPrompt: systemPrompts[channel],
-    userPrompt: userPrompts[contentType],
+    userPrompt: userPrompts[contentType] + instructions,
   };
 }
 
@@ -357,7 +362,7 @@ export async function createSocialGenerationJobs(tenantId: string, input: Social
   return { jobId, socialContentIds };
 }
 
-export async function regenerateSocial(tenantId: string, socialContentId: string): Promise<{ jobId: string } | null> {
+export async function regenerateSocial(tenantId: string, socialContentId: string, instructions?: string): Promise<{ jobId: string } | null> {
   const social = await prisma.socialContent.findFirst({ where: { id: socialContentId, tenantId } });
   if (!social) {
     return null;
@@ -387,6 +392,7 @@ export async function regenerateSocial(tenantId: string, socialContentId: string
     projectId: social.projectId,
     versionId: social.versionId,
     regenerateIds: [social.id],
+    ...(instructions ? { instructions } : {}),
   });
   return { jobId };
 }
@@ -480,33 +486,77 @@ export async function deleteSocialDraft(tenantId: string, id: string) {
 }
 
 export async function appendSocialSlide(tenantId: string, id: string, slide: SlideText) {
+  const post = await prisma.socialContent.findFirst({ where: { id, tenantId, contentType: "instagram_carousel" }, select: { metadata: true } });
+  if (!post) return null;
+  const slides = (post.metadata as { slides?: SlideText[] } | null)?.slides;
+  // The last slide is the brand closing slide; new slides go right before it.
+  return updateSocialMedia(tenantId, id, { slides: [...(Array.isArray(slides) ? slides.slice(0, -1) : []), slide] });
+}
+
+/** Content slides of a carousel exclude the automatic closing slide. */
+export function validateSlideTexts(slides: unknown): SlideText[] {
+  if (!Array.isArray(slides) || slides.length < 1 || slides.length > INSTAGRAM_CAROUSEL_MAX - 1) {
+    throw new Error(`El carrusel admite entre 1 y ${INSTAGRAM_CAROUSEL_MAX - 1} diapositivas además del cierre.`);
+  }
+  return slides.map((slide) => {
+    const { headline, body } = (slide ?? {}) as { headline?: unknown; body?: unknown };
+    if (typeof headline !== "string" || !headline.trim() || headline.trim().length > 60 || typeof body !== "string" || body.trim().length > 180) {
+      throw new Error("Cada diapositiva necesita un título de hasta 60 caracteres y un texto de hasta 180.");
+    }
+    return { headline: headline.trim(), body: body.trim() };
+  });
+}
+
+/**
+ * Draft media edits: pick a library image for the post and, for a carousel,
+ * rewrite, reorder or remove its slides. Carousel slides are re-rendered so the
+ * published images match the text; the closing brand slide is kept as it is.
+ */
+export async function updateSocialMedia(tenantId: string, id: string, input: { slides?: SlideText[]; imageAssetId?: string | null }) {
   const post = await prisma.socialContent.findFirst({
-    where: { id, tenantId, contentType: "instagram_carousel", generationStatus: "done", editorialStatus: "draft", publications: { none: {} } },
+    where: { id, tenantId, generationStatus: "done", editorialStatus: "draft", publications: { none: {} } },
     include: { project: { include: { site: true } }, version: { select: { contentImage: { select: { storagePath: true } } } } },
   });
   if (!post) return null;
-  const metadata = post.metadata as { slides?: SlideText[] } | null;
-  const slides = Array.isArray(metadata?.slides) ? [...metadata.slides] : [];
-  if (slides.length >= 10) throw new Error("El carrusel admite hasta 10 diapositivas.");
-  slides.splice(Math.max(0, slides.length - 1), 0, slide);
-  const site = post.project.site;
-  const settings = await getSiteSocialSettings(tenantId, site.id);
-  const rendered = await renderSlideImages({
-    tenantId, socialContentId: crypto.randomUUID(), slides,
-    style: {
-      fontFamily: settings.fontFamily, highlightStyle: settings.highlightStyle, imageStyle: settings.imageStyle,
-      showBrandMark: settings.showBrandMark, brandName: site.name, accent: brandAccent(site.brandVoice),
-    },
-    backgroundStoragePath: post.version.contentImage?.storagePath,
-  });
+  const metadata = { ...((post.metadata ?? {}) as Record<string, unknown>) };
+  const carousel = post.contentType === "instagram_carousel";
+  if (input.slides && !carousel) throw new Error("Solo los carruseles tienen diapositivas.");
+  if (input.imageAssetId) {
+    const asset = await prisma.contentImage.findFirst({
+      where: { id: input.imageAssetId, tenantId, storagePath: { not: null } },
+      include: { assetVariants: true },
+    });
+    if (!asset?.storagePath) throw new Error("La imagen elegida no está en la biblioteca.");
+    Object.assign(metadata, { imageAssetId: asset.id, customImageStoragePath: asset.storagePath, customImageUrl: await contentImageSocialUrl(asset) });
+  } else if (input.imageAssetId === null) {
+    delete metadata.imageAssetId;
+    delete metadata.customImageStoragePath;
+    delete metadata.customImageUrl;
+  }
+  let mediaAssetIds: string[] | undefined;
+  if (carousel && (input.slides || input.imageAssetId !== undefined)) {
+    const current = Array.isArray(metadata.slides) ? (metadata.slides as SlideText[]) : [];
+    const closing = current.at(-1);
+    const all = [...validateSlideTexts(input.slides ?? current.slice(0, -1)), ...(closing ? [{ headline: closing.headline, body: closing.body }] : [])];
+    const site = post.project.site;
+    const settings = await getSiteSocialSettings(tenantId, site.id);
+    const rendered = await renderSlideImages({
+      tenantId, socialContentId: crypto.randomUUID(), slides: all,
+      style: {
+        fontFamily: settings.fontFamily, highlightStyle: settings.highlightStyle, imageStyle: settings.imageStyle,
+        showBrandMark: settings.showBrandMark, brandName: site.name, accent: brandAccent(site.brandVoice),
+      },
+      backgroundStoragePath: (metadata.customImageStoragePath as string | undefined) ?? post.version.contentImage?.storagePath,
+    });
+    metadata.slides = all.map((slide, index) => ({ ...slide, ...rendered[index] }));
+    mediaAssetIds = rendered.map(({ storagePath }) => storagePath);
+  }
   const result = await prisma.socialContent.updateMany({
     where: { id, tenantId, updatedAt: post.updatedAt, editorialStatus: "draft", publications: { none: {} } },
-    data: {
-      metadata: { ...metadata, slides: slides.map(({ headline, body }, index) => ({ headline, body, ...rendered[index] })) },
-      mediaAssetIds: rendered.map(({ storagePath }) => storagePath),
-    },
+    data: { metadata: metadata as Prisma.InputJsonObject, ...(mediaAssetIds ? { mediaAssetIds } : {}) },
   });
   if (!result.count) throw new Error("La publicación cambió. Vuelve a cargarla e inténtalo de nuevo.");
+  await writeAudit({ tenantId, action: "social.media_updated", entityType: "social_content", entityId: id, actorType: "user" });
   return true;
 }
 
@@ -515,7 +565,7 @@ export async function appendSocialSlide(tenantId: string, id: string, slide: Sli
  * (the publication scheduler fires it), or `ready` in manual mode (a human posts it).
  * Thread replies ride on their head post, so only position 0 is scheduled.
  */
-export async function scheduleApprovedSocial(tenantId: string, socialContentId: string, now: Date = new Date(), scheduledFor?: Date) {
+export async function scheduleApprovedSocial(tenantId: string, socialContentId: string, now: Date = new Date(), scheduledFor?: Date, accountId?: string) {
   const social = await prisma.socialContent.findFirst({
     where: { id: socialContentId, tenantId, editorialStatus: "approved", generationStatus: "done", OR: [{ threadPosition: null }, { threadPosition: 0 }] },
     include: { project: { select: { siteId: true } } },
@@ -524,10 +574,11 @@ export async function scheduleApprovedSocial(tenantId: string, socialContentId: 
   const siteId = social.project.siteId;
   const settings = await getSiteSocialSettings(tenantId, siteId);
   const account = await prisma.publishingAccount.findFirst({
-    where: { tenantId, platform: social.channel, enabled: true, OR: [{ siteId }, { siteId: null }] },
+    where: { tenantId, platform: social.channel, enabled: true, OR: [{ siteId }, { siteId: null }], ...(accountId ? { id: accountId } : {}) },
     orderBy: [{ siteId: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
     select: { id: true },
   });
+  if (accountId && !account) throw new Error("La cuenta elegida no está disponible para este canal.");
   // Without an account the scheduler could only fail; manual posting needs none.
   if (!account && (scheduledFor || settings.workflow !== "manual")) return null;
   const { createPublication, updatePublicationSchedule } = await import("./publication");
@@ -547,8 +598,9 @@ export async function scheduleApprovedSocial(tenantId: string, socialContentId: 
     throw new Error("No se puede reprogramar la publicación en su estado actual.");
   }
   if (publication.status === "scheduled" && publication.scheduleLocked && publication.accountId &&
+      (!accountId || publication.accountId === accountId) &&
       publication.scheduledFor?.getTime() === scheduledFor.getTime()) return publication;
-  return updatePublicationSchedule(tenantId, publication.id, { scheduledFor, accountId: publication.accountId ?? account?.id });
+  return updatePublicationSchedule(tenantId, publication.id, { scheduledFor, accountId: accountId ?? publication.accountId ?? account?.id });
 }
 
 export async function listSiteSocialContent(tenantId: string, siteId: string, channel?: SocialChannel, postId?: string | null) {
@@ -556,15 +608,22 @@ export async function listSiteSocialContent(tenantId: string, siteId: string, ch
     where: { tenantId, project: { siteId }, OR: [{ threadPosition: null }, { threadPosition: 0 }], ...(channel ? { channel } : {}), ...(postId ? { id: postId } : {}) },
     include: {
       project: { select: { title: true } },
+      version: { select: { contentImage: { select: { storagePath: true, assetVariants: { select: { kind: true, storagePath: true } } } } } },
       publications: { orderBy: { createdAt: "desc" }, take: 1, select: {
-        id: true, status: true, scheduledFor: true, externalUrl: true,
-        account: { select: { displayName: true } },
+        id: true, status: true, scheduledFor: true, publishedAt: true, externalUrl: true, accountId: true, lastError: true, failureReason: true,
+        account: { select: { id: true, displayName: true } },
       } },
     },
     orderBy: { createdAt: "desc" },
     take: 100,
   });
-  return items.map(({ project, publications, ...item }) => ({ ...item, projectTitle: project.title, publication: publications[0] ?? null }));
+  // The article cover is what a single-image post goes out with when no library image was picked.
+  return Promise.all(items.map(async ({ project, publications, version, ...item }) => ({
+    ...item,
+    projectTitle: project.title,
+    coverUrl: version.contentImage ? await contentImageSocialUrl(version.contentImage) : null,
+    publication: publications[0] ?? null,
+  })));
 }
 
 export async function listSocialContent(tenantId: string, input: { projectId?: string; versionId?: string; channel?: SocialChannel }) {
@@ -589,6 +648,8 @@ export type SocialGenerationJobData = {
   threadLength?: number;
   socialContentIds?: string[];
   regenerateIds?: string[];
+  /** Editor's note for a regeneration, e.g. "más cercano, sin emojis". */
+  instructions?: string;
 };
 
 export async function runSocialGenerationJob(data: SocialGenerationJobData) {
@@ -652,7 +713,7 @@ export async function runSocialGenerationJob(data: SocialGenerationJobData) {
     const savedLength = (social.metadata as { threadLength?: number } | null)?.threadLength;
     const threadLength = data.threadLength ?? savedLength ?? 3;
     try {
-      const prompt = buildSocialPrompt(social.channel, social.contentType, { ...context, threadLength });
+      const prompt = buildSocialPrompt(social.channel, social.contentType, { ...context, threadLength, instructions: data.instructions });
       const result = await provider.generate({
         prompt: prompt.userPrompt,
         systemPrompt: prompt.systemPrompt,
@@ -774,10 +835,13 @@ export async function socialAssetUrlForVersion(
     where: { id: versionId, tenantId },
     include: { contentImage: { include: { assetVariants: true } } },
   });
-  if (!version?.contentImage?.storagePath) {
-    return null;
-  }
-  const square = version.contentImage.assetVariants.find((variant) => variant.kind === "social_square");
-  const target = square ?? version.contentImage.assetVariants.find((variant) => variant.kind === "original") ?? null;
-  return buildAssetPublicUrl(target?.storagePath ?? version.contentImage.storagePath);
+  return version?.contentImage ? contentImageSocialUrl(version.contentImage) : null;
+}
+
+/** Public URL of a library image for social: its square variant when there is one. */
+async function contentImageSocialUrl(image: { storagePath: string | null; assetVariants: Array<{ kind: string; storagePath: string }> }): Promise<string | null> {
+  if (!image.storagePath) return null;
+  const target = image.assetVariants.find((variant) => variant.kind === "social_square")
+    ?? image.assetVariants.find((variant) => variant.kind === "original");
+  return buildAssetPublicUrl(target?.storagePath ?? image.storagePath);
 }

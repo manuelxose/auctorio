@@ -33,7 +33,7 @@ test('social studio: save settings, switch to X and approve an Instagram draft',
   const review = page.getByRole('button', { name: /^Por aprobar/ });
   await review.click();
 
-  const draft = page.locator('article.soc-post').filter({ has: page.getByText('Revisar publicación', { exact: true }) }).first();
+  const draft = page.locator('article.soc-post').filter({ has: page.getByRole('button', { name: 'Aprobar' }) }).first();
   if ((await draft.count()) === 0) {
     // No draft yet: generate one from the newest article (uses the site's text model; keep it at Sonnet medium).
     const projects = await context.request.get('/studio/api/backend/v2/projects?pageSize=1');
@@ -49,7 +49,6 @@ test('social studio: save settings, switch to X and approve an Instagram draft',
     }).toPass({ timeout: 240_000, intervals: [10_000] });
   }
   const id = await draft.getAttribute('data-post-id');
-  await draft.getByText('Revisar publicación', { exact: true }).click();
   const approval = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().includes(`/social/${id}`));
   await draft.getByRole('button', { name: 'Aprobar' }).click();
   expect((await approval).ok()).toBeTruthy();

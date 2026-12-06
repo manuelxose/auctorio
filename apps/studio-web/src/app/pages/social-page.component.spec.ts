@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
-import { editSocialHashtags, SocialPageComponent, socialPostState } from './social-page.component';
+import { editSocialHashtags, SocialPageComponent, socialPostState, socialStateTone, threadParts } from './social-page.component';
 import { SocialSettingsPageComponent } from './social-settings-page.component';
 import { StudioApiService } from '../services/studio-api.service';
 import { AppContextService } from '../services/app-context.service';
@@ -14,6 +14,15 @@ describe('socialPostState', () => {
     expect(socialPostState({ ...done, editorialStatus: 'approved', publication: { id: 'p', status: 'scheduled', scheduledFor: null } })).toBe('Programado');
     expect(socialPostState({ ...done, editorialStatus: 'approved', publication: { id: 'p', status: 'ready', scheduledFor: null } })).toBe('Listo para publicar a mano');
     expect(socialPostState({ generationStatus: 'processing', editorialStatus: 'draft', publication: null })).toBe('Generando');
+  });
+});
+
+describe('socialStateTone and threadParts', () => {
+  it('flags states that need action and splits a thread on blank lines', () => {
+    expect(socialStateTone('Publicado')).toBe('success');
+    expect(socialStateTone('Aprobado · conecta una cuenta para programarlo')).toBe('danger');
+    expect(socialStateTone('Pendiente de aprobación')).toBe('warning');
+    expect(threadParts('Uno\n\nDos\n \nTres\n')).toEqual(['Uno', 'Dos', 'Tres\n']);
   });
 });
 
@@ -32,6 +41,7 @@ describe('SocialPageComponent', () => {
     const api = {
       getSocialSettings: jasmine.createSpy().and.returnValue(of({ siteId: 'site-1', workflow: 'approve', postDays: [1], postTime: '10:00', timezone: 'UTC', categories: ['myths'] })),
       listSiteSocial: jasmine.createSpy().and.returnValue(of({ items: [] })),
+      listPublishingAccounts: jasmine.createSpy().and.returnValue(of({ items: [] })),
       updateSocial: jasmine.createSpy().and.returnValue(of({})),
       putSocialSettings: jasmine.createSpy().and.returnValue(of({})),
     };
