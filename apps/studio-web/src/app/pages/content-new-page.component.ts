@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,36 +11,36 @@ import type { StudioSite } from '../models/studio.models';
 @Component({
   selector: 'app-content-new-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent],
   template: `
     <section class="au-page au-page--narrow">
       <a class="au-link au-mb-2" routerLink="/studio/content">
         <app-icon name="chevron-left"></app-icon>
-        Back to content
+        {{ 'Back to content' | t }}
       </a>
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">New piece</p>
-          <h1 class="au-page__title">New content</h1>
-          <p class="au-page__subtitle">Generation starts right after creation.</p>
+          <p class="au-page__eyebrow">{{ 'New piece' | t }}</p>
+          <h1 class="au-page__title">{{ 'New content' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Generation starts right after creation.' | t }}</p>
         </div>
       </header>
 
       <section class="au-panel au-panel--padded">
         <form (ngSubmit)="submit()">
           <label class="au-field">
-            <span class="au-field__label">Destination</span>
+            <span class="au-field__label">{{ 'Destination' | t }}</span>
             <input class="au-input" type="text" [value]="siteName" readonly aria-readonly="true" />
-            <span class="au-field__hint">The piece is published to the active site. Change it in the top bar.</span>
+            <span class="au-field__hint">{{ 'The piece is published to the active site. Change it in the top bar.' | t }}</span>
           </label>
 
           <label class="au-field">
-            <span class="au-field__label">Topic / title</span>
+            <span class="au-field__label">{{ 'Topic / title' | t }}</span>
             <input
               class="au-input"
               type="text"
               name="title"
-              placeholder="e.g. Champions League TV guide"
+              [placeholder]="'e.g. Champions League TV guide' | t"
               [(ngModel)]="title"
               required
               minlength="12"
@@ -47,39 +48,39 @@ import type { StudioSite } from '../models/studio.models';
           </label>
 
           <label class="au-field">
-            <span class="au-field__label">What do you want to create?</span>
+            <span class="au-field__label">{{ 'What do you want to create?' | t }}</span>
             <select class="au-select" name="goal" [(ngModel)]="goal">
-              <option value="article">Article</option>
-              <option value="comparison">Comparison</option>
-              <option value="landing">Landing page</option>
-              <option value="faq">FAQ</option>
-              <option value="newsletter">Newsletter</option>
+              <option value="article">{{ 'Article' | t }}</option>
+              <option value="comparison">{{ 'Comparison' | t }}</option>
+              <option value="landing">{{ 'Landing page' | t }}</option>
+              <option value="faq">{{ 'FAQ' | t }}</option>
+              <option value="newsletter">{{ 'Newsletter' | t }}</option>
             </select>
           </label>
 
           <label class="au-field">
-            <span class="au-field__label">Additional instructions</span>
+            <span class="au-field__label">{{ 'Additional instructions' | t }}</span>
             <textarea
               class="au-textarea"
               name="brief"
               rows="4"
-              placeholder="Audience, angle, sections, tone…"
+              [placeholder]="'Audience, angle, sections, tone…' | t"
               [(ngModel)]="brief"
             ></textarea>
           </label>
 
           <details class="au-advanced">
-            <summary>Advanced options</summary>
+            <summary>{{ 'Advanced options' | t }}</summary>
             <label class="au-field au-mt-3">
-              <span class="au-field__label">Slug</span>
+              <span class="au-field__label">{{ 'Slug' | t }}</span>
               <input class="au-input" type="text" name="slug" [(ngModel)]="slug" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Categories (comma separated)</span>
+              <span class="au-field__label">{{ 'Categories (comma separated)' | t }}</span>
               <input class="au-input" type="text" name="categories" [(ngModel)]="categories" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Keywords (comma separated)</span>
+              <span class="au-field__label">{{ 'Keywords (comma separated)' | t }}</span>
               <input class="au-input" type="text" name="keywords" [(ngModel)]="keywords" />
             </label>
           </details>
@@ -87,7 +88,7 @@ import type { StudioSite } from '../models/studio.models';
           <p class="au-error" *ngIf="error">{{ error }}</p>
 
           <div class="au-form__actions">
-            <a class="au-btn au-btn--secondary" routerLink="/studio/content">Cancel</a>
+            <a class="au-btn au-btn--secondary" routerLink="/studio/content">{{ 'Cancel' | t }}</a>
             <button class="au-btn au-btn--primary" type="submit" [disabled]="busy">
               <app-icon name="sparkles"></app-icon>
               {{ busy ? 'Creating…' : 'Create & Generate' }}

@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -24,117 +25,127 @@ const KIND_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-competitors-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppIconComponent, AppEmptyStateComponent, RouterLink],
-  styleUrls: ['./site-intelligence-profile.css', './site-intelligence-sections.css', './competitors-page.component.css'],
+  imports: [TPipe, CommonModule, FormsModule, AppIconComponent, AppEmptyStateComponent, RouterLink],
+  styleUrls: ['./competitors-page.component.css'],
   template: `
-    <section class="au-page profile-reference cp-page">
-      <header class="page-head">
+    <section class="au-page advanced-page cp-page">
+      <header class="au-page__header">
         <div>
-          <p class="overline">Auctorio / Inteligencia SEO</p>
-          <h1>Competidores</h1>
-          <p>Comparación documentada: qué cubren, qué falta en tu sitio y qué merece producir.</p>
+          <h1 class="au-page__title">{{ 'Competidores' | t }}</h1>
+          <p class="au-page__subtitle">{{ 'Comparación documentada: qué cubren, qué falta en tu sitio y qué merece producir.' | t }}</p>
         </div>
-        <div class="head-actions" *ngIf="canEdit()">
-          <button class="btn small" type="button" [disabled]="busy()" (click)="run('coverage')"><app-icon name="refresh"></app-icon>{{ busy() === 'coverage' ? 'Comparando…' : 'Comparar cobertura' }}</button>
-          <button class="btn small primary" type="button" [disabled]="busy()" (click)="run('discover')"><app-icon name="search"></app-icon>{{ busy() === 'discover' ? 'Buscando…' : 'Descubrir' }}</button>
+        <div class="au-page__actions" *ngIf="canEdit()">
+          <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy()" (click)="run('coverage')"><app-icon name="refresh"></app-icon>{{ busy() === 'coverage' ? 'Comparando…' : 'Comparar cobertura' }}</button>
+          <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="busy()" (click)="run('discover')"><app-icon name="search"></app-icon>{{ busy() === 'discover' ? 'Buscando…' : 'Descubrir' }}</button>
         </div>
       </header>
 
-      <div class="au-banner au-banner--error" role="alert" *ngIf="failed() as reason"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="reload()">Reintentar</button></div>
-      <div class="au-skeleton-list" aria-label="Cargando competidores" *ngIf="!loaded() && !failed()"><div class="au-skeleton" style="height: 72px"></div><div class="au-skeleton" style="height: 72px"></div></div>
+      <div class="au-banner au-banner--error" role="alert" *ngIf="failed() as reason"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="reload()">{{ 'Reintentar' | t }}</button></div>
+      <div class="au-skeleton-list" [attr.aria-label]="'Cargando competidores' | t" *ngIf="!loaded() && !failed()"><div class="au-skeleton" style="height: 72px"></div><div class="au-skeleton" style="height: 72px"></div></div>
 
       <ng-container *ngIf="tab() === 'shortlist'">
-        <dl class="kpis" aria-label="Métricas de competidores" *ngIf="loaded()">
-          <div class="kpi"><dt class="top"><app-icon name="globe"></app-icon>Competidores</dt><dd class="number">{{ competitors().length }}</dd><dd class="foot">Lista de trabajo</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="circle-check"></app-icon>Aceptados</dt><dd class="number">{{ acceptedCount() }}</dd><dd class="foot">Aportan cobertura</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="sparkles"></app-icon>Por valorar</dt><dd class="number">{{ suggestedCount() }}</dd><dd class="foot">Pendientes de revisión</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="activity"></app-icon>Huecos de contenido</dt><dd class="number">{{ openOpportunities().length }}</dd><dd class="foot">Por valorar</dd></div>
+        <dl class="advanced-kpis" [attr.aria-label]="'Métricas de competidores' | t" *ngIf="loaded()">
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Competidores' | t }}</dt><dd class="au-stat__value">{{ competitors().length }}</dd><dd class="au-stat__note">{{ 'Lista de trabajo' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Aceptados' | t }}</dt><dd class="au-stat__value">{{ acceptedCount() }}</dd><dd class="au-stat__note">{{ 'Aportan cobertura' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Por valorar' | t }}</dt><dd class="au-stat__value">{{ suggestedCount() }}</dd><dd class="au-stat__note">{{ 'Pendientes de revisión' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Huecos de contenido' | t }}</dt><dd class="au-stat__value">{{ openOpportunities().length }}</dd><dd class="au-stat__note">{{ 'Por valorar' | t }}</dd></div>
         </dl>
 
-        <section class="card">
-          <div class="card-header">
-            <div><h2>Competidores observados</h2><p>Descubiertos o añadidos por el usuario, con aceptación explícita</p></div>
-            <button class="btn small" type="button" *ngIf="canEdit()" [attr.aria-expanded]="showAdd()" (click)="showAdd.set(!showAdd())"><app-icon name="plus"></app-icon>Añadir manualmente</button>
+        <section class="au-panel au-panel--padded">
+          <div class="advanced-card-header advanced-card-header--row">
+            <div><h2>{{ 'Competidores observados' | t }}</h2><p>{{ 'Descubiertos o añadidos por el usuario, con aceptación explícita' | t }}</p></div>
+            <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="canEdit()" [attr.aria-expanded]="showAdd()" (click)="showAdd.set(!showAdd())"><app-icon name="plus"></app-icon>{{ 'Añadir manualmente' | t }}</button>
           </div>
-          <form class="fields cp-form" *ngIf="showAdd()" (ngSubmit)="add()">
-            <label class="profile-field"><span>URL o dominio del competidor</span><input class="input" name="url" required [(ngModel)]="draft.url" /></label>
-            <label class="profile-field"><span>Nombre (opcional)</span><input class="input" name="name" [(ngModel)]="draft.name" /></label>
-            <label class="profile-field"><span>Notas</span><input class="input" name="notes" [(ngModel)]="draft.notes" /></label>
-            <div class="cp-actions"><button class="btn small primary" type="submit" [disabled]="!draft.url.trim()">Añadir competidor</button></div>
+          <form class="au-field-grid cp-form" *ngIf="showAdd()" (ngSubmit)="add()">
+            <label class="au-field"><span class="au-field__label">{{ 'URL o dominio del competidor' | t }}</span><input class="au-input" name="url" required [(ngModel)]="draft.url" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Nombre (opcional)' | t }}</span><input class="au-input" name="name" [(ngModel)]="draft.name" /></label>
+            <label class="au-field"><span class="au-field__label">{{ 'Notas' | t }}</span><input class="au-input" name="notes" [(ngModel)]="draft.notes" /></label>
+            <div class="cp-actions"><button class="au-btn au-btn--primary au-btn--sm" type="submit" [disabled]="!draft.url.trim()">{{ 'Añadir competidor' | t }}</button></div>
           </form>
-          <form class="filter-bar" (ngSubmit)="search.set(searchText)">
-            <label class="search"><app-icon name="search"></app-icon><input class="input" type="search" name="search" aria-label="Buscar competidor" placeholder="Buscar competidor…" [(ngModel)]="searchText" /></label>
-            <select class="input filter-select" name="status" aria-label="Estado del competidor" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
-              <option value="">Todos</option><option value="accepted">Aceptados</option><option value="suggested">Sugeridos</option><option value="paused">Pausados</option><option value="rejected">Rechazados</option>
+          <form class="au-toolbar advanced-filter-bar" role="search" (ngSubmit)="search.set(searchText)">
+            <label class="au-search au-flex-1"><app-icon name="search"></app-icon><input class="au-search__input" type="search" name="search" [attr.aria-label]="'Buscar competidor' | t" [placeholder]="'Buscar competidor…' | t" [(ngModel)]="searchText" /></label>
+            <select class="au-select" name="status" [attr.aria-label]="'Estado del competidor' | t" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+              <option value="">{{ 'Todos' | t }}</option><option value="accepted">{{ 'Aceptados' | t }}</option><option value="suggested">{{ 'Sugeridos' | t }}</option><option value="paused">{{ 'Pausados' | t }}</option><option value="rejected">{{ 'Rechazados' | t }}</option>
             </select>
-            <button class="btn small" type="submit">Filtrar</button>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="submit">{{ 'Filtrar' | t }}</button>
           </form>
-          <app-empty-state *ngIf="unavailableReason() === 'site_without_base_url'" icon="competency" title="Este sitio aún no tiene dirección web" text="Conéctalo para descubrir competidores."></app-empty-state>
+          <app-empty-state *ngIf="unavailableReason() === 'site_without_base_url'" icon="competency" [title]="'Este sitio aún no tiene dirección web' | t" text="Conéctalo para descubrir competidores."></app-empty-state>
           <app-empty-state *ngIf="loaded() && !shown().length && !unavailableReason()" icon="competency" [title]="competitors().length ? 'Ningún competidor coincide' : 'Aún no hay competidores'" [text]="competitors().length ? 'Cambia la búsqueda o el estado.' : 'Descubre competidores a partir de la evidencia del sitio o añade uno manualmente.'"></app-empty-state>
-          <div class="grid2">
-            <article class="mini-card" *ngFor="let c of shown(); trackBy: trackId">
-              <div class="row-main cp-card-title">
-                <span class="row-icon"><app-icon name="globe"></app-icon></span>
-                <div><h3>{{ c.name }}</h3><a class="muted-sm" [href]="'https://' + c.domain" target="_blank" rel="noopener noreferrer">{{ c.domain }}</a></div>
-              </div>
-              <p class="cp-summary">{{ c.notes || c.evidence?.[0]?.note || originLabel(c.origin) }}</p>
-              <div class="cp-actions">
-                <span class="badge" [class.ok]="c.status === 'accepted'" [class.warning]="c.status === 'suggested' || c.status === 'paused'">{{ competitorLabels[c.status] }}</span>
-                <span class="badge">{{ c.snapshotsCount }} páginas</span>
-                <span class="badge">{{ c.keywordOverlap === null ? 'Palabras sin investigar' : c.keywordOverlap + ' palabras en común' }}</span>
-                <span class="badge" [class.warning]="stale(c)">{{ researched(c) }}</span>
-              </div>
-              <div class="form-footer">
-                <button class="btn small" type="button" [attr.aria-expanded]="detailId() === c.id" (click)="detailId.set(detailId() === c.id ? null : c.id)">Detalles</button>
-                <button class="btn small primary" type="button" *ngIf="canEdit() && (c.status === 'suggested' || c.status === 'paused' || c.status === 'rejected')" (click)="setStatus(c, 'accepted')">{{ c.status === 'paused' ? 'Reanudar' : 'Aceptar' }}</button>
-                <button class="btn small ghost" type="button" *ngIf="canEdit() && c.status === 'suggested'" (click)="setStatus(c, 'rejected')">Rechazar</button>
-                <button class="btn small ghost" type="button" *ngIf="canEdit() && c.status === 'accepted'" (click)="setStatus(c, 'paused')">Pausar</button>
-                <button class="btn small ghost" type="button" *ngIf="canEdit()" [attr.aria-expanded]="editId() === c.id" (click)="startEdit(c)">Editar</button>
-              </div>
-              <div class="profile-extra" *ngIf="detailId() === c.id">
-                <div class="cp-actions"><span class="badge" [class.ok]="c.verification === 'verified'">{{ c.verification === 'verified' ? 'Verificado' : 'Por verificar' }}</span><span class="badge">{{ c.opportunitiesCount }} huecos de contenido</span></div>
-                <p>{{ originLabel(c.origin) }}<span *ngIf="c.overlapScore !== null"> · Coincidencia {{ c.overlapScore | percent }}</span></p>
-                <div class="cp-actions" *ngIf="c.overlapTopics?.length"><span class="badge" *ngFor="let topic of c.overlapTopics">{{ overlapLabel(topic) }}</span></div>
-                <ul class="cp-ev" *ngIf="c.evidence?.length"><li *ngFor="let e of c.evidence!.slice(0, 4)">{{ e.note }} <a *ngIf="e.url" [href]="e.url" target="_blank" rel="noopener noreferrer">Fuente</a></li></ul>
-                <p class="au-error" *ngIf="c.lastError">{{ c.lastError }}</p>
-                <button class="btn small ghost cp-danger" type="button" *ngIf="canEdit()" (click)="setStatus(c, 'removed')">Retirar</button>
-              </div>
-              <form class="fields profile-extra cp-form" *ngIf="editId() === c.id" (ngSubmit)="saveEdit(c)">
-                <label class="profile-field"><span>Nombre</span><input class="input" name="name" [(ngModel)]="edit.name" /></label>
-                <label class="profile-field"><span>URL del feed</span><input class="input" name="feed" [(ngModel)]="edit.feedUrl" /></label>
-                <label class="profile-field"><span>URL del sitemap</span><input class="input" name="sitemap" [(ngModel)]="edit.sitemapUrl" /></label>
-                <label class="profile-field"><span>Notas</span><input class="input" name="notes" [(ngModel)]="edit.notes" /></label>
-                <div class="cp-actions"><button class="btn small primary" type="submit">Guardar</button></div>
-              </form>
-            </article>
+          <div class="au-panel au-table-wrap au-table-wrap--scrollable" tabindex="0" role="region" [attr.aria-label]="'Competidores observados' | t" *ngIf="shown().length">
+            <table class="au-table au-table--keep-columns cp-table">
+              <thead><tr>
+                <th scope="col">{{ 'Competidor' | t }}</th><th scope="col">{{ 'Estado' | t }}</th>
+                <th scope="col" class="au-num">{{ 'Páginas' | t }}</th><th scope="col" class="au-num">{{ 'Palabras en común' | t }}</th>
+                <th scope="col">{{ 'Investigado' | t }}</th><th scope="col"><span class="au-sr-only">{{ 'Acciones' | t }}</span></th>
+              </tr></thead>
+              <tbody>
+                <ng-container *ngFor="let c of shown(); trackBy: trackId">
+                  <tr>
+                    <td class="cp-name">
+                      <strong>{{ c.name }}</strong>
+                      <a class="au-cell-title__meta" [href]="'https://' + c.domain" target="_blank" rel="noopener noreferrer">{{ c.domain }}</a>
+                      <span class="au-cell-title__meta cp-summary">{{ c.notes || c.evidence?.[0]?.note || (originLabel(c.origin) | t) }}</span>
+                    </td>
+                    <td><span class="au-badge" [class.au-badge--success]="c.status === 'accepted'" [class.au-badge--warning]="c.status === 'suggested' || c.status === 'paused'">{{ competitorLabels[c.status] | t }}</span></td>
+                    <td class="au-num">{{ c.snapshotsCount }}</td>
+                    <td class="au-num">{{ c.keywordOverlap ?? '—' }}</td>
+                    <td [class.cp-stale]="stale(c)">{{ lastResearch(c) ? (lastResearch(c) | date: 'd MMM y') : ('Sin investigar' | t) }}</td>
+                    <td><div class="row-action">
+                      <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="canEdit() && (c.status === 'suggested' || c.status === 'paused' || c.status === 'rejected')" (click)="setStatus(c, 'accepted')">{{ (c.status === 'paused' ? 'Reanudar' : 'Aceptar') | t }}</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canEdit() && c.status === 'suggested'" (click)="setStatus(c, 'rejected')">{{ 'Rechazar' | t }}</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canEdit() && c.status === 'accepted'" (click)="setStatus(c, 'paused')">{{ 'Pausar' | t }}</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="canEdit()" [attr.aria-expanded]="editId() === c.id" (click)="startEdit(c)">{{ 'Editar' | t }}</button>
+                      <button class="au-btn au-btn--ghost au-btn--sm" type="button" [attr.aria-expanded]="detailId() === c.id" (click)="detailId.set(detailId() === c.id ? null : c.id)">{{ 'Detalles' | t }}</button>
+                    </div></td>
+                  </tr>
+                  <tr class="cp-extra" *ngIf="detailId() === c.id"><td colspan="6">
+                    <div class="cp-actions"><span class="au-badge" [class.au-badge--success]="c.verification === 'verified'">{{ (c.verification === 'verified' ? 'Verificado' : 'Por verificar') | t }}</span><span class="au-badge">{{ '{n} huecos de contenido' | t: { n: c.opportunitiesCount } }}</span></div>
+                    <p>{{ originLabel(c.origin) | t }}<span *ngIf="c.overlapScore !== null"> · {{ 'Coincidencia' | t }} {{ c.overlapScore | percent }}</span></p>
+                    <div class="cp-actions" *ngIf="c.overlapTopics?.length"><span class="au-badge" *ngFor="let topic of c.overlapTopics">{{ overlapLabel(topic) | t }}</span></div>
+                    <ul class="cp-ev" *ngIf="c.evidence?.length"><li *ngFor="let e of c.evidence!.slice(0, 4)">{{ e.note }} <a *ngIf="e.url" [href]="e.url" target="_blank" rel="noopener noreferrer">{{ 'Fuente' | t }}</a></li></ul>
+                    <p class="au-error" *ngIf="c.lastError">{{ c.lastError }}</p>
+                    <button class="au-btn au-btn--ghost au-btn--sm cp-danger" type="button" *ngIf="canEdit()" (click)="setStatus(c, 'removed')">{{ 'Retirar' | t }}</button>
+                  </td></tr>
+                  <tr class="cp-extra" *ngIf="editId() === c.id"><td colspan="6">
+                    <form class="au-field-grid cp-form" (ngSubmit)="saveEdit(c)">
+                      <label class="au-field"><span class="au-field__label">{{ 'Nombre' | t }}</span><input class="au-input" name="name" [(ngModel)]="edit.name" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'URL del feed' | t }}</span><input class="au-input" name="feed" [(ngModel)]="edit.feedUrl" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'URL del sitemap' | t }}</span><input class="au-input" name="sitemap" [(ngModel)]="edit.sitemapUrl" /></label>
+                      <label class="au-field"><span class="au-field__label">{{ 'Notas' | t }}</span><input class="au-input" name="notes" [(ngModel)]="edit.notes" /></label>
+                      <div class="cp-actions"><button class="au-btn au-btn--primary au-btn--sm" type="submit">{{ 'Guardar' | t }}</button></div>
+                    </form>
+                  </td></tr>
+                </ng-container>
+              </tbody>
+            </table>
           </div>
         </section>
       </ng-container>
 
-      <div class="stack" *ngIf="tab() === 'coverage'">
-        <div class="section-note cp-note"><app-icon name="info"></app-icon><span>La matriz compara las páginas del inventario del sitio con las muestras de competidores. El alcance depende de la muestra disponible.</span></div>
-        <section class="card">
-          <div class="card-header">
-            <div><h2>Matriz de cobertura temática</h2><p>Agrupación por tópico para localizar vacíos y oportunidades</p></div>
-            <button class="btn small" type="button" *ngIf="canEdit()" [disabled]="busy()" (click)="run('coverage')"><app-icon name="refresh"></app-icon>Actualizar muestra</button>
+      <div class="advanced-stack" *ngIf="tab() === 'coverage'">
+        <p class="advanced-note cp-note"><app-icon name="info"></app-icon><span>{{ 'Compara tus páginas con una muestra de cada competidor aceptado. Tus páginas salen del' | t }} <a routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'crawl' }">{{ 'inventario del sitio' | t }}</a>{{ '; los huecos se valoran en' | t }} <a routerLink="/studio/seo-opportunities">{{ 'Oportunidades SEO' | t }}</a></span></p>
+        <section class="au-panel au-panel--padded">
+          <div class="advanced-card-header advanced-card-header--row">
+            <div><h2>{{ 'Matriz de cobertura temática' | t }}</h2><p>{{ 'Agrupación por tópico para localizar vacíos y oportunidades' | t }}</p></div>
+            <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="canEdit()" [disabled]="busy()" (click)="run('coverage')"><app-icon name="refresh"></app-icon>{{ 'Actualizar muestra' | t }}</button>
           </div>
           <ng-container *ngIf="coverage() as matrix">
-            <div class="table-wrap" tabindex="0" role="region" aria-label="Comparación de cobertura" *ngIf="matrix.topics.length && matrix.competitors.length">
-              <table class="table">
+            <div class="au-panel au-table-wrap au-table-wrap--scrollable" tabindex="0" role="region" [attr.aria-label]="'Comparación de cobertura' | t" *ngIf="matrix.topics.length && matrix.competitors.length">
+              <table class="au-table au-table--keep-columns">
                 <caption>{{ matrix.sampledCompetitorPages }} páginas de competidores en la muestra · {{ matrix.sitePages }} páginas propias</caption>
-                <thead><tr><th scope="col">Pilar</th><th scope="col">Tu sitio</th><th scope="col" *ngFor="let c of matrix.competitors">{{ c.name }}</th><th scope="col">Acción</th></tr></thead>
+                <thead><tr><th scope="col">{{ 'Pilar' | t }}</th><th scope="col">{{ 'Tu sitio' | t }}</th><th scope="col" *ngFor="let c of matrix.competitors">{{ c.name }}</th><th scope="col">{{ 'Acción' | t }}</th></tr></thead>
                 <tbody>
                   <ng-container *ngFor="let row of matrix.topics">
                     <tr>
                       <td><strong>{{ row.topic }}</strong></td><td>{{ row.sitePages }}</td>
                       <td *ngFor="let c of matrix.competitors" [class.cp-danger]="row.sitePages === 0 && (row.competitorPages[c.id] || 0) > 0">{{ row.competitorPages[c.id] || 0 }}</td>
-                      <td class="actions"><button class="btn small ghost" type="button" [attr.aria-expanded]="coverageTopic() === row.topic" (click)="coverageTopic.set(coverageTopic() === row.topic ? null : row.topic)">Ver brechas</button></td>
+                      <td class="au-table__actions"><button class="au-btn au-btn--ghost au-btn--sm" type="button" [attr.aria-expanded]="coverageTopic() === row.topic" (click)="coverageTopic.set(coverageTopic() === row.topic ? null : row.topic)">{{ 'Ver brechas' | t }}</button></td>
                     </tr>
                     <tr *ngIf="coverageTopic() === row.topic">
                       <td [attr.colspan]="matrix.competitors.length + 3">
-                        <p *ngIf="!row.siteSampleUrls.length">La muestra de este tema no incluye páginas propias.</p>
+                        <p *ngIf="!row.siteSampleUrls.length">{{ 'La muestra de este tema no incluye páginas propias.' | t }}</p>
                         <ul class="cp-ev" *ngIf="row.siteSampleUrls.length"><li *ngFor="let url of row.siteSampleUrls"><a [href]="url" target="_blank" rel="noopener">{{ url }}</a></li></ul>
-                        <a class="btn small" routerLink="." [queryParams]="{ tab: 'opportunities', topic: row.topic }">Ver huecos del tema</a>
+                        <a class="au-btn au-btn--secondary au-btn--sm" routerLink="." [queryParams]="{ tab: 'opportunities', topic: row.topic }">{{ 'Ver huecos del tema' | t }}</a>
                       </td>
                     </tr>
                   </ng-container>
@@ -142,60 +153,50 @@ const KIND_LABEL: Record<string, string> = {
               </table>
             </div>
           </ng-container>
-          <app-empty-state *ngIf="loaded() && (!coverage()?.topics?.length || !coverage()?.competitors?.length)" icon="competency" title="Aún no hay cobertura comparable" text="Acepta un competidor y actualiza la muestra para comparar los temas." />
-        </section>
-        <section class="card">
-          <div class="card-header"><div><h2>Diagnóstico accionable</h2><p>Dónde actuar sin duplicar Site Intelligence</p></div></div>
-          <div class="grid2">
-            <div class="callout"><h3>Tu inventario</h3><p>Las páginas propias provienen de <a routerLink="/studio/site-intelligence" [queryParams]="{ tab: 'crawl' }">Site Intelligence</a>.</p></div>
-            <div class="callout"><h3>Huecos de contenido</h3><p>Se valoran junto al resto del trabajo en <a routerLink="/studio/seo-opportunities">Oportunidades SEO</a>.</p></div>
-          </div>
+          <app-empty-state *ngIf="loaded() && (!coverage()?.topics?.length || !coverage()?.competitors?.length)" icon="competency" [title]="'Aún no hay cobertura comparable' | t" text="Acepta un competidor y actualiza la muestra para comparar los temas." />
         </section>
       </div>
 
       <ng-container *ngIf="tab() === 'opportunities'">
-        <dl class="kpis" aria-label="Métricas de huecos de contenido" *ngIf="loaded()">
-          <div class="kpi"><dt class="top"><app-icon name="sparkles"></app-icon>Huecos abiertos</dt><dd class="number">{{ openOpportunities().length }}</dd><dd class="foot">Revisar evidencia</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="content"></app-icon>Mejoras de artículo</dt><dd class="number">{{ improvementCount() }}</dd><dd class="foot">Actualizar una página existente</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="circle-check"></app-icon>En seguimiento</dt><dd class="number">{{ monitoringCount() }}</dd><dd class="foot">Pendientes de decisión</dd></div>
-          <div class="kpi"><dt class="top"><app-icon name="plan"></app-icon>Propuestas en plan</dt><dd class="number">{{ plannedCount() }}</dd><dd class="foot">Vinculadas a una oportunidad</dd></div>
+        <dl class="advanced-kpis" [attr.aria-label]="'Métricas de huecos de contenido' | t" *ngIf="loaded()">
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Huecos abiertos' | t }}</dt><dd class="au-stat__value">{{ openOpportunities().length }}</dd><dd class="au-stat__note">{{ 'Revisar evidencia' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Mejoras de artículo' | t }}</dt><dd class="au-stat__value">{{ improvementCount() }}</dd><dd class="au-stat__note">{{ 'Actualizar una página existente' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'En seguimiento' | t }}</dt><dd class="au-stat__value">{{ monitoringCount() }}</dd><dd class="au-stat__note">{{ 'Pendientes de decisión' | t }}</dd></div>
+          <div class="au-stat"><dt class="au-stat__label">{{ 'Propuestas en plan' | t }}</dt><dd class="au-stat__value">{{ plannedCount() }}</dd><dd class="au-stat__note">{{ 'Vinculadas a una oportunidad' | t }}</dd></div>
         </dl>
 
-        <section class="card">
-          <div class="card-header"><div><h2>Huecos de contenido</h2><p>Lo que cubren los competidores aceptados y tu sitio no, con la evidencia de cada uno</p></div><a class="btn small" routerLink="/studio/seo-opportunities">Todas las oportunidades SEO</a></div>
-          <form class="filter-bar" (ngSubmit)="opportunitySearch.set(opportunitySearchText)">
-            <label class="search"><app-icon name="search"></app-icon><input class="input" type="search" name="query" aria-label="Buscar hueco de contenido" placeholder="Buscar hueco…" [(ngModel)]="opportunitySearchText" /></label>
-            <select class="input filter-select" name="status" aria-label="Estado del hueco" [ngModel]="opportunityStatus()" (ngModelChange)="opportunityStatus.set($event)">
-              <option value="">Todas</option><option value="open">Abiertas</option><option value="monitoring">En seguimiento</option><option value="dismissed">Descartadas</option><option value="planned">En el plan</option>
+        <section class="au-panel au-panel--padded">
+          <div class="advanced-card-header advanced-card-header--row"><div><h2 class="au-panel__title">{{ 'Huecos de contenido' | t }}</h2><p>{{ 'Lo que cubren los competidores aceptados y tu sitio no, con la evidencia de cada uno' | t }}</p></div><a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/seo-opportunities">{{ 'Todas las oportunidades SEO' | t }}</a></div>
+          <form class="au-toolbar advanced-filter-bar" role="search" (ngSubmit)="opportunitySearch.set(opportunitySearchText)">
+            <label class="au-search au-flex-1"><app-icon name="search"></app-icon><input class="au-search__input" type="search" name="query" [attr.aria-label]="'Buscar hueco de contenido' | t" [placeholder]="'Buscar hueco…' | t" [(ngModel)]="opportunitySearchText" /></label>
+            <select class="au-select" name="status" [attr.aria-label]="'Estado del hueco' | t" [ngModel]="opportunityStatus()" (ngModelChange)="opportunityStatus.set($event)">
+              <option value="">{{ 'Todas' | t }}</option><option value="open">{{ 'Abiertas' | t }}</option><option value="monitoring">{{ 'En seguimiento' | t }}</option><option value="dismissed">{{ 'Descartadas' | t }}</option><option value="planned">{{ 'En el plan' | t }}</option>
             </select>
-            <button class="btn small" type="submit">Filtrar</button>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="submit">{{ 'Filtrar' | t }}</button>
           </form>
           <app-empty-state *ngIf="loaded() && !shownOpportunities().length" icon="sparkles" [title]="opportunities().length ? 'Ningún hueco coincide' : 'Aún no hay huecos de contenido'" [text]="opportunities().length ? 'Cambia la búsqueda o el estado.' : 'Actualiza la muestra de cobertura para buscar temas que tu sitio aún no cubra.'"></app-empty-state>
-          <ul class="row-list">
+          <ul class="advanced-row-list">
             <li *ngFor="let o of shownOpportunities(); trackBy: trackId">
-              <div class="row-main">
-                <span class="row-icon"><app-icon name="sparkles"></app-icon></span>
-                <div>
-                  <h3 class="row-title">{{ o.topic }}</h3>
-                  <p class="row-desc">{{ o.rationale }}</p>
-                  <div class="cp-actions cp-row-meta"><span class="badge purple">{{ kindLabel(o.kind) }}</span><span class="badge" [class.ok]="o.status === 'planned'">{{ opportunityLabels[o.status] }}</span></div>
-                  <details class="profile-extra" *ngIf="o.evidence?.length || o.targetUrl">
-                    <summary>Ver evidencia</summary>
-                    <ul class="cp-ev" *ngIf="o.evidence?.length"><li *ngFor="let e of o.evidence!.slice(0, 4)"><a [href]="e.url" target="_blank" rel="noopener noreferrer">{{ e.title || e.url }}</a><span *ngIf="e.competitor"> ({{ e.competitor }})</span></li></ul>
-                    <p class="row-desc" *ngIf="o.targetUrl">Página existente: <a [href]="o.targetUrl" target="_blank" rel="noopener noreferrer">{{ o.targetUrl }}</a></p>
-                  </details>
-                </div>
+              <div>
+                <strong>{{ o.topic }}</strong>
+                <p>{{ o.rationale }}</p>
+                <div class="cp-actions cp-row-meta"><span class="au-badge au-badge--neutral">{{ kindLabel(o.kind) | t }}</span><span class="au-badge" [ngClass]="o.status === 'planned' ? 'au-badge--success' : 'au-badge--outline'">{{ opportunityLabels[o.status] | t }}</span></div>
+                <details class="advanced-more" *ngIf="o.evidence?.length || o.targetUrl">
+                  <summary>{{ 'Ver evidencia' | t }}</summary>
+                  <ul class="cp-ev" *ngIf="o.evidence?.length"><li *ngFor="let e of o.evidence!.slice(0, 4)"><a [href]="e.url" target="_blank" rel="noopener noreferrer">{{ e.title || e.url }}</a><span *ngIf="e.competitor"> ({{ e.competitor }})</span></li></ul>
+                  <p *ngIf="o.targetUrl">{{ 'Página existente:' | t }} <a [href]="o.targetUrl" target="_blank" rel="noopener noreferrer">{{ o.targetUrl }}</a></p>
+                </details>
               </div>
               <div class="row-action">
-                <ng-container *ngIf="o.planItemId; else opportunityActions"><span class="badge ok">Propuesta vinculada</span></ng-container>
+                <ng-container *ngIf="o.planItemId; else opportunityActions"><span class="au-badge au-badge--success">{{ 'Propuesta vinculada' | t }}</span></ng-container>
                 <ng-template #opportunityActions>
                   <ng-container *ngIf="canPlan() && (o.status === 'open' || o.status === 'monitoring')">
-                    <button class="btn small primary" type="button" (click)="toPlan(o, 'new')">Añadir al plan</button>
-                    <button class="btn small" type="button" *ngIf="o.targetUrl" (click)="toPlan(o, 'update')">Mejorar artículo</button>
-                    <button class="btn small" type="button" *ngIf="o.status === 'open'" (click)="oppStatus(o, 'monitoring')">Vigilar</button>
-                    <button class="btn small ghost" type="button" (click)="oppStatus(o, 'dismissed')">Descartar</button>
+                    <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="toPlan(o, 'new')">{{ 'Añadir al plan' | t }}</button>
+                    <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="o.targetUrl" (click)="toPlan(o, 'update')">{{ 'Mejorar artículo' | t }}</button>
+                    <button class="au-btn au-btn--ghost au-btn--sm" type="button" *ngIf="o.status === 'open'" (click)="oppStatus(o, 'monitoring')">{{ 'Vigilar' | t }}</button>
+                    <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="oppStatus(o, 'dismissed')">{{ 'Descartar' | t }}</button>
                   </ng-container>
-                  <button class="btn small" type="button" *ngIf="canPlan() && o.status === 'dismissed'" (click)="oppStatus(o, 'open')">Reabrir</button>
+                  <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="canPlan() && o.status === 'dismissed'" (click)="oppStatus(o, 'open')">{{ 'Reabrir' | t }}</button>
                 </ng-template>
               </div>
             </li>
@@ -234,12 +235,8 @@ export class CompetitorsPageComponent implements OnDestroy {
   searchText = '';
   opportunitySearchText = '';
 
-  private lastResearch(c: Competitor): string | null {
+  lastResearch(c: Competitor): string | null {
     return [c.lastCheckedAt, c.keywordsResearchedAt].filter((at): at is string => Boolean(at)).sort().at(-1) ?? null;
-  }
-  researched(c: Competitor): string {
-    const at = this.lastResearch(c);
-    return at ? `Investigado el ${new Date(at).toLocaleDateString('es-ES')}` : 'Sin investigar';
   }
   /** Rankings older than their freshness (60 days) are history, not the present. */
   stale(c: Competitor): boolean {

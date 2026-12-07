@@ -1,3 +1,6 @@
+import { tr } from '../services/studio-i18n.service';
+import { studioLocale } from '../services/studio-locale';
+import { StudioI18nService, TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -33,26 +36,26 @@ const AUTOPILOT_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-content-list-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppPopoverComponent, AppEmptyStateComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppPopoverComponent, AppEmptyStateComponent],
   styleUrls: ['./studio-page-kit.css'],
   template: `
     <section class="sp">
       <header class="sp-head">
         <div>
-          <h1 class="sp-head__title">Articles</h1>
-          <p class="sp-head__sub">{{ siteName }} · every article from draft to published</p>
+          <h1 class="sp-head__title">{{ 'Articles' | t }}</h1>
+          <p class="sp-head__sub">{{ siteName }} · {{ 'every article from draft to published' | t }}</p>
         </div>
         <div class="sp-head__actions">
-          <a class="au-btn au-btn--secondary" routerLink="/studio/calendar"><app-icon name="calendar"></app-icon>Open calendar</a>
-          <a class="au-btn au-btn--primary" routerLink="/studio/content/new"><app-icon name="plus"></app-icon>New article</a>
+          <a class="au-btn au-btn--secondary" routerLink="/studio/calendar"><app-icon name="calendar"></app-icon>{{ 'Open calendar' | t }}</a>
+          <a class="au-btn au-btn--primary" routerLink="/studio/content/new"><app-icon name="plus"></app-icon>{{ 'New article' | t }}</a>
         </div>
       </header>
 
-      <div class="sp-states" role="group" aria-label="Filter by state">
+      <div class="sp-states" role="group" [attr.aria-label]="'Filter by state' | t">
         @for (filter of quickFilters; track filter.key) {
           <button type="button" class="sp-state" [attr.data-tone]="filterTone(filter.key)" [attr.aria-pressed]="filters.status === filter.key" (click)="setQuickFilter(filter.key)">
             @if (filter.key !== 'all') { <i class="sp-dot" aria-hidden="true"></i> }
-            {{ filter.label }}
+            {{ filter.label | t }}
             <span class="sp-state__count">{{ counts[filter.key] ?? '·' }}</span>
           </button>
         }
@@ -61,28 +64,28 @@ const AUTOPILOT_LABELS: Record<string, string> = {
       <div class="sp-bar">
         <label class="sp-search">
           <app-icon name="search"></app-icon>
-          <input class="au-input" type="search" placeholder="Search" aria-label="Search articles" [(ngModel)]="filters.search" (ngModelChange)="searchChanged()" (keyup.enter)="applyFilters()" />
+          <input class="au-input" type="search" [placeholder]="'Search' | t" [attr.aria-label]="'Search articles' | t" [(ngModel)]="filters.search" (ngModelChange)="searchChanged()" (keyup.enter)="applyFilters()" />
         </label>
-        <select class="au-select" [(ngModel)]="filters.origin" (ngModelChange)="applyFilters()" aria-label="Filter by origin">
-          <option value="">All origins</option>
-          <option value="manual">Manual</option>
-          <option value="auto">Automatic</option>
+        <select class="au-select" [(ngModel)]="filters.origin" (ngModelChange)="applyFilters()" [attr.aria-label]="'Filter by origin' | t">
+          <option value="">{{ 'All origins' | t }}</option>
+          <option value="manual">{{ 'Manual' | t }}</option>
+          <option value="auto">{{ 'Automatic' | t }}</option>
         </select>
-        <div class="sp-seg" role="group" aria-label="Active or trash">
-          <button type="button" class="sp-seg__item" [class.is-active]="!showArchived" [attr.aria-pressed]="!showArchived" (click)="setArchived(false)">Active</button>
-          <button type="button" class="sp-seg__item" [class.is-active]="showArchived" [attr.aria-pressed]="showArchived" (click)="setArchived(true)">Trash</button>
+        <div class="sp-seg" role="group" [attr.aria-label]="'Active or trash' | t">
+          <button type="button" class="sp-seg__item" [class.is-active]="!showArchived" [attr.aria-pressed]="!showArchived" (click)="setArchived(false)">{{ 'Active' | t }}</button>
+          <button type="button" class="sp-seg__item" [class.is-active]="showArchived" [attr.aria-pressed]="showArchived" (click)="setArchived(true)">{{ 'Trash' | t }}</button>
         </div>
         <span class="sp-bar__spacer"></span>
-        <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="refresh()" [disabled]="loading" aria-label="Refresh"><app-icon name="refresh"></app-icon></button>
+        <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" (click)="refresh()" [disabled]="loading" [attr.aria-label]="'Refresh' | t"><app-icon name="refresh"></app-icon></button>
       </div>
 
       <section class="sp-panel">
         @if (selectedIds.size > 0 && !showArchived) {
-          <div class="sp-bulk" role="region" aria-label="Bulk actions">
+          <div class="sp-bulk" role="region" [attr.aria-label]="'Bulk actions' | t">
             <span class="sp-bulk__count">{{ selectedIds.size }} selected</span>
-            <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="batchApprove()"><app-icon name="circle-check"></app-icon>Approve</button>
-            <button class="au-btn au-btn--danger-ghost au-btn--sm" type="button" (click)="batchDelete()"><app-icon name="trash"></app-icon>Archive</button>
-            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="selectedIds.clear()">Clear</button>
+            <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="batchApprove()"><app-icon name="circle-check"></app-icon>{{ 'Approve' | t }}</button>
+            <button class="au-btn au-btn--danger-ghost au-btn--sm" type="button" (click)="batchDelete()"><app-icon name="trash"></app-icon>{{ 'Archive' | t }}</button>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="selectedIds.clear()">{{ 'Clear' | t }}</button>
           </div>
         }
 
@@ -95,22 +98,22 @@ const AUTOPILOT_LABELS: Record<string, string> = {
             [text]="showArchived ? 'Archived articles stay here until you restore them.' : 'Add keywords in the calendar and articles are written for you, or start one by hand.'"
           >
             @if (!showArchived) {
-              <a class="au-btn au-btn--primary au-btn--sm" routerLink="/studio/calendar">Add keywords</a>
-              <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content/new">New article</a>
+              <a class="au-btn au-btn--primary au-btn--sm" routerLink="/studio/calendar">{{ 'Add keywords' | t }}</a>
+              <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content/new">{{ 'New article' | t }}</a>
             }
           </app-empty-state>
         } @else {
           <table class="sp-table">
             <thead>
               <tr>
-                <th class="sp-col-check"><input class="sp-check" type="checkbox" [checked]="allSelected" (change)="toggleAll()" aria-label="Select all" /></th>
-                <th style="width: 88px"><span class="au-sr-only">Image</span></th>
-                <th>Article</th>
-                <th>Status</th>
-                <th>Quality</th>
-                <th class="sp-hide-md">Publication</th>
-                <th class="sp-hide-lg">Updated</th>
-                <th class="sp-col-menu"><span class="au-sr-only">Actions</span></th>
+                <th class="sp-col-check"><input class="sp-check" type="checkbox" [checked]="allSelected" (change)="toggleAll()" [attr.aria-label]="'Select all' | t" /></th>
+                <th style="width: 88px"><span class="au-sr-only">{{ 'Image' | t }}</span></th>
+                <th>{{ 'Article' | t }}</th>
+                <th>{{ 'Status' | t }}</th>
+                <th>{{ 'Quality' | t }}</th>
+                <th class="sp-hide-md">{{ 'Publication' | t }}</th>
+                <th class="sp-hide-lg">{{ 'Updated' | t }}</th>
+                <th class="sp-col-menu"><span class="au-sr-only">{{ 'Actions' | t }}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -128,23 +131,23 @@ const AUTOPILOT_LABELS: Record<string, string> = {
                     <span class="sp-meta">{{ metaLine(item) }}</span>
                   </td>
                   <td>
-                    <span class="sp-status" [attr.data-tone]="statusTone(item)"><i class="sp-dot" aria-hidden="true"></i>{{ statusLabel(item) }}</span>
-                    @if (blocker(item); as reason) { <span class="sp-meta" [class.sp-meta--danger]="item.reviewGate.blockers.length > 0">{{ reason }}</span> }
+                    <span class="sp-status" [attr.data-tone]="statusTone(item)"><i class="sp-dot" aria-hidden="true"></i>{{ statusLabel(item) | t }}</span>
+                    @if (blocker(item); as reason) { <span class="sp-meta" [class.sp-meta--danger]="item.reviewGate.blockers.length > 0">{{ reason | t }}</span> }
                   </td>
                   <td>
                     <span class="sp-status" [attr.data-tone]="qaTone(item)">
                       <i class="sp-dot" aria-hidden="true"></i>
                       <span class="sp-num">{{ qaScore(item) ?? '—' }}</span>
-                      <span class="sp-muted">{{ qaWord(item) }}</span>
+                      <span class="sp-muted">{{ qaWord(item) | t }}</span>
                     </span>
-                    @if ((item.latestVersion?.repairAttempts ?? 0) > 0) { <span class="sp-meta">Repaired {{ item.latestVersion?.repairAttempts }} times</span> }
+                    @if ((item.latestVersion?.repairAttempts ?? 0) > 0) { <span class="sp-meta">{{ 'Repaired {n} times' | t: { n: item.latestVersion?.repairAttempts ?? 0 } }}</span> }
                   </td>
                   <td class="sp-hide-md">
                     @if (item.publications[0]; as publication) {
-                      <span class="sp-status">{{ publication.channel }} · {{ publicationWord(publication.status) }}</span>
+                      <span class="sp-status">{{ publication.channel }} · {{ publicationWord(publication.status) | t }}</span>
                       <span class="sp-meta sp-num">{{ dateLabel(publication.publishedAt || publication.scheduledFor) }}</span>
                     } @else {
-                      <span class="sp-faint">Not scheduled</span>
+                      <span class="sp-faint">{{ 'Not scheduled' | t }}</span>
                     }
                   </td>
                   <td class="sp-hide-lg sp-muted" [title]="item.updatedAt">{{ formatRelativeTime(item.updatedAt) }}</td>
@@ -154,16 +157,16 @@ const AUTOPILOT_LABELS: Record<string, string> = {
                     </button>
                     <app-popover #rowMenu>
                       <div class="au-menu">
-                        <a class="au-menu__item" [routerLink]="['/studio/content', item.id]" (click)="rowMenu.hide()"><app-icon name="external"></app-icon>Open article</a>
+                        <a class="au-menu__item" [routerLink]="['/studio/content', item.id]" (click)="rowMenu.hide()"><app-icon name="external"></app-icon>{{ 'Open article' | t }}</a>
                         @if (item.publications.length) {
-                          <a class="au-menu__item" routerLink="/studio/results" [queryParams]="{ projectId: item.id }" (click)="rowMenu.hide()"><app-icon name="publications"></app-icon>See publications</a>
+                          <a class="au-menu__item" routerLink="/studio/results" [queryParams]="{ projectId: item.id }" (click)="rowMenu.hide()"><app-icon name="publications"></app-icon>{{ 'See publications' | t }}</a>
                         }
                         @if (!showArchived) {
-                          <button class="au-menu__item" type="button" (click)="rowMenu.hide(); duplicateOne(item)"><app-icon name="copy"></app-icon>Duplicate</button>
+                          <button class="au-menu__item" type="button" (click)="rowMenu.hide(); duplicateOne(item)"><app-icon name="copy"></app-icon>{{ 'Duplicate' | t }}</button>
                           <div class="au-menu__sep"></div>
-                          <button class="au-menu__item is-danger" type="button" (click)="rowMenu.hide(); removeOne(item)"><app-icon name="trash"></app-icon>Archive</button>
+                          <button class="au-menu__item is-danger" type="button" (click)="rowMenu.hide(); removeOne(item)"><app-icon name="trash"></app-icon>{{ 'Archive' | t }}</button>
                         } @else {
-                          <button class="au-menu__item" type="button" (click)="rowMenu.hide(); restoreOne(item)"><app-icon name="refresh"></app-icon>Restore</button>
+                          <button class="au-menu__item" type="button" (click)="rowMenu.hide(); restoreOne(item)"><app-icon name="refresh"></app-icon>{{ 'Restore' | t }}</button>
                         }
                       </div>
                     </app-popover>
@@ -176,8 +179,8 @@ const AUTOPILOT_LABELS: Record<string, string> = {
             <span>{{ rangeStart }}–{{ rangeEnd }} of {{ total }}</span>
             @if (totalPages > 1) {
               <span class="sp-pager__btns">
-                <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="page <= 1" (click)="goPage(page - 1)" aria-label="Previous page"><app-icon name="chevron-left"></app-icon></button>
-                <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="page >= totalPages" (click)="goPage(page + 1)" aria-label="Next page"><app-icon name="chevron-right"></app-icon></button>
+                <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="page <= 1" (click)="goPage(page - 1)" [attr.aria-label]="'Previous page' | t"><app-icon name="chevron-left"></app-icon></button>
+                <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="page >= totalPages" (click)="goPage(page + 1)" [attr.aria-label]="'Next page' | t"><app-icon name="chevron-right"></app-icon></button>
               </span>
             }
           </div>
@@ -201,6 +204,7 @@ const AUTOPILOT_LABELS: Record<string, string> = {
 })
 export class ContentListPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(StudioApiService);
+  private readonly i18n = inject(StudioI18nService);
   private readonly appContext = inject(AppContextService);
   private readonly confirm = inject(ConfirmService);
   private readonly toast = inject(ToastService);
@@ -356,9 +360,10 @@ export class ContentListPageComponent implements OnInit, OnDestroy {
 
   metaLine(item: StudioProjectSummary): string {
     const origin = ({ auto: 'From sources', editorial: 'From the plan' } as Record<string, string>)[item.origin] ?? 'Manual';
+    const t = (s: string | null) => s && this.i18n.t(s);
     const mode = item.automationMode === 'autopilot' ? 'Autopilot' : item.automationMode === 'assisted' ? 'Assisted' : null;
-    const words = item.latestVersion?.wordCount ? `${item.latestVersion.wordCount.toLocaleString('en-US')} words` : null;
-    return [origin, mode, words, item.primaryLanguage?.toUpperCase()].filter(Boolean).join(' · ');
+    const words = item.latestVersion?.wordCount ? this.i18n.t('{n} words', { n: item.latestVersion.wordCount.toLocaleString(studioLocale()) }) : null;
+    return [t(origin), t(mode), words, item.primaryLanguage?.toUpperCase()].filter(Boolean).join(' · ');
   }
 
   qaTone(item: StudioProjectSummary): Tone {
@@ -445,7 +450,7 @@ export class ContentListPageComponent implements OnInit, OnDestroy {
           remaining -= 1;
           if (remaining === 0) {
             this.selectedIds.clear();
-            if (failed > 0) this.toast.error(`${failed} article(s) could not be archived.`);
+            if (failed > 0) this.toast.error(tr('{failed} article(s) could not be archived.', { failed: failed }));
             else this.toast.success(ids.length === 1 ? 'Article archived.' : `${ids.length} articles archived.`);
             this.refresh();
           }
@@ -470,7 +475,7 @@ export class ContentListPageComponent implements OnInit, OnDestroy {
   }
 
   dateLabel(value: string | null): string {
-    return value ? new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
+    return value ? new Date(value).toLocaleString(studioLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
   }
 
   formatRelativeTime = formatRelativeTime;

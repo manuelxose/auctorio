@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -42,48 +43,47 @@ const OUTCOME_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-editorial-engine-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
   template: `
     <section class="au-page advanced-page advanced-review">
       <header class="au-page__header">
         <div>
-          <p class="au-page__eyebrow">Auctorio / Herramientas avanzadas</p>
-          <h1 class="au-page__title">Cola de revisión editorial</h1>
+          <h1 class="au-page__title">{{ 'Cola de revisión editorial' | t }}</h1>
           <p class="au-page__subtitle">
-            Decisiones sobre contenido ya generado, con hechos, procedencia, calidad y bloqueos.
+            {{ 'Decisiones sobre contenido ya generado, con hechos, procedencia, calidad y bloqueos.' | t }}
           </p>
         </div>
         <div class="au-page__actions">
-          <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">Ver editor de artículos</a>
-          <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="loadGenerations()" [disabled]="loadingGenerations"><app-icon name="refresh"></app-icon>Actualizar revisiones</button>
+          <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">{{ 'Ver editor de artículos' | t }}</a>
+          <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="loadGenerations()" [disabled]="loadingGenerations"><app-icon name="refresh"></app-icon>{{ 'Actualizar revisiones' | t }}</button>
         </div>
       </header>
 
       <p class="workspace-banner" role="note">
         <app-icon name="info"></app-icon>
-        <span>Una propuesta aprobada en el plan aún requiere la revisión editorial y los controles de publicación del artículo.</span>
+        <span>{{ 'Una propuesta aprobada en el plan aún requiere la revisión editorial y los controles de publicación del artículo.' | t }}</span>
       </p>
 
-      <dl class="advanced-kpis" aria-label="Resumen de revisión" *ngIf="!loadingGenerations">
+      <dl class="advanced-kpis" [attr.aria-label]="'Resumen de revisión' | t" *ngIf="!loadingGenerations">
         <div class="au-stat">
-          <dt class="au-stat__label">Generaciones</dt>
+          <dt class="au-stat__label">{{ 'Generaciones' | t }}</dt>
           <dd class="au-stat__value">{{ generationTotal }}</dd>
-          <dd class="au-stat__note">Con los filtros actuales</dd>
+          <dd class="au-stat__note">{{ 'Con los filtros actuales' | t }}</dd>
         </div>
         <div class="au-stat">
-          <dt class="au-stat__label">Pendientes</dt>
+          <dt class="au-stat__label">{{ 'Pendientes' | t }}</dt>
           <dd class="au-stat__value">{{ pendingOnPage }}</dd>
-          <dd class="au-stat__note">En esta página</dd>
+          <dd class="au-stat__note">{{ 'En esta página' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--good">
-          <dt class="au-stat__label">Aprobadas</dt>
+          <dt class="au-stat__label">{{ 'Aprobadas' | t }}</dt>
           <dd class="au-stat__value">{{ approvedOnPage }}</dd>
-          <dd class="au-stat__note">En esta página</dd>
+          <dd class="au-stat__note">{{ 'En esta página' | t }}</dd>
         </div>
         <div class="au-stat advanced-stat--warning">
-          <dt class="au-stat__label">Rechazadas por QA</dt>
+          <dt class="au-stat__label">{{ 'Rechazadas por QA' | t }}</dt>
           <dd class="au-stat__value">{{ rejectedByQaOnPage }}</dd>
-          <dd class="au-stat__note">En esta página</dd>
+          <dd class="au-stat__note">{{ 'En esta página' | t }}</dd>
         </div>
       </dl>
 
@@ -92,23 +92,23 @@ const OUTCOME_LABELS: Record<string, string> = {
           <h2 class="au-panel__title" id="review-list">{{ reviewTab === 'history' ? 'Historial de revisión' : 'Pendientes de revisión' }}</h2>
           <p>{{ reviewTab === 'history' ? 'Generaciones con una decisión editorial.' : 'Generaciones que requieren una decisión editorial.' }}</p>
         </div>
-        <div class="au-toolbar advanced-filter-bar" role="group" aria-label="Review queue filters">
-          <select class="au-select au-filter-select" [(ngModel)]="generationFilters.outcome" (ngModelChange)="generationPage = 1; loadGenerations()" aria-label="Filter by outcome">
-            <option value="review">Pendientes de revisión</option>
-            <option value="hold">En espera</option>
-            <option value="auto_publish">Publicación automática</option>
-            <option value="reject">Rechazadas por QA</option>
-            <option value="">Todas</option>
+        <div class="au-toolbar advanced-filter-bar" role="group" [attr.aria-label]="'Review queue filters' | t">
+          <select class="au-select au-filter-select" [(ngModel)]="generationFilters.outcome" (ngModelChange)="generationPage = 1; loadGenerations()" [attr.aria-label]="'Filter by outcome' | t">
+            <option value="review">{{ 'Pendientes de revisión' | t }}</option>
+            <option value="hold">{{ 'En espera' | t }}</option>
+            <option value="auto_publish">{{ 'Publicación automática' | t }}</option>
+            <option value="reject">{{ 'Rechazadas por QA' | t }}</option>
+            <option value="">{{ 'Todas' | t }}</option>
           </select>
-          <select class="au-select au-filter-select" [(ngModel)]="generationFilters.decision" (ngModelChange)="generationPage = 1; loadGenerations()" aria-label="Filter by decision">
-            <option value="">Nuevos y actualizaciones</option>
-            <option value="create_new">Artículos nuevos</option>
-            <option value="update_existing">Actualizar artículos</option>
-            <option value="skip">Omitidas</option>
+          <select class="au-select au-filter-select" [(ngModel)]="generationFilters.decision" (ngModelChange)="generationPage = 1; loadGenerations()" [attr.aria-label]="'Filter by decision' | t">
+            <option value="">{{ 'Nuevos y actualizaciones' | t }}</option>
+            <option value="create_new">{{ 'Artículos nuevos' | t }}</option>
+            <option value="update_existing">{{ 'Actualizar artículos' | t }}</option>
+            <option value="skip">{{ 'Omitidas' | t }}</option>
           </select>
           <button class="au-btn au-btn--ghost" (click)="loadGenerations()">
             <app-icon name="refresh"></app-icon>
-            Refresh
+            {{ 'Refresh' | t }}
           </button>
         </div>
 
@@ -152,21 +152,21 @@ const OUTCOME_LABELS: Record<string, string> = {
       </section>
 
       <section class="au-panel au-panel--padded advanced-followup" aria-labelledby="review-rules">
-        <div class="advanced-card-header"><h2 class="au-panel__title" id="review-rules">Reglas de revisión</h2><p>Revisa los requisitos de publicación desde el detalle de cada generación.</p></div>
+        <div class="advanced-card-header"><h2 class="au-panel__title" id="review-rules">{{ 'Reglas de revisión' | t }}</h2><p>{{ 'Revisa los requisitos de publicación desde el detalle de cada generación.' | t }}</p></div>
         <div class="advanced-grid-3">
-          <div class="advanced-callout"><strong>Hechos y procedencia</strong><p>Comprueba las fuentes y su uso autorizado.</p></div>
-          <div class="advanced-callout"><strong>Calidad editorial</strong><p>Consulta el informe de QA y los bloqueos.</p></div>
-          <div class="advanced-callout"><strong>Decisión</strong><p>El historial conserva las revisiones anteriores.</p></div>
+          <div class="advanced-callout"><strong>{{ 'Hechos y procedencia' | t }}</strong><p>{{ 'Comprueba las fuentes y su uso autorizado.' | t }}</p></div>
+          <div class="advanced-callout"><strong>{{ 'Calidad editorial' | t }}</strong><p>{{ 'Consulta el informe de QA y los bloqueos.' | t }}</p></div>
+          <div class="advanced-callout"><strong>{{ 'Decisión' | t }}</strong><p>{{ 'El historial conserva las revisiones anteriores.' | t }}</p></div>
         </div>
       </section>
 
       <!-- Detail drawer -->
-      <div class="au-story-drawer" *ngIf="detail" role="dialog" aria-modal="true" aria-label="Generation review">
+      <div class="au-story-drawer" *ngIf="detail" role="dialog" aria-modal="true" [attr.aria-label]="'Generation review' | t">
         <div class="au-story-drawer__scrim" (click)="closeDetail()"></div>
         <aside class="au-story-drawer__panel au-story-drawer__panel--wide">
           <header class="au-story-drawer__header">
             <div>
-              <h3 class="au-story-drawer__title">Article review</h3>
+              <h3 class="au-story-drawer__title">{{ 'Article review' | t }}</h3>
               <div class="au-badge-row">
                 <span class="au-badge" [ngClass]="detailBadgeClass(detail)">{{ detail.status }}</span>
                 <span class="au-badge au-badge--neutral">{{ DECISION_LABELS[detail.decision] ?? detail.decision }}</span>
@@ -179,15 +179,15 @@ const OUTCOME_LABELS: Record<string, string> = {
             <div class="au-story-drawer__actions">
               <a class="au-btn au-btn--secondary" *ngIf="detailProjectId" [routerLink]="['/studio/content', detailProjectId]">
                 <app-icon name="edit"></app-icon>
-                Edit
+                {{ 'Edit' | t }}
               </a>
               <button class="au-btn au-btn--primary" (click)="approve(detail)" [disabled]="detail.status === 'approved'">
                 <app-icon name="check"></app-icon>
-                Approve
+                {{ 'Approve' | t }}
               </button>
               <button class="au-btn au-btn--danger" (click)="reject(detail)" [disabled]="detail.status === 'rejected'">
                 <app-icon name="warning"></app-icon>
-                Reject
+                {{ 'Reject' | t }}
               </button>
               <button class="au-btn au-btn--ghost" (click)="closeDetail()">
                 <app-icon name="close"></app-icon>
@@ -200,7 +200,7 @@ const OUTCOME_LABELS: Record<string, string> = {
               <div class="ee-main">
                 <!-- Article -->
                 <section class="au-story-drawer__section" *ngIf="detail.article">
-                  <h4>Article</h4>
+                  <h4>{{ 'Article' | t }}</h4>
                   <h2 class="ee-article-title">{{ detail.article.title }}</h2>
                   <p class="ee-article-excerpt">{{ detail.article.excerpt }}</p>
                   <div class="ee-article-body" [innerHTML]="safeBody"></div>
@@ -208,14 +208,14 @@ const OUTCOME_LABELS: Record<string, string> = {
 
                 <!-- Provenance -->
                 <section class="au-story-drawer__section" *ngIf="detail.provenance && detail.provenance.length > 0">
-                  <h4>Provenance — why each claim exists</h4>
+                  <h4>{{ 'Provenance — why each claim exists' | t }}</h4>
                   <div class="ee-provenance" *ngFor="let entry of detail.provenance">
                     <p class="ee-provenance__fact">
                       [{{ entry.factKey }}] {{ entry.statement }}
                       <span class="au-badge au-badge--neutral">{{ USAGE_LABELS[entry.usage] ?? entry.usage }}</span>
                     </p>
                     <p class="ee-provenance__source" *ngIf="entry.sources && entry.sources.length">
-                      Sources: <ng-container *ngFor="let source of entry.sources; let last = last">
+                      {{ 'Sources:' | t }} <ng-container *ngFor="let source of entry.sources; let last = last">
                         {{ source.publisher ?? 'unknown' }}<a *ngIf="source.url" [href]="source.url" target="_blank" rel="noopener"> ↗</a>{{ last ? '' : ', ' }}
                       </ng-container>
                       · Inline attribution: {{ entry.inlineAttributed ? 'yes' : 'no' }}
@@ -228,11 +228,11 @@ const OUTCOME_LABELS: Record<string, string> = {
 
                 <!-- Fact panel -->
                 <section class="au-story-drawer__section" *ngIf="detail.factPanel.licenses && detail.factPanel.licenses.length > 0">
-                  <h4>Fact ledger with usage licenses</h4>
+                  <h4>{{ 'Fact ledger with usage licenses' | t }}</h4>
                   <div class="au-story-drawer__source" *ngFor="let license of detail.factPanel.licenses">
                     <strong>[{{ license.factKey }}]</strong> {{ license.statement }}
                     <span class="au-badge" [ngClass]="usageBadgeClass(license)">{{ USAGE_LABELS[license.usage] ?? license.usage }}</span>
-                    <span class="au-badge au-badge--neutral" *ngIf="license.sensitivity === 'high'">sensitive</span>
+                    <span class="au-badge au-badge--neutral" *ngIf="license.sensitivity === 'high'">{{ 'sensitive' | t }}</span>
                     <div class="ee-muted" *ngIf="license.alternatives && license.alternatives.length">
                       Alternatives: {{ license.alternatives.join(' | ') }}
                     </div>
@@ -269,13 +269,13 @@ const OUTCOME_LABELS: Record<string, string> = {
               <div class="ee-side">
                 <!-- Publication decision -->
                 <section class="au-story-drawer__section" *ngIf="detail.publicationDecision">
-                  <h4>Publication decision</h4>
+                  <h4>{{ 'Publication decision' | t }}</h4>
                   <p class="au-badge" [ngClass]="outcomeDetailBadgeClass(detail)">
                     {{ OUTCOME_LABELS[detail.publicationDecision.decision] ?? detail.publicationDecision.decision }}
                   </p>
                   <ul class="ee-gate-list">
                     <li *ngFor="let gate of detail.publicationDecision.gates" [class.ee-gate--fail]="!gate.passed">
-                      {{ gate.passed ? '✓' : '✗' }} {{ gate.label }}
+                      {{ gate.passed ? '✓' : '✗' }} {{ gate.label | t }}
                     </li>
                   </ul>
                   <p class="ee-muted" *ngIf="detail.decisionReason">Reason: {{ detail.decisionReason }}</p>
@@ -283,14 +283,14 @@ const OUTCOME_LABELS: Record<string, string> = {
 
                 <!-- SEO -->
                 <section class="au-story-drawer__section" *ngIf="detail.seo">
-                  <h4>SEO</h4>
+                  <h4>{{ 'SEO' | t }}</h4>
                   <dl class="ee-kv">
-                    <dt>SEO title</dt><dd>{{ detail.seo.seoTitle }}</dd>
-                    <dt>Slug</dt><dd>{{ detail.seo.slug }}</dd>
-                    <dt>Meta</dt><dd>{{ detail.seo.metaDescription }}</dd>
-                    <dt>Keywords</dt><dd>{{ detail.seo.primaryKeyword }}{{ detail.seo.secondaryKeywords.length ? ' · ' + detail.seo.secondaryKeywords.join(', ') : '' }}</dd>
-                    <dt>Structured data</dt><dd>{{ detail.seo.structuredDataRecommendation }}</dd>
-                    <dt>Keyword density</dt>
+                    <dt>{{ 'SEO title' | t }}</dt><dd>{{ detail.seo.seoTitle }}</dd>
+                    <dt>{{ 'Slug' | t }}</dt><dd>{{ detail.seo.slug }}</dd>
+                    <dt>{{ 'Meta' | t }}</dt><dd>{{ detail.seo.metaDescription }}</dd>
+                    <dt>{{ 'Keywords' | t }}</dt><dd>{{ detail.seo.primaryKeyword }}{{ detail.seo.secondaryKeywords.length ? ' · ' + detail.seo.secondaryKeywords.join(', ') : '' }}</dd>
+                    <dt>{{ 'Structured data' | t }}</dt><dd>{{ detail.seo.structuredDataRecommendation }}</dd>
+                    <dt>{{ 'Keyword density' | t }}</dt>
                     <dd>
                       {{ detail.seo.keywordDensity.densityPercent }}%
                       <span class="au-badge" [ngClass]="detail.seo.keywordDensity.stuffingRisk ? 'au-badge--danger' : 'au-badge--neutral'">
@@ -303,7 +303,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 
                 <!-- Social preview -->
                 <section class="au-story-drawer__section" *ngIf="detail.seo">
-                  <h4>Social preview</h4>
+                  <h4>{{ 'Social preview' | t }}</h4>
                   <div class="ee-social-card">
                     <p class="ee-social-card__domain">{{ detail.site?.baseUrl ?? '' }}</p>
                     <p class="ee-social-card__title">{{ detail.seo.openGraph.title }}</p>
@@ -313,7 +313,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 
                 <!-- Internal links -->
                 <section class="au-story-drawer__section" *ngIf="detail.seo && detail.seo.internalLinks.length">
-                  <h4>Internal links</h4>
+                  <h4>{{ 'Internal links' | t }}</h4>
                   <ul class="ee-link-list">
                     <li *ngFor="let link of detail.seo.internalLinks">
                       <a [href]="link.url" target="_blank" rel="noopener">{{ link.title }}</a>
@@ -324,7 +324,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 
                 <!-- Sources -->
                 <section class="au-story-drawer__section" *ngIf="detail.sources.length">
-                  <h4>Sources</h4>
+                  <h4>{{ 'Sources' | t }}</h4>
                   <ul class="ee-link-list">
                     <li *ngFor="let source of detail.sources">
                       <a *ngIf="source.url" [href]="source.url" target="_blank" rel="noopener">{{ source.publisher }}</a>
@@ -336,7 +336,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 
                 <!-- Enrichment -->
                 <section class="au-story-drawer__section" *ngIf="detail.enrichment.length">
-                  <h4>Enrichment</h4>
+                  <h4>{{ 'Enrichment' | t }}</h4>
                   <div class="au-story-drawer__source" *ngFor="let enrichment of detail.enrichment">
                     <strong>{{ enrichment['providerKey'] }}</strong>
                     {{ enrichment['title'] ?? '—' }}
@@ -347,7 +347,7 @@ const OUTCOME_LABELS: Record<string, string> = {
 
                 <!-- Update delta -->
                 <section class="au-story-drawer__section" *ngIf="detail.updateDelta">
-                  <h4>Update delta</h4>
+                  <h4>{{ 'Update delta' | t }}</h4>
                   <pre class="ee-pre">{{ detail.updateDelta | json }}</pre>
                 </section>
 
@@ -379,19 +379,19 @@ const OUTCOME_LABELS: Record<string, string> = {
       .ee-qa-item { display: flex; gap: 0.5rem; align-items: baseline; font-size: var(--au-fs-sm); }
       .ee-qa-item--ok { color: var(--au-muted); }
       .ee-qa-item--warning { color: var(--au-warning); }
-      .ee-qa-item--error { color: var(--au-danger, #c0392b); font-weight: 600; }
-      .ee-critical { color: var(--au-danger, #c0392b); font-weight: 600; margin-top: 0.5rem; }
+      .ee-qa-item--error { color: var(--au-danger, var(--au-danger)); font-weight: 500; }
+      .ee-critical { color: var(--au-danger, var(--au-danger)); font-weight: 500; margin-top: 0.5rem; }
       .ee-gate-list { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.25rem; font-size: var(--au-fs-sm); }
-      .ee-gate--fail { color: var(--au-danger, #c0392b); font-weight: 600; }
+      .ee-gate--fail { color: var(--au-danger, var(--au-danger)); font-weight: 500; }
       .ee-kv { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; font-size: var(--au-fs-sm); }
       .ee-kv dt { color: var(--au-muted); white-space: nowrap; }
       .ee-kv dd { margin: 0; overflow-wrap: anywhere; }
-      .ee-social-card { border: 1px solid var(--au-border); border-radius: 8px; padding: 0.75rem; background: var(--au-surface-2, #fff); }
+      .ee-social-card { border: 1px solid var(--au-border); border-radius: 8px; padding: 0.75rem; background: var(--au-surface-2, var(--au-surface-solid)); }
       .ee-social-card__domain { color: var(--au-muted); font-size: var(--au-fs-xs); margin: 0; }
-      .ee-social-card__title { font-weight: 700; margin: 0.25rem 0; }
+      .ee-social-card__title { font-weight: 500; margin: 0.25rem 0; }
       .ee-social-card__desc { color: var(--au-muted); font-size: var(--au-fs-sm); margin: 0; }
       .ee-link-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; font-size: var(--au-fs-sm); }
-      .ee-pre { white-space: pre-wrap; font-size: var(--au-fs-xs); background: var(--au-surface-2, #f6f6f6); padding: 0.5rem; border-radius: 6px; max-height: 220px; overflow: auto; }
+      .ee-pre { white-space: pre-wrap; font-size: var(--au-fs-xs); background: var(--au-surface-2, var(--au-surface)); padding: 0.5rem; border-radius: 6px; max-height: 220px; overflow: auto; }
     `,
   ],
 })

@@ -7,6 +7,7 @@ import { Observable, Subscription, catchError, finalize, forkJoin, of, switchMap
 import { OverviewWeekComponent, type WeekDay, type WeekEntry } from '../components/overview-week.component';
 import { addDays, localDate, localTime, zonedToUtc } from '../components/planning/planning-utils';
 import { AppIconComponent, type StudioIconName } from '../components/ui/app-icon.component';
+import { CountUpDirective } from '../components/ui/count-up.directive';
 import type { StrategyLayers } from '../models/intelligence.models';
 import type { AutomationPolicy, CalendarEvent, EditorialPlan, EditorialPlanItem, OperationItem, StudioOverview, StudioProjectSummary, SiteIntelligenceOverview } from '../models/studio.models';
 import { AppContextService } from '../services/app-context.service';
@@ -14,6 +15,7 @@ import { ConfirmService } from '../services/confirm.service';
 import { IntelligenceApiService } from '../services/intelligence-api.service';
 import { SeoIntelligenceApiService } from '../services/seo-intelligence-api.service';
 import { StudioApiService } from '../services/studio-api.service';
+import { StudioI18nService, TPipe } from '../services/studio-i18n.service';
 import { ToastService } from '../services/toast.service';
 import { activityLabel, difficultyLabel, humanError, setupSteps, type SetupStepId } from '../utils/overview-model';
 
@@ -57,7 +59,7 @@ const LAST_DAY_OFFSET = MAX_WEEK_OFFSET + 6;
 @Component({
   selector: 'app-overview-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, AppIconComponent, OverviewWeekComponent],
+  imports: [CommonModule, RouterLink, AppIconComponent, OverviewWeekComponent, CountUpDirective, TPipe],
   templateUrl: './overview-page.component.html',
   styleUrls: ['./overview-page.component.css', './overview-setup.css'],
 })
@@ -70,6 +72,9 @@ export class OverviewPageComponent implements OnInit, OnDestroy {
   private readonly seoApi = inject(SeoIntelligenceApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  readonly i18n = inject(StudioI18nService);
+  /** Dateline of the page title. */
+  readonly today = new Date();
 
   readonly modes = (Object.keys(MODES) as Mode[]).map((id) => ({ id, ...MODES[id] }));
   readonly periods = [7, 14, 30];

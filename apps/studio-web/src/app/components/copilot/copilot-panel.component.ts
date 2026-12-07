@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { DatePipe } from '@angular/common';
 import { AfterViewChecked, Component, ElementRef, ViewChild, computed, effect, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -21,25 +22,25 @@ type Suggestion = { label: string; prompt: string; competency: string };
 @Component({
   selector: 'app-copilot-panel',
   standalone: true,
-  imports: [FormsModule, DatePipe, AppIconComponent, AssistantActionCardComponent],
+  imports: [TPipe, FormsModule, DatePipe, AppIconComponent, AssistantActionCardComponent],
   template: `
     <div class="cp" role="region" aria-labelledby="cp-title">
       <header class="cp__bar">
         @if (view() === 'history') {
-          <button class="au-icon-button" type="button" (click)="view.set('chat')" aria-label="Back to conversation">
+          <button class="au-icon-button" type="button" (click)="view.set('chat')" [attr.aria-label]="'Back to conversation' | t">
             <app-icon name="chevron-left"></app-icon>
           </button>
-          <h2 id="cp-title" class="cp__title">Conversations</h2>
+          <h2 id="cp-title" class="cp__title">{{ 'Conversations' | t }}</h2>
         } @else {
-          <h2 id="cp-title" class="cp__title">Assistant</h2>
-          <button class="au-icon-button" type="button" (click)="openHistory()" aria-label="Conversation history" title="Conversation history">
+          <h2 id="cp-title" class="cp__title">{{ 'Assistant' | t }}</h2>
+          <button class="au-icon-button" type="button" (click)="openHistory()" [attr.aria-label]="'Conversation history' | t" [title]="'Conversation history' | t">
             <app-icon name="history"></app-icon>
           </button>
-          <button class="au-icon-button" type="button" (click)="copilot.newThread()" aria-label="New conversation" title="New conversation">
+          <button class="au-icon-button" type="button" (click)="copilot.newThread()" [attr.aria-label]="'New conversation' | t" [title]="'New conversation' | t">
             <app-icon name="plus"></app-icon>
           </button>
         }
-        <button class="au-icon-button" type="button" (click)="closed.emit()" aria-label="Hide assistant" title="Hide assistant">
+        <button class="au-icon-button" type="button" (click)="closed.emit()" [attr.aria-label]="'Hide assistant' | t" [title]="'Hide assistant' | t">
           <app-icon name="close"></app-icon>
         </button>
       </header>
@@ -47,9 +48,9 @@ type Suggestion = { label: string; prompt: string; competency: string };
       @if (view() === 'history') {
         <div class="cp__history">
           <label class="cp__search">
-            <span class="au-sr-only">Search conversations</span>
+            <span class="au-sr-only">{{ 'Search conversations' | t }}</span>
             <app-icon name="search"></app-icon>
-            <input type="search" [(ngModel)]="historyQuery" (ngModelChange)="searchHistory()" placeholder="Search" />
+            <input type="search" [(ngModel)]="historyQuery" (ngModelChange)="searchHistory()" [placeholder]="'Search' | t" />
           </label>
           @if (copilot.loadError()) {
             <p class="cp__note cp__note--error" role="alert">{{ copilot.loadError() }}</p>
@@ -71,7 +72,7 @@ type Suggestion = { label: string; prompt: string; competency: string };
           </ul>
         </div>
       } @else {
-        <div class="cp__context" aria-label="Context sent with your message">
+        <div class="cp__context" [attr.aria-label]="'Context sent with your message' | t">
           <span class="cp__chip"><app-icon name="globe"></app-icon>{{ resolved()?.site?.name ?? siteName() }}</span>
           @if (resolved()?.plan; as plan) {
             <span class="cp__chip"><app-icon name="plan"></app-icon>{{ plan.name }} · {{ plan.itemCount }} items@if (plan.unfilledSlots) { · {{ plan.unfilledSlots }} open }</span>
@@ -79,39 +80,39 @@ type Suggestion = { label: string; prompt: string; competency: string };
           @if (resolved()?.proposal; as proposal) {
             <span class="cp__chip"><app-icon name="edit"></app-icon>{{ proposal.title }}</span>
           } @else if (copilot.projectId()) {
-            <span class="cp__chip"><app-icon name="content"></app-icon>Open article</span>
+            <span class="cp__chip"><app-icon name="content"></app-icon>{{ 'Open article' | t }}</span>
           }
           @if (resolved()?.period; as period) {
             <span class="cp__chip"><app-icon name="calendar"></app-icon>{{ period.from }} to {{ period.to }}</span>
           }
           @if (!resolved()?.plan && !copilot.projectId()) {
-            <span class="cp__chip"><app-icon name="layers"></app-icon>{{ pageLabel() }}</span>
+            <span class="cp__chip"><app-icon name="layers"></app-icon>{{ pageLabel() | t }}</span>
           }
         </div>
 
-        <div class="cp__log" #log (click)="followLink($event)" role="log" aria-live="polite" aria-label="Conversation">
+        <div class="cp__log" #log (click)="followLink($event)" role="log" aria-live="polite" [attr.aria-label]="'Conversation' | t">
           @for (message of copilot.messages(); track message.id) {
             @if (message.role === 'user') {
               <div class="cp__msg cp__msg--user">{{ message.content }}</div>
             } @else {
               <div class="cp__msg cp__msg--bot" [attr.aria-busy]="message.status === 'pending'">
                 @if (message.competencyKey) {
-                  <span class="cp__meta">{{ competencyLabel(message.competencyKey) }}</span>
+                  <span class="cp__meta">{{ competencyLabel(message.competencyKey) | t }}</span>
                 }
                 @switch (message.status) {
                   @case ('pending') {
-                    <span class="cp__pending"><span class="au-spinner au-spinner--sm"></span> Reading the workspace…</span>
+                    <span class="cp__pending"><span class="au-spinner au-spinner--sm"></span> {{ 'Reading the workspace…' | t }}</span>
                   }
                   @case ('failed') {
                     <p class="cp__note cp__note--error" role="alert">{{ message.error || 'The answer could not be generated' }}</p>
                     <button class="au-btn au-btn--sm" type="button" (click)="copilot.retry(message)" [disabled]="copilot.sending()">
-                      <app-icon name="refresh"></app-icon> Retry
+                      <app-icon name="refresh"></app-icon> {{ 'Retry' | t }}
                     </button>
                   }
                   @case ('cancelled') {
-                    <p class="cp__note">Stopped</p>
+                    <p class="cp__note">{{ 'Stopped' | t }}</p>
                     <button class="au-btn au-btn--sm" type="button" (click)="copilot.retry(message)" [disabled]="copilot.sending()">
-                      <app-icon name="refresh"></app-icon> Ask again
+                      <app-icon name="refresh"></app-icon> {{ 'Ask again' | t }}
                     </button>
                   }
                   @default {
@@ -119,7 +120,7 @@ type Suggestion = { label: string; prompt: string; competency: string };
                   }
                 }
                 @if (message.evidence?.findings?.length) {
-                  <ul class="cp__findings" aria-label="Checks">
+                  <ul class="cp__findings" [attr.aria-label]="'Checks' | t">
                     @for (finding of message.evidence!.findings; track finding.message) {
                       <li><span class="cp__dot" [attr.data-severity]="finding.severity"></span>{{ finding.message }}</li>
                     }
@@ -128,7 +129,7 @@ type Suggestion = { label: string; prompt: string; competency: string };
                 @if (message.evidence?.sources?.length) {
                   <div class="cp__sources">
                     @for (source of message.evidence!.sources; track source.path + source.label) {
-                      <a [href]="source.path">{{ source.label }}</a>
+                      <a [href]="source.path">{{ source.label | t }}</a>
                     }
                   </div>
                 }
@@ -147,7 +148,7 @@ type Suggestion = { label: string; prompt: string; competency: string };
                 @for (suggestion of suggestions(); track suggestion.label) {
                   <li>
                     <button type="button" class="cp__suggestion" (click)="copilot.send(suggestion.prompt, suggestion.competency || null)">
-                      {{ suggestion.label }}
+                      {{ suggestion.label | t }}
                     </button>
                   </li>
                 }
@@ -157,7 +158,7 @@ type Suggestion = { label: string; prompt: string; competency: string };
         </div>
 
         <form class="cp__composer" (ngSubmit)="submit()">
-          <label class="au-sr-only" for="cp-input">Message the copilot</label>
+          <label class="au-sr-only" for="cp-input">{{ 'Message the copilot' | t }}</label>
           <textarea
             id="cp-input"
             #input
@@ -166,15 +167,15 @@ type Suggestion = { label: string; prompt: string; competency: string };
             [(ngModel)]="draft"
             name="draft"
             (keydown.enter)="onEnter($event)"
-            placeholder="Ask the copilot"
+            [placeholder]="'Ask the copilot' | t"
           ></textarea>
           @if (copilot.sending()) {
             <button class="au-btn au-btn--sm" type="button" (click)="copilot.cancel()">
-              <app-icon name="stop"></app-icon> Stop
+              <app-icon name="stop"></app-icon> {{ 'Stop' | t }}
             </button>
           } @else {
             <button class="au-btn au-btn--primary au-btn--sm" type="submit" [disabled]="!draft.trim()">
-              <app-icon name="send"></app-icon> Send
+              <app-icon name="send"></app-icon> {{ 'Send' | t }}
             </button>
           }
         </form>

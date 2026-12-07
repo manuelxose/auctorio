@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -37,20 +38,20 @@ export function metricValue(metric: Metric, row: Figures): number | null {
   selector: 'app-seo-performance',
   standalone: true,
   providers: SEO_LOCALE,
-  imports: [CommonModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
+  imports: [TPipe, CommonModule, RouterLink, AppIconComponent, AppEmptyStateComponent],
   styles: [`
     :host { display: grid; gap: 14px; }
     :host > * { margin-block: 0 !important; min-width: 0; }
     .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 10px; }
     .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 6px; }
-    .tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; min-height: 44px; padding: 12px 14px; border-radius: 12px; background: var(--au-surface, #fff); color: var(--au-text); border: 1px solid var(--au-border); border-top: 3px solid var(--au-border); transition: background-color .15s, border-color .15s; }
-    .tile:hover { border-color: var(--c); }
+    .tile { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; min-height: 44px; padding: 10px 12px; border-radius: 12px; color: var(--au-muted); border-top: 2px solid transparent; transition: background-color .15s, color .15s, border-color .15s; }
+    .tile:hover { background: var(--au-surface-2); }
     .tile:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
-    .tile.on { border-color: color-mix(in srgb, var(--c) 35%, transparent); border-top-color: var(--c); background: color-mix(in srgb, var(--c) 8%, var(--au-surface, #fff)); }
+    .tile.on { color: var(--au-text); border-top-color: var(--c); }
     .tile-label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--au-muted); }
     .box { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--c); box-sizing: border-box; }
     .tile.on .box { background: var(--c); }
-    .tile-value { font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .tile-value { font-family: var(--au-serif); font-size: 27px; font-weight: 400; line-height: 1.2; font-variant-numeric: tabular-nums; }
     .tile-note { font-size: 12px; color: var(--au-muted); }
     @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
     @media (max-width: 720px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -63,11 +64,11 @@ export function metricValue(metric: Metric, row: Figures): number | null {
     .tip { position: absolute; top: 8px; transform: translateX(12px); background: var(--au-surface, #fff); border: 1px solid var(--au-border); border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,.12); padding: 8px 10px; font-size: 12px; display: grid; gap: 4px; pointer-events: none; white-space: nowrap; z-index: 1; }
     .tip.flip { transform: translateX(calc(-100% - 12px)); }
     .tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
-    .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--au-surface-muted, #f1f5f9); }
-    .seg-btn { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--au-muted); white-space: nowrap; }
+    .seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--au-border); border-radius: 999px; }
+    .seg-btn { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 400; color: var(--au-muted); white-space: nowrap; }
     .seg-btn:hover { color: var(--au-text); }
     .seg-btn:focus-visible { outline: 2px solid var(--au-brand); outline-offset: 1px; }
-    .seg-btn.is-active { background: var(--au-surface, #fff); color: var(--au-text); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+    .seg-btn.is-active { background: var(--au-text); border-color: var(--au-text); color: var(--au-bg); }
     .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
     .grid > :only-child { grid-column: 1 / -1; }
     @media (max-width: 1100px) { .grid { grid-template-columns: minmax(0, 1fr); } }
@@ -76,37 +77,38 @@ export function metricValue(metric: Metric, row: Figures): number | null {
     .card-head, .card-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .card-title h2 { margin: 0; }
-    .count { min-width: 24px; padding: 2px 8px; border-radius: 999px; background: var(--au-surface-muted, #f1f5f9); color: var(--au-muted); font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+    .count { color: var(--au-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--au-border); font-size: 13px; color: var(--au-muted); transition: background-color .15s, color .15s; }
     .chip:hover { color: var(--au-text); }
     .chip:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
-    .chip.on { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 9%, transparent); font-weight: 600; }
+    .chip.on { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 9%, transparent); font-weight: 500; }
     .rank { list-style: none; margin: 0; padding: 0; display: grid; }
     .rank-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--au-border); }
     .rank-row:first-child { border-top: 0; }
-    .rank-row:hover { background: var(--au-surface-muted, #f8fafc); }
-    .rank-n { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--au-muted); background: var(--au-surface-muted, #f1f5f9); font-variant-numeric: tabular-nums; }
+    .rank-row:hover { background: var(--au-table-row-hover); }
+    .rank-n { font-size: 12px; color: var(--au-muted); text-align: right; font-variant-numeric: tabular-nums; }
     .rank-main { display: grid; gap: 6px; min-width: 0; }
     .rank-key { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-    .bar { height: 6px; border-radius: 999px; background: var(--au-surface-muted, #eef2f7); overflow: hidden; }
+    .bar { height: 6px; border-radius: 999px; background: var(--au-surface-2); overflow: hidden; }
     .bar > span { display: block; height: 100%; border-radius: inherit; }
     .rank-figs { display: grid; grid-template-columns: repeat(4, 64px); gap: 4px; margin: 0; text-align: right; }
     .rank-figs dt { font-size: 11px; color: var(--au-muted); }
     .rank-figs dd { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--au-muted); }
-    .rank-figs .on dd { color: var(--au-text); font-weight: 600; }
+    .rank-figs .on dd { color: var(--au-text); font-weight: 500; }
     @media (max-width: 640px) { .rank-row { grid-template-columns: 28px minmax(0, 1fr); } .rank-figs { grid-column: 2; grid-template-columns: repeat(4, 1fr); text-align: left; } }
-    .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--au-border); border-radius: 10px; }
+    .items { list-style: none; margin: 0; padding: 0; display: grid; }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--au-border); }
+    .item:first-child { border-top: 0; }
     .item--stack { display: grid; justify-content: stretch; }
     .item-main { display: grid; gap: 2px; min-width: 0; }
     .item-main > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
     .eval { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
     .delta { font-variant-numeric: tabular-nums; font-size: 13px; }
-    .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: var(--au-surface-muted, #f1f5f9); color: var(--au-muted); }
+    .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: var(--au-surface-2); color: var(--au-muted); }
     .pill--data { color: var(--au-text); }
-    .pill[data-tone="higher"] { background: #e6f4ea; color: #137333; }
-    .pill[data-tone="lower"] { background: #fce8e6; color: #a50e0e; }
+    .pill[data-tone="higher"] { background: var(--au-success-soft); color: var(--au-success); }
+    .pill[data-tone="lower"] { background: var(--au-danger-soft); color: var(--au-danger); }
     .muted { color: var(--au-muted); }
     .small { font-size: 12px; margin: 0; }
     @media (prefers-reduced-motion: reduce) { .chip { transition: none; } }
@@ -114,18 +116,18 @@ export function metricValue(metric: Metric, row: Figures): number | null {
     .cell { max-width: 300px; overflow-wrap: anywhere; }
   `],
   template: `
-    @if (failed(); as reason) { <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">Reintentar</button></div> }
+    @if (failed(); as reason) { <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">{{ 'Reintentar' | t }}</button></div> }
     @if (data(); as d) {
       @if (d.organic; as o) {
         <section class="au-panel au-panel--padded" aria-labelledby="pf-title">
           <div class="advanced-card-header head">
-            <div><h2 class="au-panel__title" id="pf-title">Rendimiento en la Búsqueda de Google</h2><p>Del {{ o.from | date: 'd/MM/y' }} al {{ o.through | date: 'd/MM/y' }} · Tipo de búsqueda: web</p></div>
-            <div class="seg" role="group" aria-label="Periodo">@for (option of ranges; track option.days) { <button class="seg-btn" type="button" [class.is-active]="days() === option.days" [attr.aria-pressed]="days() === option.days" (click)="period(option.days)">{{ option.label }}</button> }</div>
+            <div><h2 class="au-panel__title" id="pf-title">{{ 'Rendimiento en la Búsqueda de Google' | t }}</h2><p>Del {{ o.from | date: 'd/MM/y' }} al {{ o.through | date: 'd/MM/y' }} · {{ 'Tipo de búsqueda: web' | t }}</p></div>
+            <div class="seg" role="group" [attr.aria-label]="'Periodo' | t">@for (option of ranges; track option.days) { <button class="seg-btn" type="button" [class.is-active]="days() === option.days" [attr.aria-pressed]="days() === option.days" (click)="period(option.days)">{{ option.label | t }}</button> }</div>
           </div>
-          <div class="tiles" role="group" aria-label="Métricas del gráfico">
+          <div class="tiles" role="group" [attr.aria-label]="'Métricas del gráfico' | t">
             @for (m of metrics; track m.key) {
               <button type="button" class="tile" [class.on]="active().has(m.key)" [style.--c]="m.color" [attr.aria-pressed]="active().has(m.key)" (click)="toggle(m.key)">
-                <span class="tile-label"><span class="box" aria-hidden="true"></span>{{ m.label }}</span>
+                <span class="tile-label"><span class="box" aria-hidden="true"></span>{{ m.label | t }}</span>
                 <span class="tile-value">{{ total(m.key) }}</span>
                 <span class="tile-note">{{ change(m.key) }}</span>
               </button>
@@ -148,28 +150,28 @@ export function metricValue(metric: Metric, row: Figures): number | null {
               @if (hover(); as h) {
                 <div class="tip" [style.left.%]="(h.x / width) * 100" [class.flip]="h.x > width * 0.6">
                   <b>{{ d.series[h.index].date | date: 'EEE, d MMM y' }}</b>
-                  @for (m of shown(); track m.key) { <span><i [style.background]="m.color"></i>{{ m.label }} <b>{{ format(m.key, value(m.key, d.series[h.index])) }}</b></span> }
+                  @for (m of shown(); track m.key) { <span><i [style.background]="m.color"></i>{{ m.label | t }} <b>{{ format(m.key, value(m.key, d.series[h.index])) }}</b></span> }
                 </div>
               }
             </div>
-            <details><summary>Ver los datos por día en tabla</summary>
-              <div class="au-table-wrap au-table-wrap--scrollable" role="region" aria-label="Datos por día" tabindex="0"><table class="au-table au-table--compact"><thead><tr><th scope="col">Día</th>@for (m of metrics; track m.key) { <th scope="col" class="au-num">{{ m.label }}</th> }</tr></thead><tbody>@for (row of d.series; track row.date) { <tr><td>{{ row.date | date: 'd/MM/y' }}</td>@for (m of metrics; track m.key) { <td class="au-num">{{ format(m.key, value(m.key, row)) }}</td> }</tr> }</tbody></table></div>
+            <details><summary>{{ 'Ver los datos por día en tabla' | t }}</summary>
+              <div class="au-table-wrap au-table-wrap--scrollable" role="region" [attr.aria-label]="'Datos por día' | t" tabindex="0"><table class="au-table au-table--compact"><thead><tr><th scope="col">{{ 'Día' | t }}</th>@for (m of metrics; track m.key) { <th scope="col" class="au-num">{{ m.label | t }}</th> }</tr></thead><tbody>@for (row of d.series; track row.date) { <tr><td>{{ row.date | date: 'd/MM/y' }}</td>@for (m of metrics; track m.key) { <td class="au-num">{{ format(m.key, value(m.key, row)) }}</td> }</tr> }</tbody></table></div>
             </details>
           }
           @if (o.current.days < o.days) { <p class="note">Solo hay {{ o.current.days }} de {{ o.days }} días guardados: los totales son parciales.</p> }
         </section>
       } @else {
-        <section class="au-panel au-panel--padded"><app-empty-state icon="activity" title="Sin datos de rendimiento" text="Los resultados observados vienen de Search Console. Hasta conectarlo no se puede saber cómo va cada página."><a class="au-btn au-btn--primary au-btn--sm" routerLink="/studio/settings/seo" [queryParams]="{ tab: 'data' }">Conectar Search Console</a></app-empty-state></section>
+        <section class="au-panel au-panel--padded"><app-empty-state icon="activity" [title]="'Sin datos de rendimiento' | t" text="Los resultados observados vienen de Search Console. Hasta conectarlo no se puede saber cómo va cada página."><a class="au-btn au-btn--primary au-btn--sm" routerLink="/studio/settings/seo" [queryParams]="{ tab: 'data' }">{{ 'Conectar Search Console' | t }}</a></app-empty-state></section>
       }
       <div class="grid">
         @if (d.organic) {
-        <section class="au-panel au-panel--padded card" aria-label="Consultas y páginas">
+        <section class="au-panel au-panel--padded card" [attr.aria-label]="'Consultas y páginas' | t">
           <div class="card-head">
-            <div class="seg" role="tablist" aria-label="Dimensión">
-              <button class="seg-btn" role="tab" type="button" [class.is-active]="dimension() === 'query'" [attr.aria-selected]="dimension() === 'query'" (click)="dimension.set('query')">Consultas</button>
-              <button class="seg-btn" role="tab" type="button" [class.is-active]="dimension() === 'page'" [attr.aria-selected]="dimension() === 'page'" (click)="dimension.set('page')">Páginas</button>
+            <div class="seg" role="tablist" [attr.aria-label]="'Dimensión' | t">
+              <button class="seg-btn" role="tab" type="button" [class.is-active]="dimension() === 'query'" [attr.aria-selected]="dimension() === 'query'" (click)="dimension.set('query')">{{ 'Consultas' | t }}</button>
+              <button class="seg-btn" role="tab" type="button" [class.is-active]="dimension() === 'page'" [attr.aria-selected]="dimension() === 'page'" (click)="dimension.set('page')">{{ 'Páginas' | t }}</button>
             </div>
-            <div class="chips" role="group" aria-label="Ordenar por">@for (m of metrics; track m.key) { <button type="button" class="chip" [class.on]="sort() === m.key" [style.--c]="m.color" [attr.aria-pressed]="sort() === m.key" (click)="sort.set(m.key)">{{ m.short }}</button> }</div>
+            <div class="chips" role="group" [attr.aria-label]="'Ordenar por' | t">@for (m of metrics; track m.key) { <button type="button" class="chip" [class.on]="sort() === m.key" [style.--c]="m.color" [attr.aria-pressed]="sort() === m.key" (click)="sort.set(m.key)">{{ m.short }}</button> }</div>
           </div>
           <ol class="rank" [attr.aria-label]="dimension() === 'query' ? 'Consultas principales' : 'Páginas principales'">
             @for (row of tableRows(); track row.key; let n = $index) {
@@ -181,43 +183,43 @@ export function metricValue(metric: Metric, row: Figures): number | null {
                 </div>
                 <dl class="rank-figs">@for (m of metrics; track m.key) { <div [class.on]="sort() === m.key"><dt>{{ m.short }}</dt><dd>{{ format(m.key, value(m.key, row)) }}</dd></div> }</dl>
               </li>
-            } @empty { <li class="muted">Sin datos en el periodo.</li> }
+            } @empty { <li class="muted">{{ 'Sin datos en el periodo.' | t }}</li> }
           </ol>
           <div class="card-foot">
-            @if (dimension() === 'query') { <p class="note">Google oculta las consultas menos frecuentes: no suman el total.</p> } @else { <span></span> }
+            @if (dimension() === 'query') { <p class="note">{{ 'Google oculta las consultas menos frecuentes: no suman el total.' | t }}</p> } @else { <span></span> }
             @if (allRows().length > rows) { <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="expanded.set(!expanded())">{{ expanded() ? 'Ver menos' : 'Ver las ' + allRows().length }}</button> }
           </div>
         </section>
         }
         <div class="side">
           <section class="au-panel au-panel--padded card" aria-labelledby="pf-new">
-            <div class="card-title"><h2 class="au-panel__title" id="pf-new">Contenido nuevo</h2><span class="count">{{ d.newContent.length }}</span></div>
-            <p class="muted small">Publicado con Auctorio en los últimos 180 días.</p>
+            <div class="card-title"><h2 class="au-panel__title" id="pf-new">{{ 'Contenido nuevo' | t }}</h2><span class="count">{{ d.newContent.length }}</span></div>
+            <p class="muted small">{{ 'Publicado con Auctorio en los últimos 180 días.' | t }}</p>
             @if (d.newContent.length) {
               <ul class="items">@for (row of d.newContent; track row.id) {
                 <li class="item">
                   <div class="item-main">@if (row.project; as project) { <a [routerLink]="['/studio/content', project.id]">{{ project.title }}</a> } @else { <span>{{ path(row.externalUrl) }}</span> }<span class="muted small">{{ row.publishedAt | date: 'd MMM y' }}</span></div>
-                  @if (row.clicks === null) { <span class="pill">Sin datos aún</span> } @else { <span class="pill pill--data" title="Clics · impresiones"><b>{{ row.clicks | number }}</b> clics · {{ row.impressions | number }} impr.</span> }
+                  @if (row.clicks === null) { <span class="pill">{{ 'Sin datos aún' | t }}</span> } @else { <span class="pill pill--data" [title]="'Clics · impresiones' | t"><b>{{ row.clicks | number }}</b> clics · {{ row.impressions | number }} impr.</span> }
                 </li> }</ul>
-            } @else { <app-empty-state icon="content" title="Nada publicado todavía" text="Los artículos publicados con Auctorio aparecen aquí con sus resultados."></app-empty-state> }
+            } @else { <app-empty-state icon="content" [title]="'Nada publicado todavía' | t" text="Los artículos publicados con Auctorio aparecen aquí con sus resultados."></app-empty-state> }
           </section>
           <section class="au-panel au-panel--padded card" aria-labelledby="pf-done">
-            <div class="card-title"><h2 class="au-panel__title" id="pf-done">Oportunidades ejecutadas</h2><span class="count">{{ d.history.length }}</span></div>
+            <div class="card-title"><h2 class="au-panel__title" id="pf-done">{{ 'Oportunidades ejecutadas' | t }}</h2><span class="count">{{ d.history.length }}</span></div>
             <p class="muted small">{{ d.outcomes.note }}</p>
             @if (d.history.length) {
               <ul class="items">@for (row of d.history; track row.id) {
                 <li class="item item--stack">
                   <div class="item-main"><span class="item-title">{{ row.opportunity?.topic ?? row.query ?? (row.url ? path(row.url) : '—') }}</span><span class="muted small">{{ actions[row.action] ?? row.action }} · {{ row.actedAt | date: 'd MMM y' }}</span></div>
                   @if (row.evaluation; as e) {
-                    <div class="eval"><span class="delta">{{ e.pre.clicks | number }} → <b>{{ e.post.clicks | number }}</b> clics <span class="muted">({{ e.window }} d)</span></span><span class="pill" [attr.data-tone]="e.outcome">{{ outcomes[e.outcome] }}</span></div>
+                    <div class="eval"><span class="delta">{{ e.pre.clicks | number }} → <b>{{ e.post.clicks | number }}</b> {{ 'clics' | t }} <span class="muted">({{ e.window }} d)</span></span><span class="pill" [attr.data-tone]="e.outcome">{{ outcomes[e.outcome] }}</span></div>
                     @if (e.uncertainty.length) { <span class="muted small">{{ e.uncertainty[0] }}</span> }
-                  } @else { <span class="pill">Midiendo: aún no hay 28 días</span> }
+                  } @else { <span class="pill">{{ 'Midiendo: aún no hay 28 días' | t }}</span> }
                 </li> }</ul>
-            } @else { <app-empty-state icon="competency" title="Ninguna oportunidad ejecutada" text="Al publicar o marcar como hecha una oportunidad empieza su medición a 28, 56 y 90 días."></app-empty-state> }
+            } @else { <app-empty-state icon="competency" [title]="'Ninguna oportunidad ejecutada' | t" text="Al publicar o marcar como hecha una oportunidad empieza su medición a 28, 56 y 90 días."></app-empty-state> }
           </section>
         </div>
         </div>
-    } @else if (!failed()) { <div class="au-skeleton-list" aria-label="Cargando rendimiento">@for (row of [1, 2, 3]; track row) { <div class="au-skeleton" style="height: 120px"></div> }</div> }
+    } @else if (!failed()) { <div class="au-skeleton-list" [attr.aria-label]="'Cargando rendimiento' | t">@for (row of [1, 2, 3]; track row) { <div class="au-skeleton" style="height: 120px"></div> }</div> }
   `,
 })
 export class SeoPerformanceComponent {

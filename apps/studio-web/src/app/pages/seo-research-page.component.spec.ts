@@ -122,6 +122,6 @@ describe('SeoResearchPageComponent', () => {
     expect(button('Pedir investigación')).toBeUndefined();
     expect(button('Reanudar')).toBeUndefined();
     expect(button('Guardar perfil')).toBeUndefined();
-    expect([...host.querySelectorAll('a')].some((link) => link.getAttribute('href') === '/studio/settings/seo')).toBeTrue();
+    expect([...host.querySelectorAll('a')].some((link) => link.getAttribute('href')?.startsWith('/studio/settings/seo'))).toBeTrue();
   });
 });

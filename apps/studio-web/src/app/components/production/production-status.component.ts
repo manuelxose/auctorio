@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnChanges, OnDestroy, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -33,15 +34,15 @@ const TERMINAL: string[] = ['ready', 'failed', 'cancelled'];
 @Component({
   selector: 'app-production-status',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [TPipe, CommonModule, RouterLink],
   template: `
     @if (job(); as j) {
       <div class="au-panel au-panel--padded" [attr.data-production-status]="j.status">
         <div class="au-panel__header">
-          <h3 class="au-panel__title">Production</h3>
+          <h3 class="au-panel__title">{{ 'Production' | t }}</h3>
           <span class="au-badge" [ngClass]="badge(j.status)">{{ j.status.replace('_', ' ') }}</span>
         </div>
-        <div class="au-progress" role="progressbar" aria-label="Production progress" [attr.aria-valuenow]="j.progress" aria-valuemin="0" aria-valuemax="100">
+        <div class="au-progress" role="progressbar" [attr.aria-label]="'Production progress' | t" [attr.aria-valuenow]="j.progress" aria-valuemin="0" aria-valuemax="100">
           <span class="au-progress__bar" [style.width.%]="j.progress"></span>
         </div>
         <ul class="au-table__meta" style="list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem">
@@ -60,13 +61,13 @@ const TERMINAL: string[] = ['ready', 'failed', 'cancelled'];
           <p class="au-banner au-banner--error" role="alert">{{ j.errorCode }}: {{ j.error }}</p>
         }
         <div class="au-form__actions">
-          @if (j.retryable) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy()" (click)="run(api.retry(j.id))">Retry</button> }
-          @if (j.cancellable) { <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="run(api.cancel(j.id))">Cancel</button> }
+          @if (j.retryable) { <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy()" (click)="run(api.retry(j.id))">{{ 'Retry' | t }}</button> }
+          @if (j.cancellable) { <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="run(api.cancel(j.id))">{{ 'Cancel' | t }}</button> }
           @if (j.reviewable) {
-            <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="busy()" (click)="run(api.review(j.id, 'approve'))">Approve</button>
-            <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="run(api.review(j.id, 'reject'))">Reject</button>
+            <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="busy()" (click)="run(api.review(j.id, 'approve'))">{{ 'Approve' | t }}</button>
+            <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="run(api.review(j.id, 'reject'))">{{ 'Reject' | t }}</button>
           }
-          @if (j.links.editorUrl; as url) { <a class="au-btn au-btn--ghost au-btn--sm" [routerLink]="'/studio' + url">Open in editor</a> }
+          @if (j.links.editorUrl; as url) { <a class="au-btn au-btn--ghost au-btn--sm" [routerLink]="'/studio' + url">{{ 'Open in editor' | t }}</a> }
         </div>
       </div>
     }

@@ -2,6 +2,7 @@ import { Component, ElementRef, ViewChild, computed, inject, output, signal } fr
 import { Router } from '@angular/router';
 import { AppIconComponent, type StudioIconName } from '../components/ui/app-icon.component';
 import { AppContextService } from '../services/app-context.service';
+import { StudioI18nService, TPipe } from '../services/studio-i18n.service';
 import { STUDIO_NAV, canSeeNavItem } from './studio-nav';
 
 export type PaletteCommand = { id: string; label: string; group: string; icon: StudioIconName; run: () => void };
@@ -10,10 +11,10 @@ export type PaletteCommand = { id: string; label: string; group: string; icon: S
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [AppIconComponent],
+  imports: [AppIconComponent, TPipe],
   template: `
     <div class="au-palette__scrim" (click)="closed.emit()"></div>
-    <div class="au-palette" role="dialog" aria-modal="true" aria-label="Go to or run">
+    <div class="au-palette" role="dialog" aria-modal="true" [attr.aria-label]="'Ir a o ejecutar' | t">
       <div class="au-palette__input">
         <app-icon name="search"></app-icon>
         <input
@@ -23,7 +24,7 @@ export type PaletteCommand = { id: string; label: string; group: string; icon: S
           aria-expanded="true"
           aria-controls="au-palette-list"
           [attr.aria-activedescendant]="results()[cursor()] ? 'au-cmd-' + results()[cursor()].id : null"
-          placeholder="Go to or run"
+          [placeholder]="'Ir a o ejecutar' | t"
           [value]="query()"
           (input)="query.set($any($event.target).value); cursor.set(0)"
           (keydown)="onKey($event)"
@@ -46,7 +47,7 @@ export type PaletteCommand = { id: string; label: string; group: string; icon: S
             <span class="au-palette__group">{{ command.group }}</span>
           </li>
         } @empty {
-          <li class="au-palette__empty">No matches</li>
+          <li class="au-palette__empty">{{ 'Sin resultados' | t }}</li>
         }
       </ul>
     </div>
@@ -62,9 +63,10 @@ export class CommandPaletteComponent {
   @ViewChild('field', { static: true }) private field!: ElementRef<HTMLInputElement>;
 
   private readonly appContext = inject(AppContextService);
+  private readonly i18n = inject(StudioI18nService);
   // Platform pages are reached from the sidebar; the palette does not know the platform flag.
   private readonly navCommands = computed<PaletteCommand[]>(() => STUDIO_NAV.flatMap((group) =>
-    group.items.filter((item) => canSeeNavItem(item, this.appContext.permissions())).map((item) => ({ id: item.path.replace(/\W+/g, '-'), label: item.label, group: group.label, icon: item.icon, run: () => void this.router.navigateByUrl(item.path) })),
+    group.items.filter((item) => canSeeNavItem(item, this.appContext.permissions())).map((item) => ({ id: item.path.replace(/\W+/g, '-'), label: this.i18n.t(item.label), group: this.i18n.t(group.label), icon: item.icon, run: () => void this.router.navigateByUrl(item.path) })),
   ));
 
   readonly results = computed(() => {

@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { Component, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,7 +9,7 @@ import { detectConnectTarget, type ConnectTarget } from '../utils/connect-target
 @Component({
   selector: 'app-connect-box',
   standalone: true,
-  imports: [FormsModule, AppIconComponent],
+  imports: [TPipe, FormsModule, AppIconComponent],
   template: `
     <form class="au-magic au-glass-card" (ngSubmit)="go()">
       @if (title()) {
@@ -18,7 +19,7 @@ import { detectConnectTarget, type ConnectTarget } from '../utils/connect-target
         </div>
       }
       <label class="au-magic__field">
-        <span class="au-sr-only">Sitio web, enlace de perfil o usuario</span>
+        <span class="au-sr-only">{{ 'Sitio web, enlace de perfil o usuario' | t }}</span>
         <app-icon name="plug"></app-icon>
         <input
           class="au-magic__input"
@@ -28,10 +29,10 @@ import { detectConnectTarget, type ConnectTarget } from '../utils/connect-target
           spellcheck="false"
           [(ngModel)]="value"
           (ngModelChange)="detected = detect($event)"
-          placeholder="ejemplo.com o @tumarca"
+          [placeholder]="'ejemplo.com o @tumarca' | t"
         />
         <button class="au-btn au-btn--primary" type="submit" [disabled]="!detected">
-          Conectar
+          {{ 'Conectar' | t }}
           <app-icon name="arrow-right"></app-icon>
         </button>
       </label>

@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, PLATFORM_ID, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -23,7 +24,7 @@ const STEP_LABELS: Record<OnboardingStepId, { title: string; text: string }> = {
 @Component({
   selector: 'app-onboarding-timeline',
   standalone: true,
-  imports: [CommonModule, RouterLink, AppIconComponent],
+  imports: [TPipe, CommonModule, RouterLink, AppIconComponent],
   styles: [
     `
       .tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -33,7 +34,7 @@ const STEP_LABELS: Record<OnboardingStepId, { title: string; text: string }> = {
       .tl__dot--succeeded { background: var(--au-success-soft, transparent); color: var(--au-success, inherit); border-color: currentColor; }
       .tl__dot--failed { color: var(--au-danger, inherit); border-color: currentColor; }
       .tl__dot--running { color: var(--au-brand, inherit); border-color: currentColor; }
-      .tl__title { font-weight: 600; margin: 0; }
+      .tl__title { font-weight: 500; margin: 0; }
       .tl__text { margin: 2px 0 0; font-size: 0.86rem; }
       .tl__error { margin: 4px 0 0; font-size: 0.86rem; color: var(--au-danger, inherit); }
       .tl__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -45,13 +46,13 @@ const STEP_LABELS: Record<OnboardingStepId, { title: string; text: string }> = {
     <section [class]="embedded ? 'tl__embedded' : 'au-panel au-panel--padded'" aria-live="polite">
       <div class="tl__head">
         <div>
-          <h2 class="au-panel__title" *ngIf="!embedded">Website onboarding</h2>
-          <p class="au-muted" *ngIf="run">{{ run.completedSteps }} of {{ run.totalSteps }} steps · {{ statusLabel(run.status) }}</p>
+          <h2 class="au-panel__title" *ngIf="!embedded">{{ 'Website onboarding' | t }}</h2>
+          <p class="au-muted" *ngIf="run">{{ run.completedSteps }} of {{ run.totalSteps }} steps · {{ statusLabel(run.status) | t }}</p>
         </div>
-        <span class="au-badge" *ngIf="run" [class.au-badge--success]="run.status === 'succeeded'" [class.au-badge--danger]="run.status === 'failed'" [class.au-badge--info]="run.status === 'running'">{{ statusLabel(run.status) }}</span>
+        <span class="au-badge" *ngIf="run" [class.au-badge--success]="run.status === 'succeeded'" [class.au-badge--danger]="run.status === 'failed'" [class.au-badge--info]="run.status === 'running'">{{ statusLabel(run.status) | t }}</span>
       </div>
 
-      <div class="au-progress" *ngIf="run" role="progressbar" [attr.aria-valuenow]="progress" aria-valuemin="0" aria-valuemax="100" aria-label="Onboarding progress">
+      <div class="au-progress" *ngIf="run" role="progressbar" [attr.aria-valuenow]="progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Onboarding progress' | t">
         <span class="au-progress__bar" [style.width.%]="progress"></span>
       </div>
 
@@ -67,11 +68,11 @@ const STEP_LABELS: Record<OnboardingStepId, { title: string; text: string }> = {
             <p class="tl__text au-muted">{{ step.summary || label(step.id).text }}</p>
             <p class="tl__error" *ngIf="step.error">{{ step.error }}</p>
           </div>
-          <span class="au-badge" [class.au-badge--success]="step.status === 'succeeded'" [class.au-badge--danger]="step.status === 'failed'" [class.au-badge--info]="step.status === 'running'" [class.au-badge--neutral]="step.status === 'pending' || step.status === 'skipped'">{{ stepStatusLabel(step.status) }}</span>
+          <span class="au-badge" [class.au-badge--success]="step.status === 'succeeded'" [class.au-badge--danger]="step.status === 'failed'" [class.au-badge--info]="step.status === 'running'" [class.au-badge--neutral]="step.status === 'pending' || step.status === 'skipped'">{{ stepStatusLabel(step.status) | t }}</span>
         </li>
       </ol>
 
-      <p class="au-muted" *ngIf="!run && !loading">No onboarding has run for this site yet.</p>
+      <p class="au-muted" *ngIf="!run && !loading">{{ 'No onboarding has run for this site yet.' | t }}</p>
 
       <div class="tl__actions">
         <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="run && run.status !== 'running' && run.retryFrom" [disabled]="busy" (click)="retry()">
@@ -80,14 +81,14 @@ const STEP_LABELS: Record<OnboardingStepId, { title: string; text: string }> = {
         </button>
         <button class="au-btn au-btn--secondary au-btn--sm" type="button" *ngIf="!run && !loading && allowStart" [disabled]="busy" (click)="start()">
           <app-icon name="play"></app-icon>
-          Run onboarding
+          {{ 'Run onboarding' | t }}
         </button>
         <a class="au-btn au-btn--primary au-btn--sm" *ngIf="planReady" routerLink="/studio/calendar">
           <app-icon name="plan"></app-icon>
-          Create the first editorial plan
+          {{ 'Create the first editorial plan' | t }}
         </a>
         <a class="au-btn au-btn--ghost au-btn--sm" *ngIf="showStrategyLink && run?.status !== 'running'" routerLink="/studio/site-intelligence" [queryParams]="{ siteId: siteId }">
-          Review the suggested strategy
+          {{ 'Review the suggested strategy' | t }}
         </a>
       </div>
     </section>

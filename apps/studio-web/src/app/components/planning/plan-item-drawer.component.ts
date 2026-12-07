@@ -1,3 +1,5 @@
+import { studioLocale } from '../../services/studio-locale';
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -56,7 +58,7 @@ const fromTri = (value: Draft['includeFaq']) => (value === 'yes' ? true : value 
 @Component({
   selector: 'app-plan-item-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, KeywordWhyComponent, ProductionStatusComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, KeywordWhyComponent, ProductionStatusComponent],
   styles: [
     `
       .pd-backdrop { position: fixed; inset: 0; background: var(--au-overlay); z-index: 40; }
@@ -66,12 +68,12 @@ const fromTri = (value: Draft['includeFaq']) => (value === 'yes' ? true : value 
       .pd__meta { display: flex; flex-wrap: wrap; gap: var(--au-s2); align-items: center; margin-top: var(--au-s1); font-size: var(--au-fs-body-sm); color: var(--au-muted); }
       .pd__body { flex: 1; overflow-y: auto; padding: var(--au-s4); display: grid; gap: var(--au-s4); align-content: start; }
       .pd__why { padding: var(--au-s3); border: 1px solid var(--au-border); border-radius: var(--au-r-md); background: var(--au-table-head); }
-      .pd__why summary { cursor: pointer; font-weight: 600; }
+      .pd__why summary { cursor: pointer; font-weight: 500; }
       .pd__why[open] summary { margin-bottom: var(--au-s3); }
       .pd__foot { display: flex; flex-wrap: wrap; gap: var(--au-s2); align-items: center; padding: var(--au-s3) var(--au-s4); border-top: 1px solid var(--au-border); }
       .pd__foot-spacer { flex: 1; }
       .pd fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--au-s3); }
-      .pd legend { font-weight: 600; font-size: var(--au-fs-body); padding: 0; margin-bottom: var(--au-s2); }
+      .pd legend { font-weight: 500; font-size: var(--au-fs-body); padding: 0; margin-bottom: var(--au-s2); }
       .pd__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--au-s3); }
       .pd__grid .au-field { margin: 0; }
       .pd .au-field { margin: 0; }
@@ -105,101 +107,101 @@ const fromTri = (value: Draft['includeFaq']) => (value === 'yes' ? true : value 
         <div class="au-min-0" style="flex: 1; min-width: 0">
           <h2 id="pd-title">{{ titleOf() }}</h2>
           <div class="pd__meta">
-            <span class="au-badge" [class]="'au-badge au-badge--' + tone(item.status)">{{ label(item.status) }}</span>
+            <span class="au-badge" [class]="'au-badge au-badge--' + tone(item.status)">{{ label(item.status) | t }}</span>
             <span>{{ channel(item.channel) }}</span>
-            <span *ngIf="item.scheduledFor">{{ item.scheduledFor | date: 'EEE d MMM, HH:mm' : undefined : 'en-US' }} · {{ timezone }}</span>
+            <span *ngIf="item.scheduledFor">{{ item.scheduledFor | date: 'EEE d MMM, HH:mm' : undefined : studioLocale() }} · {{ timezone }}</span>
           </div>
         </div>
-        <button #closeBtn class="au-btn au-btn--ghost au-btn--icon" type="button" (click)="requestClose()" aria-label="Close brief editor">
+        <button #closeBtn class="au-btn au-btn--ghost au-btn--icon" type="button" (click)="requestClose()" [attr.aria-label]="'Close brief editor' | t">
           <app-icon name="close"></app-icon>
         </button>
       </header>
 
       <form class="pd__body" id="pd-form" (ngSubmit)="save()">
         <details class="pd__why" (toggle)="loadWhy($event)">
-          <summary>Por qué se eligió esta palabra</summary>
+          <summary>{{ 'Por qué se eligió esta palabra' | t }}</summary>
           <p class="au-hint" *ngIf="whyError" role="alert">{{ whyError }}</p>
           <app-keyword-why *ngIf="why?.item?.id === item.id" [view]="why"></app-keyword-why>
         </details>
         <fieldset>
-          <legend>Headline</legend>
+          <legend>{{ 'Headline' | t }}</legend>
           <label class="au-field">
-            <span class="au-field__label">Headline</span>
+            <span class="au-field__label">{{ 'Headline' | t }}</span>
             <input class="au-input" name="title" [(ngModel)]="draft.title" required maxlength="300" />
           </label>
           <div class="pd__grid">
             <label class="au-field">
-              <span class="au-field__label">Working title</span>
+              <span class="au-field__label">{{ 'Working title' | t }}</span>
               <input class="au-input" name="workingTitle" [(ngModel)]="draft.workingTitle" maxlength="300" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Final title</span>
+              <span class="au-field__label">{{ 'Final title' | t }}</span>
               <input class="au-input" name="finalSuggestedTitle" [(ngModel)]="draft.finalSuggestedTitle" maxlength="300" />
             </label>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Topic and search</legend>
+          <legend>{{ 'Topic and search' | t }}</legend>
           <div class="pd__grid">
             <label class="au-field">
-              <span class="au-field__label">Topic</span>
+              <span class="au-field__label">{{ 'Topic' | t }}</span>
               <input class="au-input" name="topic" [(ngModel)]="draft.topic" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Cluster / category</span>
+              <span class="au-field__label">{{ 'Cluster / category' | t }}</span>
               <input class="au-input" name="topicCluster" [(ngModel)]="draft.topicCluster" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Content type</span>
+              <span class="au-field__label">{{ 'Content type' | t }}</span>
               <select class="au-select" name="contentType" [(ngModel)]="draft.contentType">
-                <option value="">Not set</option>
+                <option value="">{{ 'Not set' | t }}</option>
                 <option *ngFor="let type of contentTypes" [value]="type">{{ type }}</option>
               </select>
             </label>
             <label class="au-field">
-              <span class="au-field__label">Primary search intent</span>
+              <span class="au-field__label">{{ 'Primary search intent' | t }}</span>
               <select class="au-select" name="primaryIntent" [(ngModel)]="draft.primaryIntent">
-                <option value="">Not set</option>
+                <option value="">{{ 'Not set' | t }}</option>
                 <option *ngFor="let intent of intents" [value]="intent">{{ intent }}</option>
               </select>
             </label>
           </div>
           <label class="au-field">
-            <span class="au-field__label">Secondary intents</span>
+            <span class="au-field__label">{{ 'Secondary intents' | t }}</span>
             <input class="au-input" name="secondaryIntents" [(ngModel)]="draft.secondaryIntents" aria-describedby="pd-csv" />
           </label>
           <div class="pd__grid">
             <label class="au-field">
-              <span class="au-field__label">Primary keyword</span>
+              <span class="au-field__label">{{ 'Primary keyword' | t }}</span>
               <input class="au-input" name="primaryKeyword" [(ngModel)]="draft.primaryKeyword" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Secondary keywords</span>
+              <span class="au-field__label">{{ 'Secondary keywords' | t }}</span>
               <input class="au-input" name="secondaryKeywords" [(ngModel)]="draft.secondaryKeywords" aria-describedby="pd-csv" />
             </label>
           </div>
           <label class="au-field">
-            <span class="au-field__label">Related entities</span>
+            <span class="au-field__label">{{ 'Related entities' | t }}</span>
             <input class="au-input" name="relatedEntities" [(ngModel)]="draft.relatedEntities" aria-describedby="pd-csv" />
           </label>
-          <p class="au-hint" id="pd-csv">Separate multiple values with commas.</p>
+          <p class="au-hint" id="pd-csv">{{ 'Separate multiple values with commas.' | t }}</p>
           <label class="au-field">
-            <span class="au-field__label">SEO title <span class="pd__count" [class.is-over]="draft.seoTitle.length > 60">{{ draft.seoTitle.length }}/60</span></span>
+            <span class="au-field__label">{{ 'SEO title' | t }} <span class="pd__count" [class.is-over]="draft.seoTitle.length > 60">{{ draft.seoTitle.length }}/60</span></span>
             <input class="au-input" name="seoTitle" [(ngModel)]="draft.seoTitle" maxlength="200" />
           </label>
           <label class="au-field">
-            <span class="au-field__label">Meta description <span class="pd__count" [class.is-over]="draft.metaDescription.length > 155">{{ draft.metaDescription.length }}/155</span></span>
+            <span class="au-field__label">{{ 'Meta description' | t }} <span class="pd__count" [class.is-over]="draft.metaDescription.length > 155">{{ draft.metaDescription.length }}/155</span></span>
             <textarea class="au-textarea" name="metaDescription" rows="2" [(ngModel)]="draft.metaDescription" maxlength="400"></textarea>
           </label>
           <label class="au-field">
-            <span class="au-field__label">Audience</span>
+            <span class="au-field__label">{{ 'Audience' | t }}</span>
             <input class="au-input" name="audience" [(ngModel)]="draft.audience" />
           </label>
         </fieldset>
 
         <fieldset>
-          <legend>Outline</legend>
+          <legend>{{ 'Outline' | t }}</legend>
           <ol class="pd__list">
             <li class="pd__heading" *ngFor="let entry of draft.outline; let i = index; let first = first; let last = last">
               <div class="pd__row">
@@ -215,45 +217,45 @@ const fromTri = (value: Draft['includeFaq']) => (value === 'yes' ? true : value 
                   <button class="au-btn au-btn--ghost au-btn--icon au-btn--sm" type="button" [disabled]="subLast" (click)="move(entry.subpoints!, j, 1)" [attr.aria-label]="'Move point ' + (j + 1) + ' down'"><app-icon name="arrow-down"></app-icon></button>
                   <button class="au-btn au-btn--danger-ghost au-btn--icon au-btn--sm" type="button" (click)="entry.subpoints!.splice(j, 1)" [attr.aria-label]="'Remove point ' + (j + 1)"><app-icon name="trash"></app-icon></button>
                 </li>
-                <li><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="(entry.subpoints = entry.subpoints ?? []).push('')"><app-icon name="plus"></app-icon> Add point</button></li>
+                <li><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="(entry.subpoints = entry.subpoints ?? []).push('')"><app-icon name="plus"></app-icon> {{ 'Add point' | t }}</button></li>
               </ul>
             </li>
           </ol>
-          <div><button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="draft.outline.push({ heading: '', subpoints: [] })"><app-icon name="plus"></app-icon> Add heading</button></div>
+          <div><button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="draft.outline.push({ heading: '', subpoints: [] })"><app-icon name="plus"></app-icon> {{ 'Add heading' | t }}</button></div>
           <div class="pd__grid">
             <label class="au-field">
-              <span class="au-field__label">Word count min</span>
+              <span class="au-field__label">{{ 'Word count min' | t }}</span>
               <input class="au-input" type="number" name="wordMin" min="200" max="10000" step="50" [(ngModel)]="draft.wordMin" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Word count max</span>
+              <span class="au-field__label">{{ 'Word count max' | t }}</span>
               <input class="au-input" type="number" name="wordMax" min="200" max="10000" step="50" [(ngModel)]="draft.wordMax" [attr.aria-invalid]="wordRangeInvalid()" aria-describedby="pd-words" />
             </label>
           </div>
-          <p class="au-error" id="pd-words" *ngIf="wordRangeInvalid()">The minimum cannot exceed the maximum.</p>
+          <p class="au-error" id="pd-words" *ngIf="wordRangeInvalid()">{{ 'The minimum cannot exceed the maximum.' | t }}</p>
         </fieldset>
 
         <fieldset>
-          <legend>Evidence and internal links</legend>
-          <p class="au-hint">Only pages indexed from this site and known source items can be added, so the writer never cites invented URLs.</p>
-          <ul class="pd__list" aria-label="Source evidence">
+          <legend>{{ 'Evidence and internal links' | t }}</legend>
+          <p class="au-hint">{{ 'Only pages indexed from this site and known source items can be added, so the writer never cites invented URLs.' | t }}</p>
+          <ul class="pd__list" [attr.aria-label]="'Source evidence' | t">
             <li class="pd__row" *ngFor="let entry of draft.evidence; let i = index">
               <span class="pd__row-text">{{ entry.title }}<small *ngIf="entry.url">{{ entry.url }}</small></span>
               <button class="au-btn au-btn--danger-ghost au-btn--icon au-btn--sm" type="button" (click)="draft.evidence.splice(i, 1)" [attr.aria-label]="'Remove evidence ' + entry.title"><app-icon name="trash"></app-icon></button>
             </li>
-            <li class="au-hint" *ngIf="draft.evidence.length === 0">No evidence attached.</li>
+            <li class="au-hint" *ngIf="draft.evidence.length === 0">{{ 'No evidence attached.' | t }}</li>
           </ul>
-          <ul class="pd__list" aria-label="Internal links">
+          <ul class="pd__list" [attr.aria-label]="'Internal links' | t">
             <li class="pd__row" *ngFor="let url of draft.links; let i = index">
-              <span class="pd__row-text"><small>Internal link</small>{{ url }}</span>
+              <span class="pd__row-text"><small>{{ 'Internal link' | t }}</small>{{ url }}</span>
               <button class="au-btn au-btn--danger-ghost au-btn--icon au-btn--sm" type="button" (click)="draft.links.splice(i, 1)" [attr.aria-label]="'Remove internal link ' + url"><app-icon name="trash"></app-icon></button>
             </li>
-            <li class="au-hint" *ngIf="draft.links.length === 0">No internal links.</li>
+            <li class="au-hint" *ngIf="draft.links.length === 0">{{ 'No internal links.' | t }}</li>
           </ul>
           <div class="pd__picker" *ngIf="siteId">
             <label class="au-field">
-              <span class="au-field__label">Find a page or source to add</span>
-              <input class="au-input" type="search" name="inventoryQuery" [(ngModel)]="inventoryQuery" (ngModelChange)="search$.next($event)" placeholder="Search indexed pages and sources" autocomplete="off" />
+              <span class="au-field__label">{{ 'Find a page or source to add' | t }}</span>
+              <input class="au-input" type="search" name="inventoryQuery" [(ngModel)]="inventoryQuery" (ngModelChange)="search$.next($event)" [placeholder]="'Search indexed pages and sources' | t" autocomplete="off" />
             </label>
             <ul class="pd__results" *ngIf="inventory && inventoryQuery.trim()">
               <li *ngFor="let page of inventory.indexedPages">
@@ -263,61 +265,61 @@ const fromTri = (value: Draft['includeFaq']) => (value === 'yes' ? true : value 
               <li *ngFor="let source of inventory.sourceItems">
                 <button type="button" (click)="addEvidence(source.title, source.url, 'source')" [disabled]="hasEvidence(source.url)">Add as evidence · {{ source.title }}<small>{{ source.url }}</small></button>
               </li>
-              <li class="au-hint" *ngIf="inventory.indexedPages.length + inventory.sourceItems.length === 0">No indexed page or source matches.</li>
+              <li class="au-hint" *ngIf="inventory.indexedPages.length + inventory.sourceItems.length === 0">{{ 'No indexed page or source matches.' | t }}</li>
             </ul>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Schedule and priority</legend>
+          <legend>{{ 'Schedule and priority' | t }}</legend>
           <!-- Dates have a single home: the calendar. -->
-          <p class="au-hint">Dates are changed in <a routerLink="/studio/calendar">Calendar</a>; drag the card or use Move.</p>
+          <p class="au-hint">{{ 'Dates are changed in' | t }} <a routerLink="/studio/calendar">{{ 'Calendar' | t }}</a>{{ '; drag the card or use Move.' | t }}</p>
           <div class="pd__grid">
             <label class="au-field">
               <span class="au-field__label">Date ({{ timezone }})</span>
               <input class="au-input" type="date" name="date" [ngModel]="draft.date" readonly aria-readonly="true" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Time</span>
+              <span class="au-field__label">{{ 'Time' | t }}</span>
               <input class="au-input" type="time" name="time" [ngModel]="draft.time" readonly aria-readonly="true" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">Priority (1 low – 10 high)</span>
+              <span class="au-field__label">{{ 'Priority (1 low – 10 high)' | t }}</span>
               <input class="au-input" type="number" name="priority" min="1" max="10" [(ngModel)]="draft.priority" />
             </label>
           </div>
           <label class="au-field">
-            <span class="au-field__label">Notes for the writer</span>
+            <span class="au-field__label">{{ 'Notes for the writer' | t }}</span>
             <textarea class="au-textarea" name="notes" rows="3" [(ngModel)]="draft.notes"></textarea>
           </label>
         </fieldset>
 
         <fieldset>
-          <legend>Generation settings</legend>
+          <legend>{{ 'Generation settings' | t }}</legend>
           <div class="pd__grid">
             <label class="au-field">
-              <span class="au-field__label">Tone</span>
-              <input class="au-input" name="tone" [(ngModel)]="draft.tone" placeholder="Site default" maxlength="80" />
+              <span class="au-field__label">{{ 'Tone' | t }}</span>
+              <input class="au-input" name="tone" [(ngModel)]="draft.tone" [placeholder]="'Site default' | t" maxlength="80" />
             </label>
             <label class="au-field">
-              <span class="au-field__label">FAQ section</span>
+              <span class="au-field__label">{{ 'FAQ section' | t }}</span>
               <select class="au-select" name="includeFaq" [(ngModel)]="draft.includeFaq">
-                <option value="default">Site default</option>
-                <option value="yes">Include</option>
-                <option value="no">Leave out</option>
+                <option value="default">{{ 'Site default' | t }}</option>
+                <option value="yes">{{ 'Include' | t }}</option>
+                <option value="no">{{ 'Leave out' | t }}</option>
               </select>
             </label>
             <label class="au-field">
-              <span class="au-field__label">Featured image</span>
+              <span class="au-field__label">{{ 'Featured image' | t }}</span>
               <select class="au-select" name="includeImage" [(ngModel)]="draft.includeImage">
-                <option value="default">Site default</option>
-                <option value="yes">Yes</option>
-                <option value="no">No</option>
+                <option value="default">{{ 'Site default' | t }}</option>
+                <option value="yes">{{ 'Yes' | t }}</option>
+                <option value="no">{{ 'No' | t }}</option>
               </select>
             </label>
           </div>
           <label class="au-field">
-            <span class="au-field__label">Extra instructions</span>
+            <span class="au-field__label">{{ 'Extra instructions' | t }}</span>
             <textarea class="au-textarea" name="instructions" rows="2" [(ngModel)]="draft.instructions" maxlength="2000"></textarea>
           </label>
         </fieldset>
@@ -328,16 +330,16 @@ const fromTri = (value: Draft['includeFaq']) => (value === 'yes' ? true : value 
       <footer class="pd__foot">
         <p class="pd__status" [class.is-error]="statusIsError" role="status" aria-live="polite">{{ status }}</p>
         <span class="pd__foot-spacer"></span>
-        <a *ngIf="item.projectId" class="au-btn au-btn--ghost" [routerLink]="['/studio/content', item.projectId]">Open content</a>
+        <a *ngIf="item.projectId" class="au-btn au-btn--ghost" [routerLink]="['/studio/content', item.projectId]">{{ 'Open content' | t }}</a>
         <button *ngIf="item.status === 'proposed' || item.status === 'rejected'" class="au-btn au-btn--ghost" type="button" [disabled]="busy" (click)="regenerate()">
           <app-icon name="refresh"></app-icon> {{ regenerating ? 'Regenerating…' : 'Regenerate' }}
         </button>
-        <button *ngIf="item.status === 'proposed' || item.status === 'approved'" class="au-btn au-btn--ghost" type="button" [disabled]="busy" (click)="setStatus('rejected')">Reject</button>
+        <button *ngIf="item.status === 'proposed' || item.status === 'approved'" class="au-btn au-btn--ghost" type="button" [disabled]="busy" (click)="setStatus('rejected')">{{ 'Reject' | t }}</button>
         <button *ngIf="item.status === 'proposed' || item.status === 'rejected'" class="au-btn au-btn--secondary" type="button" [disabled]="busy" (click)="setStatus('approved')">
-          <app-icon name="circle-check"></app-icon> Approve
+          <app-icon name="circle-check"></app-icon> {{ 'Approve' | t }}
         </button>
         <button *ngIf="item.status === 'approved' && !item.projectId" class="au-btn au-btn--secondary" type="button" [disabled]="busy" (click)="generateDraft()">
-          <app-icon name="sparkles"></app-icon> Generate draft
+          <app-icon name="sparkles"></app-icon> {{ 'Generate draft' | t }}
         </button>
         <button class="au-btn au-btn--primary" type="submit" form="pd-form" [disabled]="busy || !draft.title.trim() || wordRangeInvalid() || !dirty()">
           {{ saving ? 'Saving…' : 'Save brief' }}
@@ -347,6 +349,7 @@ const fromTri = (value: Draft['includeFaq']) => (value === 'yes' ? true : value 
   `,
 })
 export class PlanItemDrawerComponent implements OnChanges, AfterViewInit, OnDestroy {
+  readonly studioLocale = studioLocale;
   private readonly api = inject(PlanningApiService);
   private readonly confirm = inject(ConfirmService);
   @Input({ required: true }) item!: PlanItem;

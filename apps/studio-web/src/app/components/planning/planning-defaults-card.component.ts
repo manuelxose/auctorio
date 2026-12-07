@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ const TIMEZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedV
 @Component({
   selector: 'app-planning-defaults-card',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [TPipe, CommonModule, FormsModule],
   styles: [
     `
       .pdc { border: 1px solid var(--au-border); border-radius: var(--au-r-md); padding: var(--au-s3); background: var(--au-surface-2); display: grid; gap: var(--au-s3); }
@@ -25,52 +26,52 @@ const TIMEZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedV
   ],
   template: `
     <section class="pdc" aria-labelledby="pdc-title">
-      <h3 id="pdc-title">Planning defaults for this site</h3>
-      <p class="au-muted au-mb-0" *ngIf="!settings">Loading…</p>
+      <h3 id="pdc-title">{{ 'Planning defaults for this site' | t }}</h3>
+      <p class="au-muted au-mb-0" *ngIf="!settings">{{ 'Loading…' | t }}</p>
       <ng-container *ngIf="settings">
         <div class="pdc__grid">
           <label class="au-field">
-            <span class="au-field__label">Site timezone</span>
+            <span class="au-field__label">{{ 'Site timezone' | t }}</span>
             <input class="au-input" name="tz" list="pdc-tz" [(ngModel)]="settings.timezone" />
             <datalist id="pdc-tz"><option *ngFor="let zone of timezones" [value]="zone"></option></datalist>
           </label>
           <label class="au-field">
-            <span class="au-field__label">Proposals per day</span>
+            <span class="au-field__label">{{ 'Proposals per day' | t }}</span>
             <input class="au-input" type="number" min="1" max="8" name="apd" [(ngModel)]="settings.articlesPerDay" />
           </label>
           <label class="au-field">
-            <span class="au-field__label">Rewrites from sources (%)</span>
+            <span class="au-field__label">{{ 'Rewrites from sources (%)' | t }}</span>
             <input class="au-input" type="number" min="0" max="100" step="5" name="rws" [(ngModel)]="settings.rewriteShare" aria-describedby="pdc-rws" />
-            <span class="au-field__hint" id="pdc-rws">Share of each plan filled with rewrites of crawled news (premieres, releases); 0 = keywords only</span>
+            <span class="au-field__hint" id="pdc-rws">{{ 'Share of each plan filled with rewrites of crawled news (premieres, releases); 0 = keywords only' | t }}</span>
           </label>
           <label class="au-field">
-            <span class="au-field__label">Publish times</span>
+            <span class="au-field__label">{{ 'Publish times' | t }}</span>
             <input class="au-input" name="times" [(ngModel)]="times" placeholder="09:00, 18:00" aria-describedby="pdc-times" />
-            <span class="au-field__hint" id="pdc-times">24 h, comma-separated</span>
+            <span class="au-field__hint" id="pdc-times">{{ '24 h, comma-separated' | t }}</span>
           </label>
           <label class="au-field">
-            <span class="au-field__label">Default preset</span>
+            <span class="au-field__label">{{ 'Default preset' | t }}</span>
             <select class="au-select" name="preset" [(ngModel)]="settings.defaultPresetId">
-              <option [ngValue]="null">None</option>
+              <option [ngValue]="null">{{ 'None' | t }}</option>
               <option *ngFor="let preset of presets" [ngValue]="preset.id">{{ preset.name }}</option>
             </select>
           </label>
         </div>
         <fieldset>
-          <legend>Publishing days</legend>
+          <legend>{{ 'Publishing days' | t }}</legend>
           <label class="au-checkbox" *ngFor="let day of weekdays">
             <input type="checkbox" [checked]="settings.weekdays.includes(day.value)" (change)="toggleDay(day.value)" /> {{ day.short }}
           </label>
         </fieldset>
         <fieldset>
-          <legend>Channels</legend>
+          <legend>{{ 'Channels' | t }}</legend>
           <label class="au-checkbox" *ngFor="let channel of channelOptions">
-            <input type="checkbox" [checked]="settings.channels.includes(channel.value)" (change)="toggleChannel(channel.value)" /> {{ channel.label }}
+            <input type="checkbox" [checked]="settings.channels.includes(channel.value)" (change)="toggleChannel(channel.value)" /> {{ channel.label | t }}
           </label>
         </fieldset>
         <div class="pdc__actions">
           <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="saving" (click)="save()">{{ saving ? 'Saving…' : 'Save defaults' }}</button>
-          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="done.emit(null)">Close</button>
+          <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="done.emit(null)">{{ 'Close' | t }}</button>
           <span role="status" aria-live="polite" [class.au-error]="error" class="au-muted">{{ message }}</span>
         </div>
       </ng-container>

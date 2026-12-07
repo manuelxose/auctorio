@@ -1,3 +1,4 @@
+import { TPipe } from '../services/studio-i18n.service';
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -29,7 +30,7 @@ const LISTS: Array<{ key: ListKey; label: string; hint: string }> = [
   selector: 'app-seo-settings-page',
   standalone: true,
   providers: SEO_LOCALE,
-  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent, SearchConsoleCardComponent, SeoAllowanceComponent],
+  imports: [TPipe, CommonModule, FormsModule, RouterLink, AppIconComponent, SearchConsoleCardComponent, SeoAllowanceComponent],
   styles: [`
     .stack { display: grid; gap: 14px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -39,32 +40,32 @@ const LISTS: Array<{ key: ListKey; label: string; hint: string }> = [
   template: `
     <section class="au-page advanced-page">
       <header class="au-page__header"><div>
-        <p class="au-page__eyebrow">Auctorio / Configuración</p>
-        <h1 class="au-page__title">SEO del sitio</h1>
-        <p class="au-page__subtitle">Qué persigue tu sitio y cuánto debe investigar Auctorio por él.</p>
+        <p class="au-page__eyebrow">{{ 'Auctorio / Configuración' | t }}</p>
+        <h1 class="au-page__title">{{ 'SEO del sitio' | t }}</h1>
+        <p class="au-page__subtitle">{{ 'Qué persigue tu sitio y cuánto debe investigar Auctorio por él.' | t }}</p>
       </div></header>
-      @if (failed(); as reason) { <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">Reintentar</button></div> }
+      @if (failed(); as reason) { <div class="au-banner au-banner--error" role="alert"><app-icon name="warning"></app-icon><span class="au-banner__text">{{ reason }}</span><button class="au-banner__action" type="button" (click)="load()">{{ 'Reintentar' | t }}</button></div> }
 
       @if (research(); as r) {
         @if (tab() === 'business') {
           <section class="au-panel au-panel--padded" aria-labelledby="ss-business">
-            <div class="advanced-card-header"><h2 class="au-panel__title" id="ss-business">Negocio y temas</h2><p>{{ r.profile.reviewedAt ? 'Revisado el ' + (r.profile.reviewedAt | date: 'd/MM/y') : 'Sin revisar: lo detectado puede no ser exacto.' }} Un campo vacío vuelve a lo detectado.</p></div>
+            <div class="advanced-card-header"><h2 class="au-panel__title" id="ss-business">{{ 'Negocio y temas' | t }}</h2><p>{{ r.profile.reviewedAt ? 'Revisado el ' + (r.profile.reviewedAt | date: 'd/MM/y') : 'Sin revisar: lo detectado puede no ser exacto.' }} Un campo vacío vuelve a lo detectado.</p></div>
             <form (ngSubmit)="saveBusiness()"><fieldset [disabled]="!canEditProfile() || !!busy()">
               <div class="au-field-grid">
-                <label class="au-field au-field--wide"><span class="au-field__label">Modelo de negocio</span><input class="au-input" name="businessModel" maxlength="300" [placeholder]="shown(r.profile.businessModel)" [(ngModel)]="business.businessModel" /><span class="note">{{ origin(r.profile.businessModel) }}</span></label>
-                <label class="au-field au-field--wide"><span class="au-field__label">Público</span><input class="au-input" name="audience" maxlength="300" [placeholder]="shown(r.profile.audience)" [(ngModel)]="business.audience" /><span class="note">{{ origin(r.profile.audience) }}</span></label>
+                <label class="au-field au-field--wide"><span class="au-field__label">{{ 'Modelo de negocio' | t }}</span><input class="au-input" name="businessModel" maxlength="300" [placeholder]="shown(r.profile.businessModel)" [(ngModel)]="business.businessModel" /><span class="note">{{ origin(r.profile.businessModel) }}</span></label>
+                <label class="au-field au-field--wide"><span class="au-field__label">{{ 'Público' | t }}</span><input class="au-input" name="audience" maxlength="300" [placeholder]="shown(r.profile.audience)" [(ngModel)]="business.audience" /><span class="note">{{ origin(r.profile.audience) }}</span></label>
                 @for (list of lists; track list.key) {
-                  <label class="au-field au-field--wide"><span class="au-field__label">{{ list.label }} (separados por comas)</span><input class="au-input" [name]="list.key" [placeholder]="shown(r.profile[list.key])" [(ngModel)]="business.lists[list.key]" /><span class="note">{{ list.hint }} {{ origin(r.profile[list.key]) }}</span></label>
+                  <label class="au-field au-field--wide"><span class="au-field__label">{{ list.label | t }} (separados por comas)</span><input class="au-input" [name]="list.key" [placeholder]="shown(r.profile[list.key])" [(ngModel)]="business.lists[list.key]" /><span class="note">{{ list.hint }} {{ origin(r.profile[list.key]) }}</span></label>
                 }
               </div>
               <div class="actions"><button class="au-btn au-btn--primary au-btn--sm" type="submit">{{ busy() === 'business' ? 'Guardando…' : 'Guardar' }}</button>
-                @if (!r.profile.reviewedAt) { <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="review()">Está bien así</button> }</div>
+                @if (!r.profile.reviewedAt) { <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="review()">{{ 'Está bien así' | t }}</button> }</div>
             </fieldset></form>
-            @if (!canEditProfile()) { <p class="note">Tu rol puede ver estos ajustes, pero no cambiarlos.</p> }
+            @if (!canEditProfile()) { <p class="note">{{ 'Tu rol puede ver estos ajustes, pero no cambiarlos.' | t }}</p> }
           </section>
           <section class="au-panel au-panel--padded advanced-followup" aria-labelledby="ss-competitors">
-            <div class="advanced-card-header"><h2 class="au-panel__title" id="ss-competitors">Competidores</h2><p>Aceptar, rechazar y corregir competidores se hace en su propia página: de ahí salen los que se investigan.</p></div>
-            <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/competitors">Gestionar competidores</a>
+            <div class="advanced-card-header"><h2 class="au-panel__title" id="ss-competitors">{{ 'Competidores' | t }}</h2><p>{{ 'Aceptar, rechazar y corregir competidores se hace en su propia página: de ahí salen los que se investigan.' | t }}</p></div>
+            <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/competitors">{{ 'Gestionar competidores' | t }}</a>
           </section>
         }
 
@@ -72,17 +73,17 @@ const LISTS: Array<{ key: ListKey; label: string; hint: string }> = [
           <div class="stack">
             <app-seo-allowance [allowance]="r.allowance"></app-seo-allowance>
             <section class="au-panel au-panel--padded" aria-labelledby="ss-research">
-              <div class="advanced-card-header"><h2 class="au-panel__title" id="ss-research">Investigación</h2><p>La intensidad reparte la asignación de tu suscripción; no la aumenta.</p></div>
+              <div class="advanced-card-header"><h2 class="au-panel__title" id="ss-research">{{ 'Investigación' | t }}</h2><p>{{ 'La intensidad reparte la asignación de tu suscripción; no la aumenta.' | t }}</p></div>
               <form (ngSubmit)="savePolicy()"><fieldset [disabled]="!canEditPolicy() || !!busy()">
                 <div class="au-field-grid">
-                  <label class="au-field"><span class="au-field__label">Automatización</span><select class="au-select" name="mode" [(ngModel)]="policy.mode">@for (mode of modes; track mode[0]) { <option [value]="mode[0]">{{ mode[1] }}</option> }</select></label>
-                  <label class="au-field"><span class="au-field__label">Intensidad</span><select class="au-select" name="intensity" [(ngModel)]="policy.intensity">@if (!r.intensity) { <option value="">Ajustada por la plataforma</option> }@for (item of intensities; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }</select></label>
-                  <label class="au-field"><span class="au-field__label">Días que debe cubrir la reserva</span><input class="au-input" name="targetDays" type="number" min="14" max="120" step="1" required [(ngModel)]="policy.targetDays" /></label>
-                  <label class="au-field"><span class="au-field__label">Calidad mínima (20–90)</span><input class="au-input" name="minScore" type="number" min="20" max="90" step="1" required [(ngModel)]="policy.minScore" /></label>
+                  <label class="au-field"><span class="au-field__label">{{ 'Automatización' | t }}</span><select class="au-select" name="mode" [(ngModel)]="policy.mode">@for (mode of modes; track mode[0]) { <option [value]="mode[0]">{{ mode[1] }}</option> }</select></label>
+                  <label class="au-field"><span class="au-field__label">{{ 'Intensidad' | t }}</span><select class="au-select" name="intensity" [(ngModel)]="policy.intensity">@if (!r.intensity) { <option value="">{{ 'Ajustada por la plataforma' | t }}</option> }@for (item of intensities; track item[0]) { <option [value]="item[0]">{{ item[1] }}</option> }</select></label>
+                  <label class="au-field"><span class="au-field__label">{{ 'Días que debe cubrir la reserva' | t }}</span><input class="au-input" name="targetDays" type="number" min="14" max="120" step="1" required [(ngModel)]="policy.targetDays" /></label>
+                  <label class="au-field"><span class="au-field__label">{{ 'Calidad mínima (20–90)' | t }}</span><input class="au-input" name="minScore" type="number" min="20" max="90" step="1" required [(ngModel)]="policy.minScore" /></label>
                 </div>
                 <div class="actions"><button class="au-btn au-btn--primary au-btn--sm" type="submit">{{ busy() === 'policy' ? 'Guardando…' : 'Guardar' }}</button></div>
               </fieldset></form>
-              @if (!canEditPolicy()) { <p class="note">Solo quien administra el workspace puede cambiarlo.</p> }
+              @if (!canEditPolicy()) { <p class="note">{{ 'Solo quien administra el workspace puede cambiarlo.' | t }}</p> }
             </section>
           </div>
         }
@@ -91,20 +92,20 @@ const LISTS: Array<{ key: ListKey; label: string; hint: string }> = [
 
         @if (tab() === 'optimization' && profile(); as p) {
           <section class="au-panel au-panel--padded" aria-labelledby="ss-optimization">
-            <div class="advanced-card-header"><h2 class="au-panel__title" id="ss-optimization">Qué valora este sitio</h2><p>{{ p.chosen ? 'Elegido por tu equipo.' : 'Deducido del tipo de sitio: confírmalo o cámbialo.' }} Decide el orden de las oportunidades.</p></div>
+            <div class="advanced-card-header"><h2 class="au-panel__title" id="ss-optimization">{{ 'Qué valora este sitio' | t }}</h2><p>{{ p.chosen ? 'Elegido por tu equipo.' : 'Deducido del tipo de sitio: confírmalo o cámbialo.' }} Decide el orden de las oportunidades.</p></div>
             <form (ngSubmit)="saveOptimization()"><fieldset [disabled]="!canEditPolicy() || !!busy()">
               <div class="au-field-grid">
-                <label class="au-field"><span class="au-field__label">Tipo de negocio</span><select class="au-select" name="profile" [(ngModel)]="form.profile">@for (key of p.profiles; track key) { <option [value]="key">{{ kinds[key] ?? key }}</option> }</select></label>
-                <label class="au-field"><span class="au-field__label">Páginas de control sin tocar (%)</span><input class="au-input" name="holdout" type="number" min="0" max="30" step="1" [(ngModel)]="form.holdout" /><span class="note">Sirven para comparar el efecto de las mejoras.</span></label>
-                <label class="au-field au-field--wide"><span class="au-field__label">Temas prioritarios (separados por comas)</span><input class="au-input" name="topics" [(ngModel)]="form.topics" /></label>
+                <label class="au-field"><span class="au-field__label">{{ 'Tipo de negocio' | t }}</span><select class="au-select" name="profile" [(ngModel)]="form.profile">@for (key of p.profiles; track key) { <option [value]="key">{{ kinds[key] ?? key }}</option> }</select></label>
+                <label class="au-field"><span class="au-field__label">{{ 'Páginas de control sin tocar (%)' | t }}</span><input class="au-input" name="holdout" type="number" min="0" max="30" step="1" [(ngModel)]="form.holdout" /><span class="note">{{ 'Sirven para comparar el efecto de las mejoras.' | t }}</span></label>
+                <label class="au-field au-field--wide"><span class="au-field__label">{{ 'Temas prioritarios (separados por comas)' | t }}</span><input class="au-input" name="topics" [(ngModel)]="form.topics" /></label>
                 @if (form.profile === 'custom') { @for (key of factorKeys; track key) { <label class="au-field"><span class="au-field__label">{{ factors[key] }} (peso 0–3)</span><input class="au-input" [name]="key" type="number" min="0" max="3" step="0.1" [(ngModel)]="form.weights[key]" /></label> } }
               </div>
               <div class="actions"><button class="au-btn au-btn--primary au-btn--sm" type="submit">{{ busy() === 'optimization' ? 'Guardando…' : 'Guardar' }}</button></div>
             </fieldset></form>
-            @if (!canEditPolicy()) { <p class="note">Solo quien administra el workspace puede cambiarlo.</p> }
+            @if (!canEditPolicy()) { <p class="note">{{ 'Solo quien administra el workspace puede cambiarlo.' | t }}</p> }
           </section>
         }
-      } @else if (!failed()) { <div class="au-skeleton-list" aria-label="Cargando ajustes SEO">@for (row of [1, 2, 3]; track row) { <div class="au-skeleton" style="height: 52px"></div> }</div> }
+      } @else if (!failed()) { <div class="au-skeleton-list" [attr.aria-label]="'Cargando ajustes SEO' | t">@for (row of [1, 2, 3]; track row) { <div class="au-skeleton" style="height: 52px"></div> }</div> }
     </section>
   `,
 })

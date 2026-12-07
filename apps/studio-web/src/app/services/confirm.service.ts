@@ -19,8 +19,8 @@ export class ConfirmService {
   confirm(options: ConfirmOptions): Promise<boolean> {
     this.opener = document.activeElement as HTMLElement | null;
     this.state.set({
-      confirmLabel: 'Confirm',
-      cancelLabel: 'Cancel',
+      confirmLabel: 'Confirmar',
+      cancelLabel: 'Cancelar',
       danger: false,
       ...options,
     });

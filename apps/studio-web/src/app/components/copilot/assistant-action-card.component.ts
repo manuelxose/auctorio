@@ -1,3 +1,4 @@
+import { TPipe } from '../../services/studio-i18n.service';
 import { Component, inject, input, output, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -16,26 +17,27 @@ const TOOL_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-assistant-action-card',
   standalone: true,
+  imports: [TPipe],
   template: `
     <div class="cp__action" [attr.data-status]="action().status" role="group" [attr.aria-label]="label() + ', ' + action().status">
-      <p class="cp__action-title">{{ label() }}</p>
+      <p class="cp__action-title">{{ label() | t }}</p>
       <p class="cp__action-summary">{{ action().summary }}</p>
       @switch (action().status) {
         @case ('pending') {
           <div class="cp__action-buttons">
-            <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="confirm()" [disabled]="busy()">Confirm</button>
-            <button class="au-btn au-btn--sm" type="button" (click)="cancel()" [disabled]="busy()">Cancel</button>
+            <button class="au-btn au-btn--primary au-btn--sm" type="button" (click)="confirm()" [disabled]="busy()">{{ 'Confirm' | t }}</button>
+            <button class="au-btn au-btn--sm" type="button" (click)="cancel()" [disabled]="busy()">{{ 'Cancel' | t }}</button>
           </div>
         }
         @case ('executing') {
-          <p class="cp__note">Running…</p>
+          <p class="cp__note">{{ 'Running…' | t }}</p>
         }
         @case ('confirmed') {
-          <p class="cp__note">Done.</p>
+          <p class="cp__note">{{ 'Done.' | t }}</p>
           @if (action().result?.links?.length) {
             <div class="cp__sources">
               @for (link of action().result!.links; track link.path) {
-                <a [href]="link.path" (click)="go($event, link.path)">{{ link.label }}</a>
+                <a [href]="link.path" (click)="go($event, link.path)">{{ link.label | t }}</a>
               }
             </div>
           }
@@ -44,7 +46,7 @@ const TOOL_LABEL: Record<string, string> = {
           <p class="cp__note cp__note--error" role="alert">{{ action().error || 'The action failed' }}</p>
         }
         @case ('cancelled') {
-          <p class="cp__note">Cancelled. Nothing was changed.</p>
+          <p class="cp__note">{{ 'Cancelled. Nothing was changed.' | t }}</p>
         }
       }
       @if (error()) {
