@@ -1768,6 +1768,7 @@ model Publication {
   socialContent SocialContent?       @relation(fields: [socialContentId], references: [id], onDelete: SetNull)
   campaign      Campaign?            @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   attempts      PublicationAttempt[]
+  socialMetrics SocialPostMetric[]
 
   @@index([tenantId, status, scheduledFor])
   @@index([tenantId, projectId, channel])
@@ -1801,6 +1802,29 @@ model PublicationAttempt {
 
   @@index([tenantId, publicationId, attemptNumber], map: "publication_attempts_tenant_id_publication_id_attempt_number_id")
   @@map("publication_attempts")
+}
+
+/// One read of a published social post's engagement from its network. A failed
+/// read keeps its error and no figures, so the sync waits before trying again.
+model SocialPostMetric {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  publicationId String   @map("publication_id") @db.Uuid
+  fetchedAt     DateTime @default(now()) @map("fetched_at")
+  impressions   Int?
+  reach         Int?
+  likes         Int?
+  comments      Int?
+  shares        Int?
+  saves         Int?
+  clicks        Int?
+  error         String?  @db.Text
+  raw           Json?
+
+  publication Publication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, publicationId, fetchedAt])
+  @@map("social_post_metrics")
 }
 
 /// Durable audit of one targeted self-healing QA repair attempt (Phase 6).

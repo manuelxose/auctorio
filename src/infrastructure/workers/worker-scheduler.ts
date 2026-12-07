@@ -7,6 +7,7 @@ import { incrementCounter, setGauge } from "../../studio/metrics";
 import { getQueueDepth } from "../queue/backpressure";
 import { notifyOperators } from "../../studio/notifications";
 import { assertRedisConfigured } from "../queue/redis";
+import { maybeSyncSocialMetrics } from "../../studio/social-metrics";
 
 const prisma = getPrismaClient();
 
@@ -127,6 +128,7 @@ export async function runSchedulerWorker() {
       if (result.claimed > 0 || result.failed > 0) {
         structuredEvent("scheduler.tick", { ...result });
       }
+      await maybeSyncSocialMetrics();
     },
   });
 }

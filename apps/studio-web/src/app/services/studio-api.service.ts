@@ -57,6 +57,7 @@ import type {
   StudioSiteSummary,
   StudioSocialContent,
   SiteSocialSettings,
+  SiteSocialMetrics,
   SiteSocialPost,
   StudioSource,
   StudioSourceItem,
@@ -798,8 +799,20 @@ export class StudioApiService {
     return this.http.post<void>(`${this.apiBase}/backend/v2/social/${id}/slides`, slide);
   }
 
-  scheduleSocial(id: string, scheduledFor: string): Observable<StudioPublication> {
-    return this.http.post<StudioPublication>(`${this.apiBase}/backend/v2/social/${id}/schedule`, { scheduledFor });
+  scheduleSocial(id: string, scheduledFor: string, accountId?: string): Observable<StudioPublication> {
+    return this.http.post<StudioPublication>(`${this.apiBase}/backend/v2/social/${id}/schedule`, { scheduledFor, ...(accountId ? { accountId } : {}) });
+  }
+
+  updateSocialMedia(id: string, payload: { slides?: Array<{ headline: string; body: string }>; imageAssetId?: string | null }): Observable<void> {
+    return this.http.put<void>(`${this.apiBase}/backend/v2/social/${id}/media`, payload);
+  }
+
+  getSocialMetrics(siteId: string, channel: SiteSocialPost['channel']): Observable<SiteSocialMetrics> {
+    return this.http.get<SiteSocialMetrics>(`${this.apiBase}/backend/v2/sites/${siteId}/social/metrics`, { params: { channel } });
+  }
+
+  syncSocialMetrics(siteId: string): Observable<{ synced: number; failed: number; waiting: number }> {
+    return this.http.post<{ synced: number; failed: number; waiting: number }>(`${this.apiBase}/backend/v2/sites/${siteId}/social/metrics/sync`, {});
   }
 
   listSiteSocial(siteId: string, channel: SiteSocialPost['channel'], postId?: string | null): Observable<{ items: SiteSocialPost[] }> {
@@ -815,8 +828,8 @@ export class StudioApiService {
     return this.http.put<SiteSocialSettings>(`${this.apiBase}/backend/v2/sites/${siteId}/social-settings`, patch);
   }
 
-  regenerateSocial(socialId: string): Observable<{ job_id: string }> {
-    return this.http.post<{ job_id: string }>(`${this.apiBase}/backend/v2/social/${socialId}/regenerate`, {});
+  regenerateSocial(socialId: string, instructions?: string): Observable<{ job_id: string }> {
+    return this.http.post<{ job_id: string }>(`${this.apiBase}/backend/v2/social/${socialId}/regenerate`, instructions ? { instructions } : {});
   }
 
   // ─── Editorial platform: accounts & automation ────────────────────────

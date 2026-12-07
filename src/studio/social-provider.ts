@@ -48,6 +48,18 @@ export type SocialPublishResult = {
   dryRun: boolean;
 };
 
+/** Engagement of one published post; null means the network does not report that figure. */
+export type SocialPostMetrics = {
+  impressions: number | null;
+  reach: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  saves: number | null;
+  clicks: number | null;
+  raw: Record<string, unknown> | null;
+};
+
 export type SocialSessionRequest = {
   platform: SocialPlatform;
   redirectUri: string;
@@ -94,6 +106,7 @@ export interface SocialIntegrationProvider {
   publish(payload: SocialPublishInput, credentials: Record<string, unknown>, account: Pick<PublishingAccount, "providerProfileId" | "providerAccountId" | "platform">): Promise<SocialPublishResult>;
   deletePublication(externalId: string, credentials: Record<string, unknown>, account: Pick<PublishingAccount, "providerProfileId" | "providerAccountId" | "platform">): Promise<SocialPublishResult>;
   getPublicationStatus?(externalId: string, credentials: Record<string, unknown>): Promise<Record<string, unknown>>;
+  fetchMetrics?(externalId: string, credentials: Record<string, unknown>, account: Pick<PublishingAccount, "providerProfileId" | "providerAccountId" | "platform">): Promise<SocialPostMetrics>;
   validateContent(payload: SocialPublishInput, platform: SocialPlatform): { valid: boolean; errors: string[] };
 }
 

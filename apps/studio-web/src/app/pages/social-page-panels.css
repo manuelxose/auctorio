@@ -1,0 +1,26 @@
+/* Social: templates, stats and dialogs, split out to stay inside the per-file style budget. */
+/* Templates and stats */
+.social-flat { display: grid; gap: 12px; }
+.social-flat__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px 24px; }
+.social-flat__title { margin: 0; font-size: var(--au-fs-card, 18px); font-weight: 500; }
+.social-source { max-width: 520px; }
+.social-formats { margin-top: 8px; max-width: 640px; border-top: 1px solid var(--au-border); }
+.social-formats li { border-bottom: 1px solid var(--au-border); }
+.social-format { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 12px 4px; border: 0; background: none; font: inherit; color: var(--au-text); text-align: left; cursor: pointer; }
+.social-format > span { display: grid; gap: 2px; }
+.social-format strong { font-weight: 500; }
+.social-format:hover:not(:disabled) { background: var(--au-surface-hover); }
+.social-figures { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 12px 0 8px; }
+.social-figures div { display: grid; gap: 2px; }
+.social-figures dt { color: var(--au-muted); font-size: var(--au-fs-body-sm); }
+.social-flat .au-table-wrap--scrollable { max-height: none; }
+
+/* Dialogs */
+.social-dialog::backdrop { background: var(--au-overlay); }
+.social-dialog form, .social-dialog { display: grid; gap: 12px; }
+.social-dialog:not([open]) { display: none; }
+.social-dialog--wide { width: min(720px, calc(100vw - 32px)); }
+.social-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
+.social-library button { display: block; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: var(--au-r-sm); background: var(--au-surface-2); cursor: pointer; }
+.social-library button:hover:not(:disabled), .social-library button:focus-visible { border-color: var(--au-text); outline: none; }
+.social-library img { width: 100%; height: 100%; object-fit: cover; }

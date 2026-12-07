@@ -83,7 +83,10 @@ import {
   scheduleApprovedSocial,
   regenerateSocial,
   updateSocialContent,
+  updateSocialMedia,
+  validateSlideTexts,
 } from "./social";
+import { getSiteSocialMetrics, syncSocialMetrics } from "./social-metrics";
 import { listAudit } from "./audit";
 import { writeAudit } from "./audit";
 import { computeConnectionState } from "./social-connections";
@@ -1201,10 +1204,12 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     if (!context) return;
     const id = (request.params as { id: string }).id;
     if (!isUuid(id)) return badRequest(reply, "invalid social content id");
-    const scheduledFor = parseIsoDate(parseBody<{ scheduledFor?: string }>(request).scheduledFor);
+    const body = parseBody<{ scheduledFor?: string; accountId?: string }>(request);
+    const scheduledFor = parseIsoDate(body.scheduledFor);
     if (!scheduledFor || isPastSchedule(scheduledFor)) return badRequest(reply, "Elige una fecha y hora futuras.");
+    if (body.accountId !== undefined && !isUuid(body.accountId)) return badRequest(reply, "invalid account id");
     try {
-      const publication = await scheduleApprovedSocial(context.tenantId, id, new Date(), scheduledFor);
+      const publication = await scheduleApprovedSocial(context.tenantId, id, new Date(), scheduledFor, body.accountId);
       return publication ? reply.send(publication) : conflict(reply, "Aprueba el contenido y conecta una cuenta para programarlo.");
     } catch (error) {
       return conflict(reply, error instanceof Error ? error.message : String(error));
@@ -1220,11 +1225,52 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     if (!isUuid(socialId)) {
       return badRequest(reply, "invalid social content id");
     }
-    const result = await regenerateSocial(context.tenantId, socialId);
+    const { instructions } = parseBody<{ instructions?: unknown }>(request);
+    if (instructions !== undefined && (typeof instructions !== "string" || instructions.trim().length > 500)) {
+      return badRequest(reply, "Las indicaciones admiten hasta 500 caracteres.");
+    }
+    const result = await regenerateSocial(context.tenantId, socialId, instructions?.trim() || undefined);
     if (!result) {
       return notFound(reply, "social content not found");
     }
     return reply.code(202).send({ job_id: result.jobId, status: "queued" });
+  });
+
+  fastify.put("/v2/social/:id/media", async (request, reply) => {
+    const context = await requireStudioPermission(request, reply, "projects.manage");
+    if (!context) return;
+    const id = (request.params as { id: string }).id;
+    if (!isUuid(id)) return badRequest(reply, "invalid social content id");
+    const body = parseBody<{ slides?: unknown; imageAssetId?: string | null }>(request);
+    if (body.imageAssetId !== undefined && body.imageAssetId !== null && !isUuid(body.imageAssetId)) return badRequest(reply, "invalid image asset id");
+    if (body.slides === undefined && body.imageAssetId === undefined) return badRequest(reply, "Nada que cambiar.");
+    try {
+      const slides = body.slides === undefined ? undefined : validateSlideTexts(body.slides);
+      if (!await updateSocialMedia(context.tenantId, id, { slides, imageAssetId: body.imageAssetId })) {
+        return conflict(reply, "Solo se pueden cambiar las imágenes de un borrador sin publicar.");
+      }
+      return reply.code(204).send();
+    } catch (error) {
+      return badRequest(reply, error instanceof Error ? error.message : String(error));
+    }
+  });
+
+  fastify.get("/v2/sites/:id/social/metrics", async (request, reply) => {
+    const context = await requireStudioContext(request, reply);
+    if (!context) return;
+    const siteId = (request.params as { id: string }).id;
+    if (!isUuid(siteId)) return badRequest(reply, "invalid site id");
+    const channel = parseOptionalString((request.query as { channel?: string }).channel);
+    if (channel && !isOneOf(channel, SOCIAL_CHANNELS)) return badRequest(reply, `channel must be one of: ${SOCIAL_CHANNELS.join(", ")}`);
+    return reply.send(await getSiteSocialMetrics(context.tenantId, siteId, channel as (typeof SOCIAL_CHANNELS)[number] | undefined));
+  });
+
+  fastify.post("/v2/sites/:id/social/metrics/sync", async (request, reply) => {
+    const context = await requireStudioPermission(request, reply, "publishing.manage");
+    if (!context) return;
+    const siteId = (request.params as { id: string }).id;
+    if (!isUuid(siteId)) return badRequest(reply, "invalid site id");
+    return reply.send(await syncSocialMetrics({ tenantId: context.tenantId, siteId, force: true, limit: 50 }));
   });
 
   // ──────────────────────────────────────────────────────────── Publishing accounts

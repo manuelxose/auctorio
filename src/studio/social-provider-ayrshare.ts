@@ -7,6 +7,7 @@ import {
   type SocialExchangeResult,
   type SocialIntegrationProvider,
   type SocialPlatform,
+  type SocialPostMetrics,
   type SocialProfile,
   type SocialPublishInput,
   type SocialPublishResult,
@@ -15,6 +16,7 @@ import {
   validateInstagramPayload,
   validateXPayload,
 } from "./social-provider";
+import { parseAyrshareAnalytics } from "./social-metrics-parse";
 
 // Ayrshare managed social infrastructure provider.
 // Docs: https://www.ayrshare.com/docs/apis/overview
@@ -42,12 +44,13 @@ export class AyrshareSocialProvider implements SocialIntegrationProvider {
     return key;
   }
 
-  private async request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  private async request<T>(path: string, options: { method?: string; body?: unknown; profileKey?: string } = {}): Promise<T> {
     const response = await fetchWithTimeout(`${AYRSHARE_API_BASE}${path}`, {
       method: options.method ?? "GET",
       headers: {
         authorization: `Bearer ${this.apiKey()}`,
         ...(options.body ? { "content-type": "application/json" } : {}),
+        ...(options.profileKey ? { "Profile-Key": options.profileKey } : {}),
       },
       body: options.body ? (options.body as Record<string, unknown>) : null,
       timeoutMs: getNumberEnv("SOCIAL_PROVIDER_TIMEOUT_MS", 30_000),
@@ -273,6 +276,16 @@ export class AyrshareSocialProvider implements SocialIntegrationProvider {
 
   async getPublicationStatus(externalId: string): Promise<Record<string, unknown>> {
     return this.request(`/post?id=${encodeURIComponent(externalId)}`);
+  }
+
+  async fetchMetrics(externalId: string, credentials: Record<string, unknown>, account: { providerProfileId: string | null; platform: string }): Promise<SocialPostMetrics> {
+    const platform = PLATFORM_MAP[account.platform as SocialPlatform];
+    if (!platform) throw new Error(`social_metrics_unsupported_platform ${account.platform}`);
+    const profileKey = account.providerProfileId ?? String(credentials.profileKey ?? "");
+    const result = await this.request<Record<string, unknown>>("/analytics/post", {
+      method: "POST", body: { id: externalId, platforms: [platform] }, profileKey: profileKey || undefined,
+    });
+    return parseAyrshareAnalytics(result, platform);
   }
 }
 

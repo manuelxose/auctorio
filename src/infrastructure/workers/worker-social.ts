@@ -41,7 +41,9 @@ function slideImageUrls(metadata: unknown): string[] {
 }
 
 async function buildPublishInput(publication: Awaited<ReturnType<typeof loadPublication>>): Promise<SocialPublishInput> {
-  const imageUrl = await socialAssetUrlForVersion(publication.versionId, publication.tenantId);
+  // An image the editor picked from the library wins over the article cover.
+  const custom = (publication.socialContent?.metadata as { customImageUrl?: unknown } | null)?.customImageUrl;
+  const imageUrl = typeof custom === "string" && custom ? custom : await socialAssetUrlForVersion(publication.versionId, publication.tenantId);
   const text = publication.socialContent?.body ?? "";
   if (publication.account.platform === "x") {
     let thread: SocialPublishInput["thread"];
