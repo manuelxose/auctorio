@@ -66,7 +66,7 @@ const CATEGORIES = [
           }
         </fieldset>
         <label class="au-field"><span>{{ 'Hora' | t }}</span>
-          <select class="au-input" [(ngModel)]="s.postTime" name="postTime">
+          <select class="au-input" [(ngModel)]="s.postTime" name="postTime" [attr.aria-label]="'Hora' | t">
             @for (t of times; track t) { <option [value]="t">{{ t }}</option> }
           </select>
         </label>
