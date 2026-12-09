@@ -417,10 +417,9 @@ html[data-theme='dark'] .au-app {
   .au-shell--workspace .au-sb { position: fixed; top: 0; height: 100vh; padding-top: var(--au-s4); background: var(--au-surface-pop); border-right: 0; box-shadow: var(--au-shadow-pop); }
   .au-icon-button { width: 44px; height: 44px; }
 }
-/* Narrow phones: settings and activity stay reachable from the drawer (Configuración, Avanzado) */
+/* Narrow phones: settings stays reachable from the drawer (Configuración) */
 @media (max-width: 480px) {
-  .au-top__settings,
-  a.au-top__jobs { display: none; }
+  .au-top__settings { display: none; }
 }
 @media (max-width: 860px) {
   .au-copilot { top: 0; }

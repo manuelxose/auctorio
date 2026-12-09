@@ -18,6 +18,7 @@ import {
 } from "../src/studio/publication";
 import { getPublicationReleaseReadiness } from "../src/studio/release-readiness";
 import { notify } from "../src/studio/notifications";
+import { closeEventPublisher } from "../src/studio/events";
 import { getRedisConnectionOptions } from "../src/infrastructure/queue/redis";
 import { closeProducerQueues } from "../src/infrastructure/queue/producer";
 import { recordWorkerHeartbeat, listWorkerHeartbeats, markWorkerStopped } from "../src/studio/worker-health";
@@ -127,6 +128,7 @@ async function removeFixtureSocialJobs(tenantId: string) {
 // test process alive; close them so `node --test` can exit cleanly.
 after(async () => {
   await closeProducerQueues();
+  await closeEventPublisher();
 });
 
 test("claimDuePublications claims only due rows and transitions them to queued", async () => {

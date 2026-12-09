@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getPrismaClient } from "../src/infrastructure/db/prisma";
+import { getPrismaClient, siteRequestContextHook } from "../src/infrastructure/db/prisma";
+import { closeEventPublisher } from "../src/studio/events";
 import { sha256 } from "../src/shared/utils/hash";
 import {
   archiveNotification,
@@ -22,6 +23,7 @@ async function createTenant(): Promise<string> {
 }
 
 test.after(async () => {
+  await closeEventPublisher();
   await prisma.$disconnect();
 });
 
@@ -96,6 +98,31 @@ test("mark all read is scoped and optional by category", async () => {
   assert.equal(result.updated, 1);
   const list = await listNotifications(tenantId, {});
   assert.equal(list.unread, 1, "only the publication category was marked read");
+});
+
+test("workspace-wide notifications stay visible while a site is active", async () => {
+  const tenantId = await createTenant();
+  await notify({ tenantId, category: "operations", severity: "warning", title: "Tenant-wide", message: "m" });
+  const list = await new Promise<Awaited<ReturnType<typeof listNotifications>>>((resolve, reject) => {
+    siteRequestContextHook({ headers: { "x-studio-site-id": crypto.randomUUID() } }, null, () => {
+      listNotifications(tenantId, {}).then(resolve, reject);
+    });
+  });
+  assert.equal(list.total, 1);
+  assert.equal(list.unread, 1);
+});
+
+test("categories a user switched off leave their inbox and unread count", async () => {
+  const tenantId = await createTenant();
+  const userId = crypto.randomUUID();
+  await notify({ tenantId, category: "operations", severity: "info", title: "O1", message: "m" });
+  await notify({ tenantId, category: "system", severity: "info", title: "S1", message: "m" });
+  await setNotificationPreference(tenantId, userId, "operations", false);
+  const mine = await listNotifications(tenantId, { userId });
+  assert.deepEqual(mine.items.map((item) => item.category), ["system"]);
+  assert.equal(mine.unread, 1);
+  assert.equal((await listNotifications(tenantId, { userId, category: "operations" })).total, 0);
+  assert.equal((await listNotifications(tenantId, {})).total, 2, "other users still see everything");
 });
 
 test("notification preferences upsert per user and category", async () => {

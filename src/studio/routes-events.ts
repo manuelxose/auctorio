@@ -13,8 +13,8 @@ import {
 
 function serializeSse(event: StudioEvent): string {
   return [
+    // No `event:` field: the Studio client listens to "message" and reads the type from data.
     `id: ${event.id}`,
-    `event: ${event.type}`,
     `data: ${JSON.stringify({ type: event.type, payload: event.payload, siteId: event.siteId, emittedAt: event.emittedAt })}`,
     "",
     "",
