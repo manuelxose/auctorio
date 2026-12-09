@@ -398,13 +398,19 @@ html[data-theme='dark'] .au-app {
   .au-top__new-label { display: none; }
   .au-copilot { top: var(--au-topnav-h); height: auto; background: var(--au-surface-pop); border-left: 0; box-shadow: var(--au-shadow-float); }
   .au-content { padding: var(--au-s6) var(--au-s6) 56px; }
+  /* The copilot floats here (styles.css), so it must not keep its grid column */
+  .au-shell.has-copilot { --au-cp-w: 0px; }
 }
 @media (max-width: 860px) {
+  /* The sidebar is a drawer here: drop its grid column (the base rules above override styles.css) */
+  .au-shell,
+  .au-shell.au-shell--workspace,
+  .au-shell.is-collapsed { --au-sb-w: 0px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'top' 'main'; }
   .au-top { padding: 0 var(--au-s2); }
   .au-areas { display: none; }
   .au-top__site { margin-left: 0; }
   .au-sb,
-  .au-shell--workspace .au-sb { top: 0; height: 100vh; padding-top: var(--au-s4); background: var(--au-surface-pop); border-right: 0; box-shadow: var(--au-shadow-pop); }
+  .au-shell--workspace .au-sb { position: fixed; top: 0; height: 100vh; padding-top: var(--au-s4); background: var(--au-surface-pop); border-right: 0; box-shadow: var(--au-shadow-pop); }
   .au-icon-button { width: 44px; height: 44px; }
   .au-copilot { top: 0; }
   .au-content { padding: var(--au-s4) var(--au-s4) 48px; }
