@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 
 // Backend tests create tenants and sites. They must never run against production (2026-09: 705 test tenants ended up in prod
-// because `npm test` on the server picked up its .env). Allowed databases: auctorio_*, *test*, or the local dev DB `content_ai`.
-const ALLOWED = /^(auctorio_.*|.*test.*|content_ai)$/i;
+// because `npm test` on the server picked up its .env). Allowed databases: auctorio_* or *test*; never the local dev DB `content_ai`.
+const ALLOWED = /^(auctorio_.*|.*test.*)$/i;
 
 export function testDatabaseProblem(databaseUrl: string | undefined, nodeEnv = process.env.NODE_ENV): string | null {
   if (nodeEnv === "production") return "NODE_ENV=production";
@@ -13,7 +13,7 @@ export function testDatabaseProblem(databaseUrl: string | undefined, nodeEnv = p
   } catch {
     return "DATABASE_URL is not a valid URL";
   }
-  return ALLOWED.test(name) ? null : `database "${name}" is not a test database (allowed: auctorio_*, *test*, content_ai)`;
+  return ALLOWED.test(name) ? null : `database "${name}" is not a test database (allowed: auctorio_*, *test*)`;
 }
 
 function resolveDatabaseUrl(): string | undefined {
