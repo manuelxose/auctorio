@@ -40,7 +40,7 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
       [class.au-shell--admin]="adminMode()"
       [class.au-shell--solo]="solo()"
       *ngIf="!loading; else bootState"
-      [class.is-collapsed]="collapsed()"
+      [class.is-collapsed]="collapsed() && !isPhone()"
       [class.has-copilot]="copilot.open()"
       [class.is-drawer-open]="drawerOpen()"
     >
@@ -616,7 +616,7 @@ export class AppShellComponent implements OnInit, OnDestroy {
     if (!isPlatformBrowser(this.platformId)) return;
     const stored = localStorage.getItem(COLLAPSE_KEY);
     this.collapsed.set(stored === '1');
-    this.phoneQuery = window.matchMedia('(max-width: 860px)');
+    this.phoneQuery = window.matchMedia('(max-width: 1199px)');
     this.isPhone.set(this.phoneQuery.matches);
     this.phoneQuery.addEventListener('change', this.onPhoneChange);
     // The assistant opens only when the person left it open; it never takes the width by default.
