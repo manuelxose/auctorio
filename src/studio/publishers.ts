@@ -75,9 +75,12 @@ function redactRemoteBody(text: string): string {
 async function verifyPublicationByHttpGet(
   url: string,
   expectedTitle: string,
+  siteBaseUrl: string | null | undefined,
 ): Promise<{ ok: boolean; detail: string }> {
   try {
-    const response = await fetchWithTimeout(url, {
+    // Destinations such as GuiaTV return a site-relative link (/guias/<slug>).
+    const absoluteUrl = new URL(url, siteBaseUrl || undefined).toString();
+    const response = await fetchWithTimeout(absoluteUrl, {
       method: "GET",
       timeoutMs: getNumberEnv("PUBLISH_VERIFY_TIMEOUT_MS", 10_000),
       retries: 0,
@@ -668,13 +671,13 @@ class GuiaTvPublisher implements PublisherAdapter {
   }
 
   async verifyPublication(
-    _context: PublisherContext,
+    context: PublisherContext,
     externalId: string | null,
     externalUrl: string | null,
     expectedTitle: string,
   ): Promise<{ ok: boolean; detail: string }> {
     if (externalUrl) {
-      return verifyPublicationByHttpGet(externalUrl, expectedTitle);
+      return verifyPublicationByHttpGet(externalUrl, expectedTitle, context.site.baseUrl);
     }
     if (!externalId) {
       return { ok: false, detail: "missing_external_id_and_url" };
@@ -919,7 +922,7 @@ class TecnoriaPublisher implements PublisherAdapter {
     expectedTitle: string,
   ): Promise<{ ok: boolean; detail: string }> {
     if (externalUrl) {
-      const direct = await verifyPublicationByHttpGet(externalUrl, expectedTitle);
+      const direct = await verifyPublicationByHttpGet(externalUrl, expectedTitle, context.site.baseUrl);
       if (direct.ok) {
         return direct;
       }

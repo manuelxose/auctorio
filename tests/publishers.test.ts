@@ -1032,3 +1032,21 @@ test("guiatv does not retry the non-idempotent draft creation", async () => {
   }
 });
 
+test("guiatv verification resolves site-relative links against the site base URL", async () => {
+  const server = await createMockServer((_req, res) => {
+    res.statusCode = 200;
+    res.setHeader("content-type", "text/html");
+    res.end("<html><head><title>Guia</title></head><body>ok</body></html>");
+  });
+  try {
+    const context = buildContext("guiatv", { site: { ...buildContext("guiatv").site, baseUrl: server.url } });
+    const publisher = getPublisher(context.site);
+    const relative = await publisher.verifyPublication!(context, null, "/guias/proyecto-test", "Guia");
+    assert.deepEqual(relative, { ok: true, detail: "http_accessible_and_title_present" });
+    const absolute = await publisher.verifyPublication!(context, null, `${server.url}/guias/otra`, "Guia");
+    assert.equal(absolute.ok, true);
+    assert.deepEqual(server.requests.map((r) => r.path), ["/guias/proyecto-test", "/guias/otra"]);
+  } finally {
+    await server.close();
+  }
+});
