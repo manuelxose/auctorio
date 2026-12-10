@@ -12,6 +12,7 @@ import { saveImageAsset } from "../storage/local-storage";
 import { buildImageDerivatives, stripImageMetadata } from "../storage/image-processing";
 import { imageStylePrompt, infographicPrompt, IMAGE_STYLES, type ImageStyle } from "../../studio/editorial-engine/visuals";
 import { syncImageResultToStudio, syncInlineImageToVersion } from "../../studio/orchestration";
+import { pauseIfProviderOutOfBalance } from "../../studio/automation";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
 import { bullWorkerOptions, registerBullWorkerShutdown } from "./worker-runtime";
 import { evaluateAiSpend, recordAiSpend } from "../../studio/cost-budgets";
@@ -309,6 +310,7 @@ export async function runImageWorker() {
         }
       }
     }
+    if (data?.tenantId) await pauseIfProviderOutOfBalance(data.tenantId, "image", err.message);
   });
 
   registerBullWorkerShutdown(worker, "image");

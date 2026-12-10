@@ -561,3 +561,19 @@ test("a guide that comes back well under the minimum gets one expand pass, and t
     await cleanup(f.tenantId);
   }
 });
+
+test("a text provider without balance pauses the site's automation", async () => {
+  const f = await fixture();
+  fakeImageQueue();
+  try {
+    const policy = await prisma.automationPolicy.create({ data: { tenantId: f.tenantId, siteId: f.siteId, mode: "assisted", enabled: true } });
+    setArticleWriterFactory(() => ({ generate: async () => { throw new Error('http_error status=402 body={"error":{"message":"Insufficient Balance"}}'); } }));
+    const { job } = await startProduction(f.tenantId, { kind: "plan_item", planItemId: f.itemId }, { wait: true });
+    assert.equal(job.status, "failed");
+    const paused = await prisma.automationPolicy.findUniqueOrThrow({ where: { id: policy.id } });
+    assert.equal(paused.state, "paused");
+    assert.equal(paused.pausedReason, "El proveedor de texto no tiene saldo");
+  } finally {
+    await cleanup(f.tenantId);
+  }
+});
