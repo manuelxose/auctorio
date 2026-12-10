@@ -7,10 +7,11 @@ import { getRedisConnectionOptions } from "../queue/redis";
 import { markJobDone, markJobFailed, markJobProcessing } from "../db/jobs";
 import { getPrismaClient } from "../db/prisma";
 import { getImageProvider, ImageDownloadError, ImageGenerationResult } from "../ai/image";
+import { getTextProvider } from "../ai/text";
 import { resolveImagePrompt } from "../../studio/prompts";
 import { saveImageAsset } from "../storage/local-storage";
 import { buildImageDerivatives, stripImageMetadata } from "../storage/image-processing";
-import { imageStylePrompt, infographicPrompt, inlineImagePrompt, IMAGE_STYLES, type ImageStyle } from "../../studio/editorial-engine/visuals";
+import { imageScenePrompt, imageStylePrompt, infographicPrompt, inlineImagePrompt, IMAGE_STYLES, readImageScene, type ImageStyle } from "../../studio/editorial-engine/visuals";
 import { syncImageResultToStudio, syncInlineImageToVersion } from "../../studio/orchestration";
 import { pauseIfProviderOutOfBalance } from "../../studio/automation";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
@@ -66,6 +67,17 @@ function buildModerationFallbackPrompt(siteName: string): string {
     "Sin personas reales, sin políticos, sin símbolos institucionales, sin texto legible.",
     "Estilo limpio, profesional, colores discretos, composición horizontal.",
   ].join(" ");
+}
+
+/** The scene to photograph; null (the old prompt is used) when the text model fails. */
+async function describeScene(topic: string, article: string, section: string | null): Promise<string | null> {
+  try {
+    const result = await getTextProvider().generate({ prompt: imageScenePrompt(topic, article, section), temperature: 0.7, maxTokens: 120 });
+    return readImageScene(result.output);
+  } catch (error) {
+    console.warn(`[worker:image] scene description failed: ${error instanceof Error ? error.message : String(error)}`);
+    return null;
+  }
 }
 
 export async function runImageWorker() {
@@ -138,7 +150,10 @@ export async function runImageWorker() {
       // Site visuals settings (M6): style per role and the site's own image instructions.
       const style = IMAGE_STYLES.includes(data.options?.image_style as ImageStyle) ? (data.options?.image_style as ImageStyle) : null;
       const styleLine = imageStylePrompt(style, typeof data.options?.image_instructions === "string" ? data.options.image_instructions : "", typeof data.options?.brand_colors === "string" ? data.options.brand_colors : "");
-      let usedPrompt = role === "infographic" && section && typeof data.options?.section_text === "string"
+      const scene = role === "infographic" ? null : await describeScene(topic.title, textOutput ?? topic.description ?? "", section);
+      let usedPrompt = scene
+        ? [styleLine, scene].filter(Boolean).join("\n")
+        : role === "infographic" && section && typeof data.options?.section_text === "string"
         ? [infographicPrompt(section, data.options.section_text, data.options?.language === "en" ? "en" : "es"), imageStylePrompt(null, typeof data.options?.image_instructions === "string" ? data.options.image_instructions : "", typeof data.options?.brand_colors === "string" ? data.options.brand_colors : "")].filter(Boolean).join("\n")
         : [
             // The art style leads: appended last it lost to the base prompt's "professional hero image" (renders instead of illustrations).
