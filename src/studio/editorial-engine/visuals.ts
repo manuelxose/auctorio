@@ -61,6 +61,17 @@ export function imageStylePrompt(style: ImageStyle | "media_library" | null | un
   return [style && style !== "media_library" ? STYLE_PROMPTS[style] : "", instructions ? `Site image instructions: ${instructions}` : "", palette].filter(Boolean).join("\n");
 }
 
+/** Sections with nothing to depict: naming them makes the model draw a title card instead of a scene. */
+const ABSTRACT_SECTION = /^(conclusi[oó]n|preguntas frecuentes|frequently asked|faq|en resumen|resumen|summary)/i;
+
+/** What an in-article image shows: its section, or a concrete detail of the topic when the section is abstract. */
+export function inlineImagePrompt(section: string): string {
+  const subject = ABSTRACT_SECTION.test(section.trim())
+    ? "Create an in-article editorial image of one real object or place connected with the topic, seen up close."
+    : `Create an in-article editorial image that illustrates the section "${section}".`;
+  return `${subject} Its own composition, distinct from the hero. No text, logos or watermarks in the image.`;
+}
+
 export const INFOGRAPHIC_PROMPT_PREFIX = "Editorial infographic";
 
 /** Prompt for the article's one infographic: the section's steps, figures or comparison, few short labels. */

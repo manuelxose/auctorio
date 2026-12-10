@@ -10,7 +10,7 @@ import { getImageProvider, ImageDownloadError, ImageGenerationResult } from "../
 import { resolveImagePrompt } from "../../studio/prompts";
 import { saveImageAsset } from "../storage/local-storage";
 import { buildImageDerivatives, stripImageMetadata } from "../storage/image-processing";
-import { imageStylePrompt, infographicPrompt, IMAGE_STYLES, type ImageStyle } from "../../studio/editorial-engine/visuals";
+import { imageStylePrompt, infographicPrompt, inlineImagePrompt, IMAGE_STYLES, type ImageStyle } from "../../studio/editorial-engine/visuals";
 import { syncImageResultToStudio, syncInlineImageToVersion } from "../../studio/orchestration";
 import { pauseIfProviderOutOfBalance } from "../../studio/automation";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
@@ -144,7 +144,7 @@ export async function runImageWorker() {
             // The art style leads: appended last it lost to the base prompt's "professional hero image" (renders instead of illustrations).
             styleLine,
             section
-              ? `${prompt.userPrompt.replace(/^.*hero image.*$/gim, "").trim()}\nCreate an in-article editorial image that illustrates the section "${section}". Its own composition, distinct from the hero. No text, logos or watermarks in the image.`
+              ? `${prompt.userPrompt.replace(/^.*hero image.*$/gim, "").trim()}\n${inlineImagePrompt(section)}`
               : prompt.userPrompt,
             // An AI likeness of a real film or person misleads readers: keep it conceptual.
             "Never depict real, identifiable people, actors, film posters or film stills: use a conceptual scene instead.",

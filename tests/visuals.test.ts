@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import sharp from "sharp";
 import { stripImageMetadata } from "../src/infrastructure/storage/image-processing";
 import { parseYoutubeOrganic } from "../src/infrastructure/seo/dataforseo";
-import { infographicPrompt, infographicSection, insertYoutube, imageStylePrompt, readVisualSettings, youtubeCandidates } from "../src/studio/editorial-engine/visuals";
+import { infographicPrompt, infographicSection, inlineImagePrompt, insertYoutube, imageStylePrompt, readVisualSettings, youtubeCandidates } from "../src/studio/editorial-engine/visuals";
 import { resolveArticleTargets, resolveVisualSettings } from "../src/studio/editorial-engine/structure";
 import { inlineAlt } from "../src/studio/inline-images";
 import { comparesOptions } from "../src/studio/editorial-engine/quality-checklist";
@@ -49,6 +49,15 @@ test("M6 infographic: only a section with steps or a comparison qualifies", () =
   assert.deepEqual(infographicSection(body), { index: 1, heading: "Cómo sintonizar", text: "Pulsa Menú · Busca canales" });
   assert.equal(infographicSection("<h2>A</h2><p>b</p>"), null);
   assert.match(infographicPrompt("Cómo sintonizar", "Pulsa Menú · Busca canales", "es"), /^Editorial infographic[\s\S]*Pulsa Menú[\s\S]*Spanish/);
+});
+
+test("body images name a section only when it can be depicted", () => {
+  assert.match(inlineImagePrompt("Cómo sintonizar"), /illustrates the section "Cómo sintonizar"/);
+  for (const section of ["Conclusión", "Conclusiones", "Preguntas frecuentes sobre el Club Kid", "FAQ"]) {
+    const prompt = inlineImagePrompt(section);
+    assert.ok(!prompt.includes(section), section);
+    assert.match(prompt, /one real object or place.*No text/);
+  }
 });
 
 test("M6 YouTube: parsed from the SERP, channel filter, one no-JS figure before the second H2", () => {

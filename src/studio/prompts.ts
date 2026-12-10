@@ -340,7 +340,8 @@ function buildImageContext(input: ImagePromptInput): Record<string, string> {
         ? input.textOutput.trim()
         : input.topicTitle.trim(),
     topicDescriptionLine: input.topicDescription?.trim() || "",
-    siteNameLine: line("Brand/site", input.options?.site_name),
+    // Image models paint the site name into the picture; stored templates still reference the variable.
+    siteNameLine: "",
     goalLine: line("Editorial goal", input.options?.goal),
     styleLine: line("Style", input.options?.style),
   };

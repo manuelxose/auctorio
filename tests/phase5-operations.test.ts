@@ -16,6 +16,8 @@ import {
   enqueuePublication,
   recoverStalledPublications,
 } from "../src/studio/publication";
+import { inlineImageHash } from "../src/studio/inline-images";
+import { retryImageGeneration } from "../src/studio/orchestration";
 import { getPublicationReleaseReadiness } from "../src/studio/release-readiness";
 import { notify } from "../src/studio/notifications";
 import { getRedisConnectionOptions } from "../src/infrastructure/queue/redis";
@@ -103,6 +105,9 @@ async function cleanupFixture(tenantId: string) {
   await prisma.operation.deleteMany({ where: { tenantId } });
   await prisma.contentVersion.deleteMany({ where: { tenantId } });
   await prisma.contentProject.deleteMany({ where: { tenantId } });
+  await prisma.job.deleteMany({ where: { tenantId } });
+  await prisma.contentImage.deleteMany({ where: { tenantId } });
+  await prisma.topic.deleteMany({ where: { tenantId } });
   await prisma.site.deleteMany({ where: { tenantId } });
   await prisma.tenant.deleteMany({ where: { id: tenantId } });
 }
@@ -127,6 +132,36 @@ async function removeFixtureSocialJobs(tenantId: string) {
 // test process alive; close them so `node --test` can exit cleanly.
 after(async () => {
   await closeProducerQueues();
+});
+
+test("an image retry keeps the site's image style, and a body image its section", async () => {
+  const fixture = await createSchedulerFixture();
+  const queue = new Queue(QUEUE_NAMES.image, { connection: getRedisConnectionOptions() });
+  try {
+    const { tenantId, siteId, versionId } = fixture;
+    const topic = await prisma.topic.create({ data: { tenantId, title: "Topic", description: "" } });
+    const hero = await prisma.contentImage.create({ data: { tenantId, topicId: topic.id, status: "failed" } });
+    const inline = await prisma.contentImage.create({ data: { tenantId, topicId: topic.id, status: "failed", dedupeHash: inlineImageHash(versionId, 0, "n") } });
+    await prisma.contentVersion.update({ where: { id: versionId }, data: { contentImageId: hero.id, bodyHtml: "<h2>Reparto</h2><p>a</p>" } });
+    const retry = async (imageId: string) => {
+      const job = await queue.getJob(await retryImageGeneration(tenantId, imageId));
+      await job?.remove();
+      return job?.data.options;
+    };
+
+    const heroOptions = await retry(hero.id);
+    assert.equal(heroOptions.image_style, "realistic");
+    assert.equal(heroOptions.image_role, undefined);
+
+    const inlineOptions = await retry(inline.id);
+    assert.equal(inlineOptions.site_id, siteId);
+    assert.equal(inlineOptions.image_style, "realistic");
+    assert.equal(inlineOptions.image_role, "inline");
+    assert.equal(inlineOptions.section, "Reparto");
+  } finally {
+    await queue.close();
+    await cleanupFixture(fixture.tenantId);
+  }
 });
 
 test("claimDuePublications claims only due rows and transitions them to queued", async () => {
