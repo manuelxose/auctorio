@@ -22,6 +22,7 @@ import { listCalendarEvents } from "../src/studio/calendar";
 import { archiveProject } from "../src/studio/projects";
 import { listSiteSocialContent } from "../src/studio/social";
 import { registerStudioRoutes } from "../src/studio/routes";
+import { prepareManualInput } from "../src/studio/production/plan-item";
 import { runVersionQaV2 } from "../src/studio/qa";
 import { FakeWriter } from "./support/fake-editorial-writer";
 
@@ -413,6 +414,21 @@ test("M2: a source-item project's stored facts reach the ledger, so its rewrite 
       done = await getProductionJob(f.tenantId, job.id);
     }
     assert.ok(["needs_review", "ready"].includes(done!.status), `${done!.status} ${done!.error}`);
+  } finally {
+    await cleanup(f.tenantId);
+  }
+});
+
+test("a listing card stored as a manual fact reaches the ledger when it names its source", async () => {
+  const f = await fixture();
+  const topic = await prisma.topic.create({ data: { tenantId: f.tenantId, title: "Crawlers (Arácnidos)" } });
+  const card = "4 de diciembre de 2026 | 1h 51min | Biopic, Música Dirigida por Damiano Michieletto";
+  const fact = (content: string, sourceRef: string | null) => ({ tenantId: f.tenantId, topicId: topic.id, sourceType: "manual" as const, sourceRef, content, contentHash: `${f.tenantId}-${content.length}` });
+  await prisma.fact.createMany({ data: [fact(card, "https://listings.example/crawlers"), fact("Crawlers (Arácnidos) Crawlers (Arácnidos)", "https://titles.example/crawlers"), fact("Nota interna del editor sin ninguna fuente que la respalde", null)] });
+  const project = await prisma.contentProject.create({ data: { tenantId: f.tenantId, siteId: f.siteId, topicId: topic.id, title: "Crawlers (Arácnidos)", brief: "Crawlers (Arácnidos)", status: "draft" } });
+  try {
+    const input = await prepareManualInput(f.tenantId, { title: project.title, brief: project.brief, siteId: f.siteId, projectId: project.id }, { language: "es" });
+    assert.deepEqual(input.ledgerFacts.map((entry) => entry.statement), [card]);
   } finally {
     await cleanup(f.tenantId);
   }
