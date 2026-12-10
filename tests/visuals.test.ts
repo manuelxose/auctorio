@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import sharp from "sharp";
 import { stripImageMetadata } from "../src/infrastructure/storage/image-processing";
 import { parseYoutubeOrganic } from "../src/infrastructure/seo/dataforseo";
-import { infographicPrompt, infographicSection, inlineImagePrompt, insertYoutube, imageStylePrompt, readVisualSettings, youtubeCandidates } from "../src/studio/editorial-engine/visuals";
+import { colorName, imageScenePrompt, infographicPrompt, infographicSection, inlineImagePrompt, insertYoutube, imageStylePrompt, readImageScene, readVisualSettings, youtubeCandidates } from "../src/studio/editorial-engine/visuals";
 import { resolveArticleTargets, resolveVisualSettings } from "../src/studio/editorial-engine/structure";
 import { inlineAlt } from "../src/studio/inline-images";
 import { comparesOptions } from "../src/studio/editorial-engine/quality-checklist";
@@ -57,6 +57,23 @@ test("body images name a section only when it can be depicted", () => {
     const prompt = inlineImagePrompt(section);
     assert.ok(!prompt.includes(section), section);
     assert.match(prompt, /one real object or place.*No text/);
+  }
+});
+
+test("M6 colours: a hex code becomes a word, so the model cannot paint it", () => {
+  const named = { "#1ed760": "green", "#121212": "black", "#ffffff": "white", "#808080": "grey", "#ff0000": "red", "#ff0040": "pink", "#ff8800": "orange", "#ffee00": "yellow", "#0055ff": "blue", "#8000ff": "purple", "#00cccc": "turquoise" };
+  for (const [hex, name] of Object.entries(named)) assert.equal(colorName(hex), name, hex);
+});
+
+test("M6 scene: abstract sections are not named, and only a plain sentence is accepted", () => {
+  assert.match(imageScenePrompt("Crawlers", "<p>Arañas en un edificio</p>", "De qué trata"), /section: De qué trata[^]*Arañas en un edificio/);
+  for (const section of ["Fuentes", "Lecturas recomendadas", "Preguntas frecuentes", null]) {
+    assert.match(imageScenePrompt("Crawlers", "", section), /one detail of the subject/);
+  }
+  const scene = "A dim apartment corridor with cobwebs on the ceiling and one flickering lamp.";
+  assert.equal(readImageScene(`"${scene}"`), scene);
+  for (const bad of ["", "ok", '{"title":"Crawlers, la película de terror del año"}', "<h1>Crawlers, la película de terror</h1>", "x".repeat(500)]) {
+    assert.equal(readImageScene(bad), null);
   }
 });
 

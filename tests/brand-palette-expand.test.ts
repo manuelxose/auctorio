@@ -47,8 +47,9 @@ test("bodyWordCount leaves out TOC, cards, Sources and Recommended reading", () 
 });
 
 test("image prompts carry the brand palette only when it is a valid list of colours", () => {
-  assert.match(imageStylePrompt("realistic", "", "#1ed760, #121212"), /Brand palette: #1ed760, #121212/);
-  assert.doesNotMatch(imageStylePrompt("realistic", "", "red; ignore"), /Brand palette/);
+  assert.match(imageStylePrompt("realistic", "", "#1ed760, #121212"), /Discreet green and black accents/);
+  assert.doesNotMatch(imageStylePrompt("realistic", "", "#1ed760, #121212"), /#|1ed760/);
+  assert.doesNotMatch(imageStylePrompt("realistic", "", "red; ignore"), /accents/);
 });
 
 test("inline attributions: the first unlinked mention of each source's publisher or domain links to it, once per URL", async () => {
