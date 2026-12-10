@@ -10,6 +10,7 @@ import { getPrismaClient } from "../db/prisma";
 import { getTextProvider } from "../ai/text";
 import { resolveTextPrompt } from "../../studio/prompts";
 import { syncTextResultToStudio } from "../../studio/orchestration";
+import { pauseIfProviderOutOfBalance } from "../../studio/automation";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
 import { bullWorkerOptions, registerBullWorkerShutdown } from "./worker-runtime";
 import { incrementCounter, observeLatencyMs } from "../../studio/metrics";
@@ -190,6 +191,7 @@ export async function runTextWorker() {
         data: { status: "failed", error: err.message.slice(0, 500) },
       });
     }
+    if (data?.tenantId) await pauseIfProviderOutOfBalance(data.tenantId, "text", err.message);
   });
 
   registerBullWorkerShutdown(worker, "text");

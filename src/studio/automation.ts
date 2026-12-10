@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import type { AutomationPolicy, PublicationChannel } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { getNumberEnv } from "../shared/utils/env";
+import { structuredEvent } from "../shared/utils/logger";
 import { writeAudit } from "./audit";
 import {
   buildModePayload,
@@ -331,6 +332,40 @@ export async function resumeAutomation(tenantId: string, siteId: string | null, 
     actorUserId,
   });
   return policy;
+}
+
+/** DeepSeek and SiliconFlow answer 402, OpenAI 429 insufficient_quota, Anthropic 400 with this text. */
+export function isProviderOutOfBalance(message: string): boolean {
+  return /^http_error status=(402\b|429\b.*insufficient_quota)|credit balance is too low/is.test(message);
+}
+
+/**
+ * An empty provider account fails every later article too: pause the workspace's running automations and say so.
+ * A person resumes after topping up. Never throws, so callers can use it inside failure handlers.
+ */
+export async function pauseIfProviderOutOfBalance(tenantId: string, kind: "text" | "image", message: string): Promise<void> {
+  if (!isProviderOutOfBalance(message)) return;
+  try {
+    const reason = `El proveedor de ${kind === "text" ? "texto" : "imágenes"} no tiene saldo`;
+    const policies = await prisma.automationPolicy.findMany({ where: { tenantId, enabled: true, state: "active" }, select: { siteId: true } });
+    for (const { siteId } of policies) await pauseAutomation(tenantId, siteId, reason);
+    await notifyOperators([tenantId], {
+      category: "operations",
+      severity: "error",
+      title: reason,
+      message: policies.length
+        ? "La automatización se ha pausado para no seguir creando artículos incompletos. Recarga la cuenta del proveedor y reanúdala en Automatización."
+        : "La generación está fallando. Recarga la cuenta del proveedor y vuelve a intentarlo.",
+      entityType: "tenant",
+      entityId: tenantId,
+      actionUrl: "/studio/automation",
+      dedupeKey: `provider.balance.${kind}`,
+      // A new pause always alerts; repeats with nothing left to pause wait out the window.
+      dedupeWindowMs: policies.length ? undefined : 12 * 3_600_000,
+    });
+  } catch (error) {
+    structuredEvent("automation.balance_pause_failed", { tenantId, kind, error: error instanceof Error ? error.message : String(error) }, "error");
+  }
 }
 
 // ────────────────────────────────────────────────────────────── Windows & slots
