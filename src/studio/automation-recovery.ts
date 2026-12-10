@@ -298,6 +298,7 @@ async function recoverFailedPublications(
           entityId: publication.id,
           actionUrl: `/studio/publishing/${publication.id}`,
           dedupeKey: `recover.permanent.${publication.id}`,
+          dedupeWindowMs: 6 * 3_600_000,
         });
       }
       continue;
