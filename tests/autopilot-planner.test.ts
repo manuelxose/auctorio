@@ -5,12 +5,36 @@ import assert from "node:assert/strict";
 import { getPrismaClient } from "../src/infrastructure/db/prisma";
 import { sha256 } from "../src/shared/utils/hash";
 import { enqueueEditorialPlanGeneration } from "../src/studio/editorial-plan";
-import { progressDuePlanItems, runAutomationTick } from "../src/studio/planner";
+import { progressDuePlanItems, runAutomationTick, selectCandidates } from "../src/studio/planner";
 
 const prisma = getPrismaClient();
 
 test.after(async () => {
   await prisma.$disconnect();
+});
+
+test("automatic drafting skips source items that only carry their title", async () => {
+  const seed = `thin-${Date.now()}`;
+  const tenant = await prisma.tenant.create({ data: { name: seed, apiKeyHash: sha256(seed), status: "active" } });
+  const tenantId = tenant.id;
+  try {
+    const site = await prisma.site.create({ data: { tenantId, key: seed, name: seed, type: "guiatv", locale: "es-ES", baseUrl: "https://example.test" } });
+    const policy = await prisma.automationPolicy.create({ data: { tenantId, siteId: site.id, enabled: true, autoGenerate: true, minimumStoryScore: 0 } });
+    const source = await prisma.contentSource.create({ data: { tenantId, siteId: site.id, name: "Estrenos", type: "htmllist", enabled: true } });
+    const item = (title: string, cleanedText: string, score: number) =>
+      prisma.sourceItem.create({ data: { tenantId, sourceId: source.id, externalId: title, title, cleanedText, contentHash: title, score, processingStatus: "candidate" } });
+    const thin = await item("Primavera", "Primavera Primavera", 0.9);
+    const full = await item("El Blasco", "4 de diciembre de 2026 | 1h 13min | Documental Dirigida por Nacho Sánchez Quevedo", 0.5);
+    assert.deepEqual(await selectCandidates(policy, tenantId, 5), [full.id]);
+    // Plan rewrites fetch the full text after selection, so they may still take it.
+    assert.deepEqual(await selectCandidates(policy, tenantId, 5, { requireAutoGenerate: false }), [thin.id, full.id]);
+  } finally {
+    await prisma.sourceItem.deleteMany({ where: { tenantId } });
+    await prisma.contentSource.deleteMany({ where: { tenantId } });
+    await prisma.automationPolicy.deleteMany({ where: { tenantId } });
+    await prisma.site.deleteMany({ where: { tenantId } });
+    await prisma.tenant.deleteMany({ where: { id: tenantId } });
+  }
 });
 
 const PASSING_TITLE = "Programación de televisión semanal con horarios y novedades";

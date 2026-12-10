@@ -36,6 +36,8 @@ function sourceTypeToFactSourceType(type: string): FactSourceType {
     case "api":
       return "api";
     case "html":
+    case "htmllist":
+    case "imdb":
     case "sitemap":
       return "html";
     default:
@@ -245,6 +247,11 @@ async function markClusterSelected(tenantId: string, clusterId: string | null) {
 
 // ────────────────────────────────────────────────────────────── Automatic planning
 
+/** A listing that only yields the title gives the writer nothing to work from, so it invents the subject. */
+export function hasTextBeyondTitle(item: { title: string; cleanedText: string | null; description: string | null }): boolean {
+  return (item.cleanedText ?? item.description ?? "").split(item.title).join(" ").trim().length >= 30;
+}
+
 /**
  * Fresh, scored source items worth a rewrite for the policy's site: its own sources and global ones (no site).
  * The plan's rewrite slots opt in through rewriteShare, so they pass requireAutoGenerate: false.
@@ -272,7 +279,8 @@ export async function selectCandidates(
   const candidates = await prisma.sourceItem.findMany({
     where,
     orderBy: [{ score: "desc" }, { discoveredAt: "asc" }],
-    take: limit * 3,
+    // Wide enough that title-only items skipped below do not crowd out the usable ones.
+    take: Math.max(100, limit * 3),
   });
 
   const excludedCategories = Array.isArray(policy.excludedCategories)
@@ -286,6 +294,10 @@ export async function selectCandidates(
   for (const candidate of candidates) {
     if (selected.length >= limit) {
       break;
+    }
+    // Plan rewrites (requireAutoGenerate: false) fetch the full article text later.
+    if ((options.requireAutoGenerate ?? true) && !hasTextBeyondTitle(candidate)) {
+      continue;
     }
     const categories = Array.isArray(candidate.categories) ? candidate.categories.map(String) : [];
     if (excludedCategories.some((category) => categories.includes(category))) {
