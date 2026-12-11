@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import sharp from "sharp";
 import { stripImageMetadata } from "../src/infrastructure/storage/image-processing";
 import { parseYoutubeOrganic } from "../src/infrastructure/seo/dataforseo";
-import { colorName, imageScenePrompt, infographicPrompt, infographicSection, inlineImagePrompt, insertYoutube, imageStylePrompt, readImageScene, readVisualSettings, youtubeCandidates } from "../src/studio/editorial-engine/visuals";
+import { colorName, imageScenePrompt, NEUTRAL_SCENE, infographicPrompt, infographicSection, inlineImagePrompt, insertYoutube, imageStylePrompt, readImageScene, readVisualSettings, youtubeCandidates } from "../src/studio/editorial-engine/visuals";
 import { resolveArticleTargets, resolveVisualSettings } from "../src/studio/editorial-engine/structure";
 import { inlineAlt } from "../src/studio/inline-images";
 import { comparesOptions } from "../src/studio/editorial-engine/quality-checklist";
@@ -86,6 +86,7 @@ test("scene: clapperboards, posters, masks and cartoon figures are refused", () 
     "A dim cinema lobby with a framed movie poster and a velvet rope under warm light.",
   ]) assert.equal(readImageScene(bad), null, bad);
   assert.equal(readImageScene("A man in a dark suit waits on a stone bridge in a Spanish town at dusk."), "A man in a dark suit waits on a stone bridge in a Spanish town at dusk.");
+  assert.equal(readImageScene(NEUTRAL_SCENE), NEUTRAL_SCENE);
 });
 
 test("M6 YouTube: parsed from the SERP, channel filter, one no-JS figure before the second H2", () => {
