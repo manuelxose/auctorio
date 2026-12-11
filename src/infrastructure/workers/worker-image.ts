@@ -69,15 +69,18 @@ function buildModerationFallbackPrompt(siteName: string): string {
   ].join(" ");
 }
 
-/** The scene to photograph; null (the old prompt is used) when the text model fails. */
+/** The scene to photograph; null (the old prompt is used) when the text model fails twice. */
 async function describeScene(topic: string, article: string, section: string | null): Promise<string | null> {
-  try {
-    const result = await getTextProvider().generate({ prompt: imageScenePrompt(topic, article, section), temperature: 0.7, maxTokens: 120 });
-    return readImageScene(result.output);
-  } catch (error) {
-    console.warn(`[worker:image] scene description failed: ${error instanceof Error ? error.message : String(error)}`);
-    return null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const result = await getTextProvider().generate({ prompt: imageScenePrompt(topic, article, section), temperature: 0.7, maxTokens: 120 });
+      const scene = readImageScene(result.output);
+      if (scene) return scene;
+    } catch (error) {
+      console.warn(`[worker:image] scene description failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
+  return null;
 }
 
 export async function runImageWorker() {
