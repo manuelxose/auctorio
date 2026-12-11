@@ -77,6 +77,17 @@ test("M6 scene: abstract sections are not named, and only a plain sentence is ac
   }
 });
 
+test("scene: clapperboards, posters, masks and cartoon figures are refused", () => {
+  for (const bad of [
+    "A masked figure in a red and blue suit clings to a brick wall in a New York alley at dusk.",
+    "A close-up of a weathered film camera viewfinder and a clapperboard on a wooden table in Madrid.",
+    "A Spanish living room today, a blue animated cat figure on a sofa beside a bowl of popcorn.",
+    "A close-up of a small clay stop-motion sheep standing beside a carved pumpkin on wet grass.",
+    "A dim cinema lobby with a framed movie poster and a velvet rope under warm light.",
+  ]) assert.equal(readImageScene(bad), null, bad);
+  assert.equal(readImageScene("A man in a dark suit waits on a stone bridge in a Spanish town at dusk."), "A man in a dark suit waits on a stone bridge in a Spanish town at dusk.");
+});
+
 test("M6 YouTube: parsed from the SERP, channel filter, one no-JS figure before the second H2", () => {
   const body = {
     status_code: 20000,
