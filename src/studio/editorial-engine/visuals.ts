@@ -105,6 +105,9 @@ export function imageScenePrompt(topic: string, article: string, section: string
 /** Things the image model paints with garbled text, or as a look-alike of a known character. */
 const UNPAINTABLE = /\b(clapper\w*|slates?|marquees?|posters?|billboards?|tickets?|signs?|signage|newspapers?|magazines?|labels?|costumes?|masks?|masked|balaclavas?|superheroe?s?|mascots?|cartoons?|animated|stop-motion|toys?|figurines?|plush)\b/i;
 
+/** Used when every scene the text model offered was refused: nothing in it can carry text or a character. */
+export const NEUTRAL_SCENE = "A close-up of an empty wooden table by a window in soft daylight, with a ceramic cup and a folded linen cloth, no people.";
+
 /** The model's sentence, or null when it is not usable as a scene. */
 export function readImageScene(output: string): string | null {
   const scene = output.replace(/\s+/g, " ").trim().replace(/^["'«“]+|["'»”]+$/g, "");

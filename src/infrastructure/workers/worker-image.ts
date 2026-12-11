@@ -11,7 +11,7 @@ import { getTextProvider } from "../ai/text";
 import { resolveImagePrompt } from "../../studio/prompts";
 import { saveImageAsset } from "../storage/local-storage";
 import { buildImageDerivatives, stripImageMetadata } from "../storage/image-processing";
-import { imageScenePrompt, imageStylePrompt, infographicPrompt, inlineImagePrompt, IMAGE_STYLES, readImageScene, type ImageStyle } from "../../studio/editorial-engine/visuals";
+import { imageScenePrompt, imageStylePrompt, infographicPrompt, inlineImagePrompt, IMAGE_STYLES, NEUTRAL_SCENE, readImageScene, type ImageStyle } from "../../studio/editorial-engine/visuals";
 import { syncImageResultToStudio, syncInlineImageToVersion } from "../../studio/orchestration";
 import { pauseIfProviderOutOfBalance } from "../../studio/automation";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
@@ -69,18 +69,23 @@ function buildModerationFallbackPrompt(siteName: string): string {
   ].join(" ");
 }
 
-/** The scene to photograph; null (the old prompt is used) when the text model fails twice. */
+/**
+ * The scene to photograph. Two refused answers give a neutral scene: the old prompt carries the title,
+ * which is what the refused scenes were drawing. Null (the old prompt is used) only when the text model fails.
+ */
 async function describeScene(topic: string, article: string, section: string | null): Promise<string | null> {
+  let answered = false;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const result = await getTextProvider().generate({ prompt: imageScenePrompt(topic, article, section), temperature: 0.7, maxTokens: 120 });
+      answered = true;
       const scene = readImageScene(result.output);
       if (scene) return scene;
     } catch (error) {
       console.warn(`[worker:image] scene description failed: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  return null;
+  return answered ? NEUTRAL_SCENE : null;
 }
 
 export async function runImageWorker() {
