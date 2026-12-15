@@ -242,13 +242,11 @@ ${SOURCE_DATA_RULES}`;
 
 export function buildImagePrompt(input: ImagePromptInput): string {
   const style = typeof input.options?.style === "string" ? input.options.style : undefined;
-  const siteName = typeof input.options?.site_name === "string" ? input.options.site_name : undefined;
   const goal = typeof input.options?.goal === "string" ? input.options.goal : undefined;
   const base = input.mode === "contextual" && input.textOutput ? input.textOutput : input.topicTitle;
   const details = [
     base,
     input.topicDescription ? input.topicDescription : null,
-    siteName ? `Brand/site: ${siteName}` : null,
     goal ? `Editorial goal: ${goal}` : null,
     style ? `Style: ${style}` : null,
     "Create a professional hero image suitable for editorial publication and social reuse.",

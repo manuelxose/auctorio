@@ -203,14 +203,16 @@ async function sourceItemLedger(tenantId: string, sourceItemId: string): Promise
 
 /** Source facts already stored on the project's topic (source-item projects), as ledger entries. */
 async function projectFactLedger(tenantId: string, projectId: string): Promise<{ facts: LedgerFact[]; groups: number }> {
-  const project = await prisma.contentProject.findFirst({ where: { id: projectId, tenantId }, select: { topicId: true } });
+  const project = await prisma.contentProject.findFirst({ where: { id: projectId, tenantId }, select: { topicId: true, title: true } });
   if (!project?.topicId) return { facts: [], groups: 0 };
-  const rows = await prisma.fact.findMany({ where: { tenantId, topicId: project.topicId, sourceType: { not: "manual" } }, orderBy: { createdAt: "desc" }, take: 6 });
+  // Listing sources (htmllist, imdb) were stored as "manual": a fact that names its source is evidence whatever its type.
+  const rows = await prisma.fact.findMany({ where: { tenantId, topicId: project.topicId, OR: [{ sourceType: { not: "manual" } }, { sourceRef: { not: null } }] }, orderBy: { createdAt: "desc" }, take: 6 });
   const evidence = rows.flatMap((row) =>
     row.content
       .split(/(?<=[.!?])\s+/)
       .map((sentence) => sentence.trim())
-      .filter((sentence) => sentence.length >= 30)
+      // A sentence that only repeats the title states nothing.
+      .filter((sentence) => sentence.length >= 30 && sentence.split(project.title).join("").trim())
       .slice(0, 15)
       .map((title) => ({ title, url: row.sourceRef ?? null, sourceType: row.sourceType })),
   );

@@ -7,6 +7,7 @@
     "build": "tsc -p tsconfig.json",
     "build:studio": "npm --prefix apps/studio-web run build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "ts-node scripts/assert-test-db.ts",
     "test": "npx prisma migrate deploy && npm run build && npm run build:studio && node --test --test-concurrency=1 dist/tests/**/*.test.js",
     "test:e2e": "playwright test --config e2e/playwright.config.ts",
     "seo:smoke": "ts-node scripts/seo-smoke.ts",

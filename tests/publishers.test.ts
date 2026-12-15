@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import type { ContentProject, ContentVersion, Site } from "@prisma/client";
-import { getPublisher } from "../src/studio/publishers";
+import { getPublisher, pageHasTitle } from "../src/studio/publishers";
 import type { PublisherContext } from "../src/studio/types";
 
 const ENV_KEYS = [
@@ -1032,3 +1032,39 @@ test("guiatv does not retry the non-idempotent draft creation", async () => {
   }
 });
 
+test("guiatv verification resolves site-relative links against the site base URL", async () => {
+  const server = await createMockServer((_req, res) => {
+    res.statusCode = 200;
+    res.setHeader("content-type", "text/html");
+    res.end("<html><head><title>Guia</title></head><body>ok</body></html>");
+  });
+  try {
+    const context = buildContext("guiatv", { site: { ...buildContext("guiatv").site, baseUrl: server.url } });
+    const publisher = getPublisher(context.site);
+    const relative = await publisher.verifyPublication!(context, null, "/guias/proyecto-test", "Guia");
+    assert.deepEqual(relative, { ok: true, detail: "http_accessible_and_title_present" });
+    const absolute = await publisher.verifyPublication!(context, null, `${server.url}/guias/otra`, "Guia");
+    assert.equal(absolute.ok, true);
+    assert.deepEqual(server.requests.map((r) => r.path), ["/guias/proyecto-test", "/guias/otra"]);
+  } finally {
+    await server.close();
+  }
+});
+
+test("publication verification needs the article title, not just any <title> tag", async () => {
+  assert.equal(pageHasTitle("<title>Tom &amp; Jerry: &quot;guía&quot;</title>", 'Tom & Jerry: "Guía"'), true);
+  assert.equal(pageHasTitle("<h1>Dónde ver   la <em>Vuelta</em></h1>", "Donde ver la Vuelta"), true);
+  assert.equal(pageHasTitle("<title>Canales</title>", ""), false);
+
+  const server = await createMockServer((_req, res) => {
+    res.setHeader("content-type", "text/html");
+    res.end("<html><head><title>Todos los canales</title></head><body>ok</body></html>");
+  });
+  try {
+    const context = buildContext("guiatv", { site: { ...buildContext("guiatv").site, baseUrl: server.url } });
+    const verdict = await getPublisher(context.site).verifyPublication!(context, null, "/editorial/borrada", "Canales infantiles en TDT");
+    assert.deepEqual(verdict, { ok: false, detail: "title_not_found_on_page" });
+  } finally {
+    await server.close();
+  }
+});

@@ -35,6 +35,6 @@ test("buildImagePrompt adds editorial image guidance", () => {
     },
   });
 
-  assert.match(prompt, /TecnoRia/);
+  assert.doesNotMatch(prompt, /TecnoRia/, "image models paint the site name into the picture");
   assert.match(prompt, /editorial publication/);
 });

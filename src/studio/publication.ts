@@ -5,7 +5,7 @@ import { fetchTenantUrl } from "../infrastructure/scraping";
 import { getNumberEnv } from "../shared/utils/env";
 import { getLatestVersion, getProjectById, getSiteById, updateProjectStatus } from "./repository";
 import { writeAudit, type AuditEntryInput } from "./audit";
-import { getPublisher } from "./publishers";
+import { getPublisher, pageHasTitle } from "./publishers";
 import { recordWebsitePublishFailure, resetWebsitePublishCircuit } from "./automation";
 import { isWebsiteDestinationDisconnected } from "./connectors/installation";
 import { notifyOperators } from "./notifications";
@@ -634,11 +634,8 @@ export async function verifyWebsitePublication(tenantId: string, publicationId: 
       const response = await fetchTenantUrl(publication.externalUrl, {
         signal: AbortSignal.timeout(Math.max(5_000, getNumberEnv("PUBLISH_VERIFY_TIMEOUT_MS", 10_000))),
       });
-      const body = await response.text();
-      const titlePresent =
-        body.toLowerCase().includes(expectedTitle.toLowerCase().slice(0, 40)) || body.toLowerCase().includes("<title");
-      ok = response.ok && titlePresent;
-      detail = ok ? "http_accessible_and_title_present" : `http_${response.status}`;
+      ok = response.ok && pageHasTitle(await response.text(), expectedTitle);
+      detail = ok ? "http_accessible_and_title_present" : response.ok ? "title_not_found_on_page" : `http_${response.status}`;
     }
   } catch (error) {
     ok = false;

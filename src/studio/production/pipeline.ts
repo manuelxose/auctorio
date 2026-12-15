@@ -26,7 +26,7 @@ import {
 import { generateSocialForPlanItem } from "../editorial-plan";
 import { resolveClusterSite } from "../editorial-engine/cluster-production";
 import { ensurePlanItemProject, slotOrNow } from "./plan-item";
-import { getOrCreatePolicy } from "../automation";
+import { getOrCreatePolicy, pauseIfProviderOutOfBalance } from "../automation";
 import { pageKey } from "../seo-intelligence/detect";
 import { createPublication } from "../publication";
 import { productionStages } from "./stages";
@@ -430,6 +430,7 @@ async function executeProductionJob(jobId: string, options: { now?: Date } = {})
     if (job.operationId) {
       await failOperation(job.operationId, { errorCode: code, errorSummary: message, retryable: stop ? false : classified.retryable, phase: currentStage });
     }
+    await pauseIfProviderOutOfBalance(job.tenantId, "text", message);
     await syncPlanItem(job, "failed");
     await writeAudit({ tenantId: job.tenantId, action: "production.job.failed", entityType: "production_job", entityId: job.id, metadata: { stage: currentStage, errorCode: code } });
     structuredEvent("production.job.failed", { jobId: job.id, stage: currentStage, errorCode: code }, "warn");

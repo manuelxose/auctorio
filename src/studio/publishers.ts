@@ -4,6 +4,7 @@ import path from "node:path";
 import type { ContentImage, ContentProject, ContentVersion, Site } from "@prisma/client";
 import { fetchJson, fetchWithTimeout } from "../shared/utils/http";
 import { getBooleanEnv, getEnv, getNumberEnv, getPublicBaseUrl } from "../shared/utils/env";
+import { normalizeText } from "../shared/utils/text";
 import type {
   PublicationTargetStatus,
   PublishResult,
@@ -67,6 +68,13 @@ function redactRemoteBody(text: string): string {
     .slice(0, 200);
 }
 
+/** Whether the page text (entities decoded, accents and spacing ignored) carries the article title. */
+export function pageHasTitle(html: string, expectedTitle: string): boolean {
+  const normalize = (value: string) => normalizeText(value.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+  const title = normalize(expectedTitle).slice(0, 40);
+  return title.length > 0 && normalize(load(html).root().text()).includes(title);
+}
+
 /**
  * Shared post-publish verification helper: GET the external URL and check
  * HTTP accessibility plus that the page carries the expected title. Never
@@ -75,9 +83,12 @@ function redactRemoteBody(text: string): string {
 async function verifyPublicationByHttpGet(
   url: string,
   expectedTitle: string,
+  siteBaseUrl: string | null | undefined,
 ): Promise<{ ok: boolean; detail: string }> {
   try {
-    const response = await fetchWithTimeout(url, {
+    // Destinations such as GuiaTV return a site-relative link (/guias/<slug>).
+    const absoluteUrl = new URL(url, siteBaseUrl || undefined).toString();
+    const response = await fetchWithTimeout(absoluteUrl, {
       method: "GET",
       timeoutMs: getNumberEnv("PUBLISH_VERIFY_TIMEOUT_MS", 10_000),
       retries: 0,
@@ -85,16 +96,7 @@ async function verifyPublicationByHttpGet(
     if (!response.ok) {
       return { ok: false, detail: `http_${response.status}` };
     }
-    const text = await response.text();
-    const normalizedTitle = expectedTitle
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .slice(0, 40);
-    const normalizedBody = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const titlePresent =
-      normalizedTitle.length > 0 && (normalizedBody.includes(normalizedTitle) || /<title[^>]*>/i.test(text));
-    return titlePresent
+    return pageHasTitle(await response.text(), expectedTitle)
       ? { ok: true, detail: "http_accessible_and_title_present" }
       : { ok: false, detail: "title_not_found_on_page" };
   } catch (error) {
@@ -668,13 +670,13 @@ class GuiaTvPublisher implements PublisherAdapter {
   }
 
   async verifyPublication(
-    _context: PublisherContext,
+    context: PublisherContext,
     externalId: string | null,
     externalUrl: string | null,
     expectedTitle: string,
   ): Promise<{ ok: boolean; detail: string }> {
     if (externalUrl) {
-      return verifyPublicationByHttpGet(externalUrl, expectedTitle);
+      return verifyPublicationByHttpGet(externalUrl, expectedTitle, context.site.baseUrl);
     }
     if (!externalId) {
       return { ok: false, detail: "missing_external_id_and_url" };
@@ -919,7 +921,7 @@ class TecnoriaPublisher implements PublisherAdapter {
     expectedTitle: string,
   ): Promise<{ ok: boolean; detail: string }> {
     if (externalUrl) {
-      const direct = await verifyPublicationByHttpGet(externalUrl, expectedTitle);
+      const direct = await verifyPublicationByHttpGet(externalUrl, expectedTitle, context.site.baseUrl);
       if (direct.ok) {
         return direct;
       }

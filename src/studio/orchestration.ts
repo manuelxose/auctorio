@@ -531,7 +531,12 @@ export async function retryImageGeneration(tenantId: string, contentImageId: str
     throw new Error("topic_not_found");
   }
 
-  const version = await findVersionByImageId(tenantId, contentImageId);
+  // Only the hero is linked from its version; a body image carries its version and slot in the hash.
+  const inline = parseInlineImageHash(image.dedupeHash);
+  const version = inline
+    ? await prisma.contentVersion.findFirst({ where: { id: inline.versionId, tenantId }, include: { project: { include: { site: true } } } })
+    : await findVersionByImageId(tenantId, contentImageId);
+  const headings = inline ? h2Headings(version?.bodyHtml ?? "") : [];
 
   await prisma.contentImage.update({
     where: { id: contentImageId },
@@ -565,10 +570,15 @@ export async function retryImageGeneration(tenantId: string, contentImageId: str
     contentImageId,
     mode: image.textId ? "contextual" : "independent",
     textId: image.textId ?? undefined,
+    // Same options as the first request, so a retry keeps the site's image style.
     options: {
+      ...asRecord(version?.project.metadata),
       site_id: version?.project.siteId ?? undefined,
       goal: version?.project.goal ?? undefined,
+      site_name: version?.project.site?.name ?? undefined,
       promptPresetVersionId: image.promptPresetVersionId ?? undefined,
+      ...(inline && version ? { image_role: "inline", section: headings[headingIndexForSlot(inline.slot, headings.length)] ?? version.title ?? version.project.title } : {}),
+      ...(version ? await visualImageOptions(version.project.siteId, inline ? "body" : "cover") : {}),
     },
   });
 
