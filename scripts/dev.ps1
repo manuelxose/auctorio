@@ -57,6 +57,12 @@ if ($LASTEXITCODE -ne 0) { throw 'No se pudieron aplicar las migraciones.' }
 npx prisma generate
 # On Windows another node process (worker, test run) can lock the query engine; the JS client is still regenerated.
 if ($LASTEXITCODE -ne 0) { Write-Warning 'prisma generate no pudo reemplazar el motor (bloqueado por otro proceso node); se continua.' }
+# Dev auto-login (STUDIO_DEV_AUTOLOGIN_* in .env): re-provision that account so a wiped DB never brings the login page back.
+if ((Get-Content .env -Raw) -match '(?m)^STUDIO_DEV_AUTOLOGIN_PASSWORD=\S') {
+  $env:TS_NODE_TRANSPILE_ONLY = 'true'
+  node --env-file=.env node_modules/ts-node/dist/bin.js scripts/qa-visual-login.ts
+  if ($LASTEXITCODE -ne 0) { Write-Warning 'No se pudo preparar la cuenta de auto-login; tendras que entrar con credenciales.' }
+}
 
 $processes = @()
 $env:TS_NODE_TRANSPILE_ONLY = 'true'
