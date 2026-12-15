@@ -1818,8 +1818,8 @@ html[data-theme='dark'] {
   .au-crumbs { display: none; }
 }
 
-/* Phone: compact header, sidebar becomes a drawer, copilot goes full screen */
-@media (max-width: 860px) {
+/* Tablet and phone: compact header, sidebar becomes a drawer (isPhone() in app-shell matches this) */
+@media (max-width: 1199px) {
   .au-shell, .au-shell.is-collapsed {
     --au-sb-w: 0px;
     grid-template-columns: minmax(0, 1fr);
@@ -1854,6 +1854,10 @@ html[data-theme='dark'] {
   .au-shell.is-collapsed .au-sb__item[data-tip]::after { display: none; }
   .au-shell.is-collapsed .au-sb__sub { display: flex; }
   .au-shell .au-sb__copilot .au-kbd { display: none; }
+}
+
+/* Phone: copilot goes full screen */
+@media (max-width: 860px) {
   .au-copilot { top: 0; width: 100vw; z-index: 70; }
   .au-shell.has-copilot .au-backdrop--copilot { display: none; }
   .au-content { padding: var(--au-s4) var(--au-s3) 48px; }

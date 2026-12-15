@@ -23,6 +23,8 @@ const SITE_OR_DEFAULT = new Set([
   // Wizard drafts (and their discovery/verification operations) get a site only on activation; until then
   // they must stay reachable from the active site.
   "ConnectorInstallation", "Operation",
+  // Workspace-wide alerts (siteId null) must reach the bell whatever site is active.
+  "Notification",
 ]);
 const SITE_SCOPED = new Set(
   Prisma.dmmf.datamodel.models

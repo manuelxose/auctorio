@@ -40,7 +40,7 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
       [class.au-shell--admin]="adminMode()"
       [class.au-shell--solo]="solo()"
       *ngIf="!loading; else bootState"
-      [class.is-collapsed]="collapsed()"
+      [class.is-collapsed]="collapsed() && !isPhone()"
       [class.has-copilot]="copilot.open()"
       [class.is-drawer-open]="drawerOpen()"
     >
@@ -169,16 +169,6 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
           >
             <app-icon name="message"></app-icon>
           </button>
-          <a
-            class="au-icon-button au-top__jobs"
-            routerLink="/studio/activity"
-            [attr.aria-label]="jobsLabel"
-            [title]="jobsLabel"
-          >
-            <app-icon name="activity"></app-icon>
-            <span class="au-top__count" *ngIf="activeJobs > 0" aria-hidden="true">{{ activeJobs > 99 ? '99+' : activeJobs }}</span>
-            <span class="au-top__flag" *ngIf="failedJobs > 0 && activeJobs === 0" aria-hidden="true"></span>
-          </a>
           <button
             class="au-icon-button au-top__jobs"
             type="button"
@@ -198,6 +188,11 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
                 {{ 'Notificaciones' | t }}
                 <a class="au-link au-link--sm" routerLink="/studio/notifications" (click)="bellMenu.hide()">{{ 'Ver todas' | t }}</a>
               </div>
+              <!-- Background jobs live here too: one alert entry point in the header -->
+              <a class="au-menu__item" routerLink="/studio/activity" (click)="bellMenu.hide()">
+                <app-icon name="activity"></app-icon>{{ jobsLabel }}
+              </a>
+              <div class="au-menu__sep" role="separator"></div>
               <button
                 class="au-menu__item"
                 type="button"
@@ -616,7 +611,7 @@ export class AppShellComponent implements OnInit, OnDestroy {
     if (!isPlatformBrowser(this.platformId)) return;
     const stored = localStorage.getItem(COLLAPSE_KEY);
     this.collapsed.set(stored === '1');
-    this.phoneQuery = window.matchMedia('(max-width: 860px)');
+    this.phoneQuery = window.matchMedia('(max-width: 1199px)');
     this.isPhone.set(this.phoneQuery.matches);
     this.phoneQuery.addEventListener('change', this.onPhoneChange);
     // The assistant opens only when the person left it open; it never takes the width by default.

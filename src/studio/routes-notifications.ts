@@ -17,7 +17,7 @@ import {
 } from "./notifications";
 import { publishEvent } from "./events";
 
-const CATEGORIES = ["publication", "connection", "generation", "editorial", "automation", "system", "all"] as const;
+const CATEGORIES = ["operations", "publication", "connection", "generation", "editorial", "automation", "system", "all"] as const;
 
 export function registerNotificationRoutes(fastify: FastifyInstance) {
   fastify.get("/v2/notifications", async (request, reply) => {
@@ -36,6 +36,7 @@ export function registerNotificationRoutes(fastify: FastifyInstance) {
       category: query.category,
       archived: query.archived === "true",
       siteId: query.siteId,
+      userId: context.userId,
     });
     return reply.send(result);
   });
@@ -78,6 +79,7 @@ export function registerNotificationRoutes(fastify: FastifyInstance) {
       return badRequest(reply, `category must be one of: ${CATEGORIES.join(", ")}`);
     }
     const result = await markAllNotificationsRead(context.tenantId, body.category);
+    await publishEvent({ tenantId: context.tenantId, type: "notification.read", payload: { all: true } });
     return reply.send(result);
   });
 
@@ -93,6 +95,8 @@ export function registerNotificationRoutes(fastify: FastifyInstance) {
     const body = parseBody<{ archived?: boolean }>(request);
     try {
       const updated = await archiveNotification(context.tenantId, id, body.archived !== false);
+      // Archiving changes the unread count, so the bell refreshes like on read.
+      await publishEvent({ tenantId: context.tenantId, type: "notification.read", payload: { notificationId: id } });
       return reply.send(updated);
     } catch (error) {
       if (error instanceof Error && error.message === "notification_not_found") {

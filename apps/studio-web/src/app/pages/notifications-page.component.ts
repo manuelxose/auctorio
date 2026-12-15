@@ -15,6 +15,7 @@ registerLocaleData(localeEs);
 
 const CATEGORY_TABS: Array<{ id: string; label: string }> = [
   { id: 'all', label: 'Todas las categorías' },
+  { id: 'operations', label: 'Operaciones' },
   { id: 'system', label: 'Sistema' },
   { id: 'publication', label: 'Publicaciones' },
   { id: 'connection', label: 'Conexiones' },
@@ -229,6 +230,7 @@ export class NotificationsPageComponent implements OnInit, OnDestroy {
       next: (updated) => {
         this.preferences = this.preferences.map((entry) => (entry.category === updated.category ? updated : entry));
         this.savingPreferences.delete(preference.category);
+        this.refreshSilently();
       },
       error: () => {
         input.checked = preference.enabled;

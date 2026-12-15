@@ -172,6 +172,8 @@ html[data-theme='dark'] .au-app {
   box-shadow: none;
 }
 .au-shell--solo .au-top { padding-left: var(--au-s6); }
+.au-top__brand,
+.au-top__search { flex-shrink: 0; }
 .au-top__brand { gap: 10px; padding: 0 var(--au-s1); font: 400 21px/1 var(--au-serif); letter-spacing: -0.01em; }
 .au-top__site,
 .au-top__search {
@@ -392,20 +394,34 @@ html[data-theme='dark'] .au-app {
   .au-top__search span,
   .au-top__search .au-kbd { display: none; }
 }
-@media (max-width: 1199px) {
+/* Up to 1440px the area tabs need the room: icon-only brand and "new" button */
+@media (max-width: 1439px) {
   .au-top__brand span { display: none; }
   .au-top__new { width: 36px; padding: 0; justify-content: center; }
   .au-top__new-label { display: none; }
+}
+@media (max-width: 1199px) {
   .au-copilot { top: var(--au-topnav-h); height: auto; background: var(--au-surface-pop); border-left: 0; box-shadow: var(--au-shadow-float); }
   .au-content { padding: var(--au-s6) var(--au-s6) 56px; }
-}
-@media (max-width: 860px) {
+  /* The copilot floats here (styles.css), so it must not keep its grid column */
+  .au-shell.has-copilot { --au-cp-w: 0px; }
+  /* Below 1200px the area tabs do not fit the header: the sidebar becomes a drawer
+     (isPhone() in app-shell uses the same breakpoint). The base rules above override styles.css. */
+  .au-shell,
+  .au-shell.au-shell--workspace,
+  .au-shell.is-collapsed { --au-sb-w: 0px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'top' 'main'; }
   .au-top { padding: 0 var(--au-s2); }
   .au-areas { display: none; }
   .au-top__site { margin-left: 0; }
   .au-sb,
-  .au-shell--workspace .au-sb { top: 0; height: 100vh; padding-top: var(--au-s4); background: var(--au-surface-pop); border-right: 0; box-shadow: var(--au-shadow-pop); }
+  .au-shell--workspace .au-sb { position: fixed; top: 0; height: 100vh; padding-top: var(--au-s4); background: var(--au-surface-pop); border-right: 0; box-shadow: var(--au-shadow-pop); }
   .au-icon-button { width: 44px; height: 44px; }
+}
+/* Narrow phones: settings stays reachable from the drawer (Configuración) */
+@media (max-width: 480px) {
+  .au-top__settings { display: none; }
+}
+@media (max-width: 860px) {
   .au-copilot { top: 0; }
   .au-content { padding: var(--au-s4) var(--au-s4) 48px; }
 }
