@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import sharp from "sharp";
 import { stripImageMetadata } from "../src/infrastructure/storage/image-processing";
 import { parseYoutubeOrganic } from "../src/infrastructure/seo/dataforseo";
-import { infographicPrompt, infographicSection, insertYoutube, imageStylePrompt, readVisualSettings, youtubeCandidates } from "../src/studio/editorial-engine/visuals";
+import { colorName, imageScenePrompt, NEUTRAL_SCENE, infographicPrompt, infographicSection, inlineImagePrompt, insertYoutube, imageStylePrompt, readImageScene, readVisualSettings, youtubeCandidates } from "../src/studio/editorial-engine/visuals";
 import { resolveArticleTargets, resolveVisualSettings } from "../src/studio/editorial-engine/structure";
 import { inlineAlt } from "../src/studio/inline-images";
 import { comparesOptions } from "../src/studio/editorial-engine/quality-checklist";
@@ -49,6 +49,44 @@ test("M6 infographic: only a section with steps or a comparison qualifies", () =
   assert.deepEqual(infographicSection(body), { index: 1, heading: "Cómo sintonizar", text: "Pulsa Menú · Busca canales" });
   assert.equal(infographicSection("<h2>A</h2><p>b</p>"), null);
   assert.match(infographicPrompt("Cómo sintonizar", "Pulsa Menú · Busca canales", "es"), /^Editorial infographic[\s\S]*Pulsa Menú[\s\S]*Spanish/);
+});
+
+test("body images name a section only when it can be depicted", () => {
+  assert.match(inlineImagePrompt("Cómo sintonizar"), /illustrates the section "Cómo sintonizar"/);
+  for (const section of ["Conclusión", "Conclusiones", "Preguntas frecuentes sobre el Club Kid", "FAQ"]) {
+    const prompt = inlineImagePrompt(section);
+    assert.ok(!prompt.includes(section), section);
+    assert.match(prompt, /one real object or place.*No text/);
+  }
+});
+
+test("M6 colours: a hex code becomes a word, so the model cannot paint it", () => {
+  const named = { "#1ed760": "green", "#121212": "black", "#ffffff": "white", "#808080": "grey", "#ff0000": "red", "#ff0040": "pink", "#ff8800": "orange", "#ffee00": "yellow", "#0055ff": "blue", "#8000ff": "purple", "#00cccc": "turquoise" };
+  for (const [hex, name] of Object.entries(named)) assert.equal(colorName(hex), name, hex);
+});
+
+test("M6 scene: abstract sections are not named, and only a plain sentence is accepted", () => {
+  assert.match(imageScenePrompt("Crawlers", "<p>Arañas en un edificio</p>", "De qué trata"), /section: De qué trata[^]*Arañas en un edificio/);
+  for (const section of ["Fuentes", "Lecturas recomendadas", "Preguntas frecuentes", null]) {
+    assert.match(imageScenePrompt("Crawlers", "", section), /one detail of the subject/);
+  }
+  const scene = "A dim apartment corridor with cobwebs on the ceiling and one flickering lamp.";
+  assert.equal(readImageScene(`"${scene}"`), scene);
+  for (const bad of ["", "ok", '{"title":"Crawlers, la película de terror del año"}', "<h1>Crawlers, la película de terror</h1>", "x".repeat(500)]) {
+    assert.equal(readImageScene(bad), null);
+  }
+});
+
+test("scene: clapperboards, posters, masks and cartoon figures are refused", () => {
+  for (const bad of [
+    "A masked figure in a red and blue suit clings to a brick wall in a New York alley at dusk.",
+    "A close-up of a weathered film camera viewfinder and a clapperboard on a wooden table in Madrid.",
+    "A Spanish living room today, a blue animated cat figure on a sofa beside a bowl of popcorn.",
+    "A close-up of a small clay stop-motion sheep standing beside a carved pumpkin on wet grass.",
+    "A dim cinema lobby with a framed movie poster and a velvet rope under warm light.",
+  ]) assert.equal(readImageScene(bad), null, bad);
+  assert.equal(readImageScene("A man in a dark suit waits on a stone bridge in a Spanish town at dusk."), "A man in a dark suit waits on a stone bridge in a Spanish town at dusk.");
+  assert.equal(readImageScene(NEUTRAL_SCENE), NEUTRAL_SCENE);
 });
 
 test("M6 YouTube: parsed from the SERP, channel filter, one no-JS figure before the second H2", () => {

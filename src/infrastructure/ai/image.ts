@@ -149,7 +149,6 @@ async function downloadBytesRobust(url: string): Promise<{ bytes: Buffer; conten
       continue;
     }
 
-    const declaredType = String(response.headers.get("content-type") || "").toLowerCase();
     const buffer = Buffer.from(await response.arrayBuffer());
     if (buffer.length === 0) {
       lastError = new ImageDownloadError({
@@ -169,19 +168,12 @@ async function downloadBytesRobust(url: string): Promise<{ bytes: Buffer; conten
       });
     }
 
+    // The signature decides: SiliconFlow serves Z-Image files as binary/octet-stream.
     const sniffed = sniffImageType(buffer);
     if (!sniffed) {
       throw new ImageDownloadError({
         code: "image_download_invalid_content",
         message: `Image download returned unrecognized content (signature check failed). Provider: siliconflow. Stage: asset_download.`,
-        retryable: false,
-        attempts: attempt + 1,
-      });
-    }
-    if (declaredType && !declaredType.startsWith("image/")) {
-      throw new ImageDownloadError({
-        code: "image_download_invalid_content",
-        message: `Image download returned non-image content type "${declaredType}". Provider: siliconflow. Stage: asset_download.`,
         retryable: false,
         attempts: attempt + 1,
       });

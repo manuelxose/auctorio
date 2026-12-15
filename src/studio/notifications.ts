@@ -101,18 +101,22 @@ export async function notify(input: NotificationInput): Promise<NotificationView
       where: { tenantId_dedupeKey: { tenantId: input.tenantId, dedupeKey: input.dedupeKey } },
     });
     if (existing) {
+      // Checks re-raise an ongoing failure every few minutes: an archived alert only comes back after a quiet gap.
+      const lastSeenAt = new Date();
+      const recurred = lastSeenAt.getTime() - existing.lastSeenAt.getTime() >= (input.dedupeWindowMs ?? 0);
       // Alert cooldown: suppress repeated alerts inside the dedupe window
       // instead of re-surfacing the same notification every tick.
       if (input.dedupeWindowMs) {
         const since = Date.now() - input.dedupeWindowMs;
         if (existing.createdAt.getTime() >= since) {
+          await prisma.notification.update({ where: { id: existing.id }, data: { lastSeenAt } });
           structuredEvent("notification.suppressed", { dedupeKey: input.dedupeKey, notificationId: existing.id });
           return null;
         }
       }
       const updated = await prisma.notification.update({
         where: { id: existing.id },
-        data: { ...data, readAt: null },
+        data: { ...data, readAt: null, lastSeenAt, ...(recurred ? { archivedAt: null } : {}) },
       });
       structuredEvent("notification.deduped", { notificationId: updated.id, dedupeKey: input.dedupeKey });
       return toView(updated);

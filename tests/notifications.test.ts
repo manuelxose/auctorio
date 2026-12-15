@@ -49,6 +49,28 @@ test("notifications dedupe per tenant + dedupe key and update in place", async (
   assert.equal(total, 1);
 });
 
+test("an archived alert stays archived while the failure is ongoing and returns when it recurs", async () => {
+  const tenantId = await createTenant();
+  const hour = 3_600_000;
+  const raise = () => notify({ tenantId, category: "operations", title: "Stuck", message: "m", dedupeKey: "stuck.1", dedupeWindowMs: hour });
+  const ago = (ms: number) => new Date(Date.now() - ms);
+  const { id } = (await raise())!;
+  const row = () => prisma.notification.findUniqueOrThrow({ where: { id } });
+
+  await archiveNotification(tenantId, id, true);
+  await prisma.notification.update({ where: { id }, data: { lastSeenAt: ago(hour / 2) } });
+  assert.equal(await raise(), null, "suppressed inside the window");
+  assert.ok(Date.now() - (await row()).lastSeenAt.getTime() < hour / 4, "a suppressed repeat still counts as seen");
+
+  await prisma.notification.update({ where: { id }, data: { createdAt: ago(48 * hour), lastSeenAt: ago(2 * 60_000) } });
+  await raise();
+  assert.ok((await row()).archivedAt, "ongoing failure stays archived");
+
+  await prisma.notification.update({ where: { id }, data: { lastSeenAt: ago(2 * hour) } });
+  await raise();
+  assert.equal((await row()).archivedAt, null, "a new failure after a quiet gap is visible again");
+});
+
 test("notification bodies never contain secrets or raw provider responses", async () => {
   const tenantId = await createTenant();
   await notify({

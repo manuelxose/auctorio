@@ -22,6 +22,7 @@ import { listCalendarEvents } from "../src/studio/calendar";
 import { archiveProject } from "../src/studio/projects";
 import { listSiteSocialContent } from "../src/studio/social";
 import { registerStudioRoutes } from "../src/studio/routes";
+import { prepareManualInput } from "../src/studio/production/plan-item";
 import { runVersionQaV2 } from "../src/studio/qa";
 import { FakeWriter } from "./support/fake-editorial-writer";
 
@@ -418,6 +419,21 @@ test("M2: a source-item project's stored facts reach the ledger, so its rewrite 
   }
 });
 
+test("a listing card stored as a manual fact reaches the ledger when it names its source", async () => {
+  const f = await fixture();
+  const topic = await prisma.topic.create({ data: { tenantId: f.tenantId, title: "Crawlers (Arácnidos)" } });
+  const card = "4 de diciembre de 2026 | 1h 51min | Biopic, Música Dirigida por Damiano Michieletto";
+  const fact = (content: string, sourceRef: string | null) => ({ tenantId: f.tenantId, topicId: topic.id, sourceType: "manual" as const, sourceRef, content, contentHash: `${f.tenantId}-${content.length}` });
+  await prisma.fact.createMany({ data: [fact(card, "https://listings.example/crawlers"), fact("Crawlers (Arácnidos) Crawlers (Arácnidos)", "https://titles.example/crawlers"), fact("Nota interna del editor sin ninguna fuente que la respalde", null)] });
+  const project = await prisma.contentProject.create({ data: { tenantId: f.tenantId, siteId: f.siteId, topicId: topic.id, title: "Crawlers (Arácnidos)", brief: "Crawlers (Arácnidos)", status: "draft" } });
+  try {
+    const input = await prepareManualInput(f.tenantId, { title: project.title, brief: project.brief, siteId: f.siteId, projectId: project.id }, { language: "es" });
+    assert.deepEqual(input.ledgerFacts.map((entry) => entry.statement), [card]);
+  } finally {
+    await cleanup(f.tenantId);
+  }
+});
+
 test("M3: an autopilot plan item that passes the single gate schedules itself in its slot", async () => {
   const f = await fixture();
   fakeImageQueue();
@@ -557,6 +573,22 @@ test("a guide that comes back well under the minimum gets one expand pass, and t
     assert.match(prompts[1], /has only \d+ words in the article body/);
     const version = await prisma.contentVersion.findFirstOrThrow({ where: { tenantId: f.tenantId, projectId: run.job.projectId! } });
     assert.match(version.bodyHtml ?? "", /Más detalle/);
+  } finally {
+    await cleanup(f.tenantId);
+  }
+});
+
+test("a text provider without balance pauses the site's automation", async () => {
+  const f = await fixture();
+  fakeImageQueue();
+  try {
+    const policy = await prisma.automationPolicy.create({ data: { tenantId: f.tenantId, siteId: f.siteId, mode: "assisted", enabled: true } });
+    setArticleWriterFactory(() => ({ generate: async () => { throw new Error('http_error status=402 body={"error":{"message":"Insufficient Balance"}}'); } }));
+    const { job } = await startProduction(f.tenantId, { kind: "plan_item", planItemId: f.itemId }, { wait: true });
+    assert.equal(job.status, "failed");
+    const paused = await prisma.automationPolicy.findUniqueOrThrow({ where: { id: policy.id } });
+    assert.equal(paused.state, "paused");
+    assert.equal(paused.pausedReason, "El proveedor de texto no tiene saldo");
   } finally {
     await cleanup(f.tenantId);
   }
