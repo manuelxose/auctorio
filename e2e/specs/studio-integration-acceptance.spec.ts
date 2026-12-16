@@ -658,7 +658,7 @@ test('new navigation retains social settings, workspace audit and paginated Adva
   await expect(page.getByRole('row').filter({ hasText: 'Acceptance website' })).toContainText('Verification: ready');
   await page.getByRole('link', { name: 'Ajustes de redes', exact: true }).click();
   await expect(page).toHaveURL(/settings\/social/);
-  await expect(page.locator('.workspace-location')).toHaveText('Auctorio / Configuración / Conexiones');
+  await expect(page.getByRole('heading', { name: 'Redes', level: 1 })).toBeVisible();
   await page.getByRole('link', { name: 'Auditoría', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Auditoría' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Historial de auditoría' })).toBeVisible();

@@ -4,19 +4,24 @@ import { generateStructured, StructuredOutputError, type StructuredGenerationAtt
 import type { TextProvider } from "../infrastructure/ai/text";
 import { arr, bool, obj, optNul, optionalString, str, type SchemaDef } from "../shared/schema";
 import { structuredEvent } from "../shared/utils/logger";
-import { computeTextCost } from "./cost-budgets";
+import { getImageProvider, type ImageProvider } from "../infrastructure/ai/image";
+import { saveImageAsset } from "../infrastructure/storage/local-storage";
+import { stripImageMetadata } from "../infrastructure/storage/image-processing";
+import { getNumberEnv } from "../shared/utils/env";
+import { computeTextCost, evaluateAiSpend, recordAiSpend } from "./cost-budgets";
+import { buildAssetPublicUrl } from "./orchestration";
 import {
   assertSocialTextEditable, brandAccent, deriveDimensions, findPublishedArticleUrl, parseGeneratedSocial,
-  INTENT_HINTS, saveRevision, scheduleApprovedSocial, socialAssetUrlForVersion, STALE_CLAIM_MS, toPlainText, type GeneratedSocialPiece,
+  INTENT_HINTS, REGENERATE_PARTS, saveRevision, scheduleApprovedSocial, socialAssetUrlForVersion, STALE_CLAIM_MS, toPlainText, type GeneratedSocialPiece,
 } from "./social";
 import { checkSocialBudget, recordSocialSpend } from "./social-budget";
 import { recordDecision } from "./social-decisions";
 import { getChannelPolicy, isEmergencyStopped } from "./social-policy";
 import {
-  composeSocialPrompt, exampleVariables, oneLine, PromptRuleError, renderSocialPrompt, renderSocialTemplate, resolveSocialPrompt, surfaceForFormat,
+  composeSocialPrompt, exampleVariables, getSocialSurface, oneLine, PromptRuleError, renderSocialPrompt, renderSocialTemplate, resolveSocialPrompt, surfaceForFormat,
   validateSocialTemplate, type ResolvedSocialPrompt, type SocialSurface,
 } from "./social-prompts";
-import { checkSocialPost, FIXABLE_CHECKS, normalizeText, textSimilarity } from "./social-quality";
+import { checkSocialPost, FIXABLE_CHECKS, normalizeText, requiresImage, textSimilarity } from "./social-quality";
 import { renderSlideImages } from "./social-slides";
 import { getSiteSocialSettings } from "./social-settings";
 import { resolveSocialStrategy } from "./social-strategy";
@@ -35,6 +40,8 @@ export type GenerateSocialOptions = {
   reason: "generated" | "regenerated";
   /** Test seam: the provider every call of this run uses. */
   providerOverride?: TextProvider;
+  /** Test seam: the provider of the one image a post may get. */
+  imageProviderOverride?: ImageProvider;
 };
 
 // ---------------------------------------------------------------- output shapes
@@ -269,6 +276,34 @@ async function recentBodies(post: LoadedPost): Promise<string[]> {
 
 // ---------------------------------------------------------------- generation
 
+/** Formats that draw their own slides never ask for a separate picture. */
+const DRAWS_OWN_SLIDES = new Set<SocialContentType>(["instagram_carousel", "facebook_post"]);
+
+/**
+ * One picture for a post that has none, on the path article images use: the image budget before, the spend recorded after.
+ * Never throws: a failure comes back as the reason, and the post stays a draft the quality check already explains.
+ */
+async function generatePostImage(ctx: PostContext, imageStyle: string, provider?: ImageProvider): Promise<{ storagePath: string; url: string | null } | { reason: string }> {
+  const { post } = ctx;
+  const { tenantId } = post;
+  const siteId = post.project.siteId;
+  try {
+    const budget = await evaluateAiSpend({ tenantId, siteId, contentType: "image_generation", kind: "image_generation" });
+    if (!budget.allowed) return { reason: `No se generó la imagen: ${budget.reason ?? "el presupuesto de imágenes no lo permite."}` };
+    const resolved = await resolveSocialPrompt(tenantId, { ...ctx.selector, surface: "social_image" });
+    const rendered = renderSocialPrompt(resolved, { topic: ctx.dimensions.topic, style: imageStyle });
+    const prompt = [rendered.systemPrompt, rendered.userPrompt, "No text, logos or real identifiable people in the image."].filter(Boolean).join("\n");
+    const result = await (provider ?? getImageProvider()).generate({ prompt, size: "1024x1024" });
+    await recordAiSpend({ tenantId, siteId, contentType: "image_generation", kind: "image_generation", provider: result.provider, model: result.model, costUsd: getNumberEnv("IMAGE_COST_PER_GEN_USD", 0) });
+    const clean = await stripImageMetadata(result.bytes);
+    const extension = result.contentType === "image/jpeg" ? ".jpg" : result.contentType === "image/webp" ? ".webp" : ".png";
+    const saved = await saveImageAsset({ tenantId, contentImageId: crypto.randomUUID(), bytes: clean.bytes, extension });
+    return { storagePath: saved.relativePath, url: await buildAssetPublicUrl(saved.relativePath) };
+  } catch (error) {
+    return { reason: `No se pudo generar la imagen: ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
 const statusOf = (editorialStatus: string) => (editorialStatus === "approved" ? ("approved" as const) : ("draft" as const));
 
 /**
@@ -302,14 +337,34 @@ export async function generateSocialPost(tenantId: string, socialContentId: stri
     const schemaName = `social_${post.contentType}`;
     const maxTokens = maxTokensFor(strategy.config, post.contentType);
 
+    // A partial regeneration still asks for the whole post; only the chosen parts replace the previous version.
+    const metadata: Record<string, unknown> = { ...((post.metadata ?? {}) as Record<string, unknown>) };
+    const asked = Array.isArray(metadata.regenerateParts) ? (metadata.regenerateParts as unknown[]).filter((part) => (REGENERATE_PARTS as readonly unknown[]).includes(part)) : [];
+    const only = post.body.trim() && asked.length ? asked : null;
+    const oldSlides = Array.isArray(metadata.slides) ? (metadata.slides as Array<{ headline: string; body: string; imageUrl?: string | null; storagePath?: string }>) : null;
+    const keepPrevious = (next: GeneratedSocialPiece): GeneratedSocialPiece => {
+      if (!only) return next;
+      if (!only.includes("text")) next.body = post.body;
+      if (!only.includes("hashtags")) next.hashtags = Array.isArray(post.hashtags) ? (post.hashtags as string[]) : [];
+      if (!only.includes("slides") && oldSlides) next.slides = oldSlides.slice(0, -1).map(({ headline, body }) => ({ headline, body }));
+      return next;
+    };
+
     let data = await ask(callCtx, { schemaName, schema: SCHEMAS[post.contentType], systemPrompt: prompt.systemPrompt, userPrompt: prompt.userPrompt, maxTokens });
-    let piece = toPiece(ctx, data);
+    let piece = keepPrevious(toPiece(ctx, data));
     const recent = await recentBodies(post);
-    const metadata = (post.metadata ?? {}) as Record<string, unknown>;
-    const xImageUrl = post.channel === "x" ? await socialAssetUrlForVersion(post.versionId, tenantId) : null;
-    const hasMedia = Boolean(post.version.contentImage?.storagePath || metadata.customImageUrl || metadata.customImageStoragePath || xImageUrl);
-    let report = quality(ctx, piece, recent, hasMedia);
     const reasons: DecisionReason[] = [];
+    const settings = await getSiteSocialSettings(tenantId, siteId);
+    const xImageUrl = post.channel === "x" ? await socialAssetUrlForVersion(post.versionId, tenantId) : null;
+    const owned = () => Boolean(post.version.contentImage?.storagePath || metadata.customImageUrl || metadata.customImageStoragePath || xImageUrl);
+    // A post that comes from an article keeps its cover; one without an article may get its own picture, once.
+    if (!owned() && strategy.config.media.generateImages && !DRAWS_OWN_SLIDES.has(post.contentType) && (requiresImage(post.channel, post.contentType) || strategy.config.media.required)) {
+      const image = await generatePostImage(ctx, settings.imageStyle, opts.imageProviderOverride);
+      if ("reason" in image) reasons.push({ factor: "image_skipped", detail: image.reason });
+      else Object.assign(metadata, { customImageStoragePath: image.storagePath, customImageUrl: image.url, imageGenerated: true });
+    }
+    const hasMedia = owned();
+    let report = quality(ctx, piece, recent, hasMedia);
 
     // One repair, only for what rewriting can fix.
     const fixable = report.checks.filter((check) => !check.passed && FIXABLE_CHECKS.has(check.id));
@@ -318,7 +373,7 @@ export async function generateSocialPost(tenantId: string, socialContentId: stri
         const repair = await repairPrompt(tenantId, ctx, data, fixable.map((check) => check.detail));
         const repairedData = await ask(callCtx, { schemaName: `${schemaName}_repair`, schema: SCHEMAS[post.contentType], ...repair, maxTokens, maxAttempts: 1, temperature: 0.3 });
         data = repairedData;
-        piece = toPiece(ctx, data);
+        piece = keepPrevious(toPiece(ctx, data));
         report = quality(ctx, piece, recent, hasMedia);
         reasons.push({ factor: "repair", detail: `Se corrigió una vez: ${fixable.map((check) => check.id).join(", ")}.` });
       } catch (error) {
@@ -343,9 +398,10 @@ export async function generateSocialPost(tenantId: string, socialContentId: stri
     if (!autoApproved) reasons.push({ factor: "approval", detail: !policy.autoApprove ? "El canal no aprueba por su cuenta: queda como borrador." : "No pasó la calidad: queda como borrador." });
 
     // Images of a carousel are drawn only for text worth keeping.
-    const settings = await getSiteSocialSettings(tenantId, siteId);
     let slides: Array<{ headline: string; body: string; imageUrl?: string | null; storagePath?: string }> | undefined;
-    if (piece.slides?.length) {
+    if (piece.slides?.length && only && !only.includes("slides") && oldSlides) {
+      slides = oldSlides;
+    } else if (piece.slides?.length) {
       const all = [...piece.slides, { headline: post.project.site.name, body: ctx.articleUrl ?? "" }];
       const rendered = await renderSlideImages({
         tenantId, socialContentId: post.id, slides: all,
@@ -355,7 +411,7 @@ export async function generateSocialPost(tenantId: string, socialContentId: stri
       slides = all.map((slide, index) => ({ ...slide, ...rendered[index] }));
     }
 
-    const kept = Object.fromEntries(["imageAssetId", "customImageStoragePath", "customImageUrl"].filter((key) => metadata[key] !== undefined).map((key) => [key, metadata[key]]));
+    const kept = Object.fromEntries(["imageAssetId", "customImageStoragePath", "customImageUrl", "imageGenerated"].filter((key) => metadata[key] !== undefined).map((key) => [key, metadata[key]]));
     const nextMetadata = {
       ...kept,
       ...(post.contentType === "x_thread" ? { threadLength: ctx.threadLength } : {}),
@@ -420,7 +476,7 @@ async function keepAfterFailure(post: LoadedPost, error: unknown, tally: Tally, 
   const blocked = error instanceof BlockedError ? error.code : null;
   const hadText = post.body.trim().length > 0;
   const previous = (post.metadata ?? {}) as Record<string, unknown>;
-  const { jobId: _job, ...rest } = previous;
+  const { jobId: _job, regenerateParts: _parts, ...rest } = previous;
   const metadata = hadText ? { ...rest, lastError: { message, at: new Date().toISOString(), ...(blocked ? { blocked } : {}) } } : { ...rest, error: message, ...(blocked ? { blocked } : {}) };
   await prisma.socialContent.updateMany({
     where: { id: post.id, tenantId: post.tenantId, generationStatus: "processing" },
@@ -579,6 +635,11 @@ export async function analyzeSocialPerformance(
 export type SocialPromptPreview = { systemPrompt: string; userPrompt: string; problems: string[]; output?: unknown };
 
 const RUNNABLE: Partial<Record<SocialSurface, SocialContentType>> = { social_post: "x_post", social_thread: "x_thread", social_carousel: "instagram_carousel" };
+/** Calls that are not a post: they run on the example values (or the site's own) through the same budgeted door. */
+const RUNNABLE_CALLS: Partial<Record<SocialSurface, { schema: SchemaDef<unknown>; maxTokens: number }>> = {
+  social_topic_discovery: { schema: topicsSchema, maxTokens: 1500 },
+  social_performance_analysis: { schema: analysisSchema, maxTokens: 700 },
+};
 
 /** Renders a template against a real post (or example values) and, with `run`, makes one budgeted request. Saves nothing. */
 export async function previewSocialPrompt(
@@ -607,12 +668,16 @@ export async function previewSocialPrompt(
   if (!input.run) return { ...prompt, problems };
   if (problems.length) return { ...prompt, problems };
   const contentType = parts.contentType;
-  if (!contentType) return { ...prompt, problems: [...problems, "Esta pieza no se puede probar con una llamada a la IA."] };
+  const call = contentType ? { schemaName: `social_${contentType}_preview`, schema: SCHEMAS[contentType], maxTokens: -1 } : RUNNABLE_CALLS[input.surface] && { schemaName: `${input.surface}_preview`, ...RUNNABLE_CALLS[input.surface]! };
+  if (!call) {
+    const { kind, parent } = getSocialSurface(input.surface);
+    return { ...prompt, problems: [...problems, kind === "fragment" && parent ? `Esta pieza no hace una llamada propia: se ejecuta dentro de «${getSocialSurface(parent).label}». Pruébala desde esa pieza.` : "Esta pieza no se puede probar con una llamada a la IA."] };
+  }
   const strategy = ctx?.strategy ?? (await resolveSocialStrategy(tenantId, input.siteId, {}));
   if (await isEmergencyStopped(tenantId, input.siteId)) return { ...prompt, problems: [...problems, "La parada de emergencia está activada."] };
   try {
     const output = await ask({ tenantId, siteId: input.siteId, strategy: strategy.config, tally: emptyTally(), providerOverride: opts.providerOverride }, {
-      schemaName: `social_${contentType}_preview`, schema: SCHEMAS[contentType], ...prompt, maxTokens: maxTokensFor(strategy.config, contentType), maxAttempts: 1,
+      schemaName: call.schemaName, schema: call.schema, ...prompt, maxTokens: contentType ? maxTokensFor(strategy.config, contentType) : call.maxTokens, maxAttempts: 1,
     });
     return { ...prompt, problems, output };
   } catch (error) {

@@ -77,7 +77,9 @@ Surfaces marked `fragment` add their text to the call that contains them, so the
 AI request: topic discovery contains planning, selection and intent; post, thread and carousel contain adaptation and
 CTA; performance analysis contains scheduling and strategy optimization.
 
-## HTTP API (`/v2`, JSON, errors as `{ error, message }`)
+## HTTP API (`/v2`, JSON)
+
+Errors are `{ error: { code, message, requestId } }`, so a client reads `body.error.message`. The one exception is a missing permission (403), which is `{ error: "forbidden", message }`. `apiErrorMessage` in the Studio reads both.
 
 | Method and path | Permission | Body → response |
 |---|---|---|
@@ -86,7 +88,7 @@ CTA; performance analysis contains scheduling and strategy optimization.
 | GET `/sites/:id/social/policy/migration` | session | → `{ pending, channels: [{ channel, before, proposed, effect }] }` |
 | POST `/sites/:id/social/policy/migration` | `workspace.manage` | `{ modes }` → same as GET policy |
 | POST `/automation/emergency-stop` | `workspace.manage` | `{ active, siteId?, reason? }` → `{ active }` |
-| GET `/sites/:id/social/strategy?channel=&campaignId=` | session | → `{ effective: ResolvedSocialStrategy, level: { patch, version } \| null, templates }` |
+| GET `/sites/:id/social/strategy?channel=&campaignId=` | session | → `{ effective: ResolvedSocialStrategy, level: { patch, version } \| null, templates }`. `level=tenant\|site\|channel\|campaign` picks the stored level that is read (default: the most specific one named by `channel` and `campaignId`) |
 | PUT `/sites/:id/social/strategy` | `projects.manage` | `{ level: "tenant" \| "site" \| "channel" \| "campaign", channel?, campaignId?, patch, note? }` → same as GET. `tenant` needs `workspace.manage` |
 | GET `/sites/:id/social/strategy/versions?level=&channel=&campaignId=` | session | → `{ items: [{ version, note, source, createdAt, active }] }` |
 | POST `/sites/:id/social/strategy/restore` | `projects.manage` | `{ level, channel?, campaignId?, version }` → same as GET |
@@ -101,13 +103,27 @@ CTA; performance analysis contains scheduling and strategy optimization.
 | GET `/social/:id/blockers` | session | → `{ blockers: SocialBlocker[] }` |
 | GET `/social/:id/revisions`, POST `/social/:id/revisions/:revision/restore` | session, `projects.manage` | → `{ items }`, post |
 | GET `/social/prompts/surfaces` | `prompts.manage` | → `{ items: SOCIAL_SURFACES }` |
-| POST `/social/prompts/preview` | `prompts.manage` | `{ siteId, surface, systemTemplate, userTemplate, postId?, run?: boolean }` → `{ systemPrompt, userPrompt, problems, output? }`. `run` makes one budgeted AI call and saves nothing |
-| POST, DELETE `/social/prompts/assignments` | `prompts.manage` | `{ surface, versionId, siteId?, channel?, campaignId?, format?, intent?, audience? }` |
+| GET `/social/prompts` | `prompts.manage` | → `{ items: [{ id, key, name, surface, scope, siteId, versions: [{ id, versionNumber, status, notes, systemTemplate, userTemplate, approvedAt, createdAt }], assignments: [{ id, surface, versionId, assignmentKey, level, siteId, channel, campaignId, format, intent, audience }] }] }`. All social presets with every version and assignment; `GET /prompts` shows one assignment per preset and no templates |
+| POST `/social/prompts/preview` | `prompts.manage` | `{ siteId, surface, systemTemplate, userTemplate, postId?, run?: boolean }` → `{ systemPrompt, userPrompt, problems, output? }`. `run` makes one budgeted AI call and saves nothing. A fragment cannot run alone (it runs inside its parent); `social_image` cannot be tried |
+| POST, DELETE `/social/prompts/assignments` | `prompts.manage` | `{ surface, versionId, siteId?, channel?, campaignId?, format?, intent?, audience? }` (DELETE has no `versionId` and answers 204, or 404 when none exists). `promptVersionId` in overrides and plan items must be an approved version of the workspace (404 otherwise) |
 | POST `/prompts/:id/duplicate`, POST `/prompts/:id/versions/:versionId/restore` | `prompts.manage` | → preset detail |
 | GET `/sites/:id/social/capabilities` | session | → `{ items: PlatformCapabilities[] }` |
+| POST `/social/:id/regenerate` | `projects.manage` | `{ instructions?, parts?: ("text" \| "hashtags" \| "slides")[] }` → 202 `{ job_id, status }`. Any other part, or an empty `parts`, is 400; the chosen parts go to `metadata.regenerateParts` and the generator clears them |
 | GET `/sites/:id/social/analytics?channel=&from=&to=&groupBy=` | `analytics.read` | → `{ groups: [{ key, label, posts, measured, metrics: { [name]: { value, status } } }], minSamples }`. `status` is `measured`, `estimated`, `unavailable` or `insufficient_data` |
+| POST `/sites/:id/social/analytics/analyze` | `projects.manage` | `{ channel?, from?, to?, groupBy? }` → `{ analytics, analysis }`. One budgeted AI call that reads the figures and never changes the strategy |
 | GET `/sites/:id/social/optimizations`, POST `/social/optimizations/:id/:decision` | `analytics.read`, `projects.manage` | → `{ items }` |
-| GET `/sites/:id/social/overview` | session | → `{ policy, next: [...], attention: [...], spend: { todayUsd, monthUsd, dailyLimitUsd, monthlyLimitUsd } }` |
+| GET `/sites/:id/social/overview` | session | → `{ policy, next: [...], attention: [{ kind, id, socialContentId, channel, reason, detail, at }], spend: { todayUsd, monthUsd, dailyLimitUsd, monthlyLimitUsd } }`. `reason` is a raw code (a failure reason, `ready` or `review_required`): a client maps it to text |
 
 Existing endpoints (`/sites/:id/social`, `/social/:id`, `/social/:id/schedule`, `/social-settings`, `/prompts`...) keep
 their shape. `PUT /social-settings` still accepts `workflow` and translates it to channel modes; it no longer stores it.
+
+## Differences found at integration
+
+- **Blocker `content_generating`** (severity `all`): the post's text is still `queued` or `processing`. It also stops a manual release and clears by itself; posts written by hand are created as `done`.
+- **Website releases stopped by the gate** go back to `ready` with `failureReason = "release_blocked"`; the scheduler tick calls `reconcileBlockedWebsitePublications()` and returns them to `scheduled` once the gate is open. Rows with `manualOverride` wait for a person.
+- **The worker rechecks the emergency stop** right before the publisher call (publish and draft, not unpublish) and closes the attempt as `release_blocked`; that failure is not counted twice and does not touch the circuit of the website.
+- **A 429 wait** (`retryAfterMs`) lengthens the next retry beyond the ladder delay.
+- **X threads of a social-origin post** use its own body plus `metadata.sourceUrl`; every other project still needs a published article.
+- **Instagram needs an image** for every format except the carousel. The planner switches to a carousel when the article has no cover; `generatePostImage` draws one only when `media.generateImages` is on and the format or `media.required` asks for it, and records its spend.
+- **Overdue items:** approved plan items more than 24 hours late are closed as `canceled` with a `rejected` decision.
+- **System roles** have no `viewer`; read-only is `reviewer` (no `workspace.manage`).

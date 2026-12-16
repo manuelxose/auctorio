@@ -24,6 +24,7 @@ describe('Automation policy saving', () => {
     page.savedMode = 'assisted';
     page.save();
     expect(update.calls.mostRecent().args[0].mode).toBeUndefined();
+    expect(Object.keys(update.calls.mostRecent().args[0]).filter((key) => /social|PostsPerDay/i.test(key))).toEqual([]);
     result.error({ error: { message: 'rejected' } });
     expect(page.policy.mode).toBe('assisted');
     expect(page.feedback).toBe('rejected');

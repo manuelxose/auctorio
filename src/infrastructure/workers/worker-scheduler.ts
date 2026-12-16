@@ -1,5 +1,5 @@
 import { getNumberEnv } from "../../shared/utils/env";
-import { claimDuePublications, enqueuePublication, recoverStalledPublications } from "../../studio/publication";
+import { claimDuePublications, enqueuePublication, reconcileBlockedWebsitePublications, recoverStalledPublications } from "../../studio/publication";
 import { runIntervalWorker } from "./worker-runtime";
 import { getPrismaClient } from "../db/prisma";
 import { structuredEvent } from "../../shared/utils/logger";
@@ -67,6 +67,8 @@ export async function runSchedulerTick(): Promise<SchedulerTickResult> {
   if (stalled > 0) {
     structuredEvent("scheduler.publications_stalled", { count: stalled }, "warn");
   }
+
+  await reconcileBlockedWebsitePublications().catch((error) => structuredEvent("scheduler.reconcile_failed", { error: error instanceof Error ? error.message : String(error) }, "warn"));
 
   const claimed = await claimDuePublications(getNumberEnv("SCHEDULER_BATCH_SIZE", 20));
   result.claimed = claimed.length;

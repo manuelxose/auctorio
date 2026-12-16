@@ -10,6 +10,7 @@ import { getSiteSocialSettings } from "./social-settings";
 import { resolveSocialStrategy } from "./social-strategy";
 import { SOCIAL_BLOCKERS, type DecisionReason, type SocialDimensions, type SocialOrigin, type SocialPostOverrides, type SocialStrategyConfig } from "./social-types";
 import { renderSlideImages, type SlideText } from "./social-slides";
+import type { GenerateSocialOptions } from "./social-generation";
 import { formatXThread, X_POST_LIMIT, xArticleText, xWeightedLength } from "./social-x";
 
 const prisma = getPrismaClient();
@@ -323,7 +324,11 @@ export async function createSocialGenerationJobs(tenantId: string, input: Social
 }
 
 /** Queues the rewrite. The row flips to queued atomically, so two clicks make one job; the old text stays until the new one is saved. */
-export async function regenerateSocial(tenantId: string, socialContentId: string, instructions?: string): Promise<{ jobId: string } | null> {
+/** What a partial regeneration may change; the rest of the previous version is kept. */
+export const REGENERATE_PARTS = ["text", "hashtags", "slides"] as const;
+export type RegeneratePart = (typeof REGENERATE_PARTS)[number];
+
+export async function regenerateSocial(tenantId: string, socialContentId: string, instructions?: string, parts?: RegeneratePart[]): Promise<{ jobId: string } | null> {
   const social = await prisma.socialContent.findFirst({
     where: { id: socialContentId, tenantId },
     include: { project: { select: { siteId: true } }, publications: { select: { status: true } } },
@@ -337,7 +342,8 @@ export async function regenerateSocial(tenantId: string, socialContentId: string
       id: social.id, tenantId,
       OR: [{ generationStatus: { in: ["done", "failed"] } }, { generationStatus: { in: ["queued", "processing"] }, updatedAt: { lt: new Date(Date.now() - STALE_CLAIM_MS) } }],
     },
-    data: { generationStatus: "queued" },
+    // The parts ride in the metadata: the queue payload belongs to the worker, and the generator clears them when it finishes.
+    data: { generationStatus: "queued", metadata: (({ regenerateParts: _old, ...rest }) => (parts?.length ? { ...rest, regenerateParts: parts } : rest))((social.metadata ?? {}) as Record<string, unknown>) as Prisma.InputJsonObject },
   });
   if (!flipped.count) {
     throw new Error("Esta publicación ya se está generando.");
@@ -739,7 +745,7 @@ export type SocialGenerationJobData = {
   instructions?: string;
 };
 
-export async function runSocialGenerationJob(data: SocialGenerationJobData) {
+export async function runSocialGenerationJob(data: SocialGenerationJobData, seams: Pick<GenerateSocialOptions, "providerOverride" | "imageProviderOverride"> = {}) {
   const version = await prisma.contentVersion.findFirst({
     where: { id: data.versionId, tenantId: data.tenantId },
     select: { id: true, projectId: true },
@@ -764,7 +770,7 @@ export async function runSocialGenerationJob(data: SocialGenerationJobData) {
   let generated = 0;
   for (const { id } of pending) {
     // One post failing (or locked) never stops the others; generateSocialPost keeps the reason on the post.
-    const result = await generateSocialPost(data.tenantId, id, { instructions: data.instructions, reason: regenerating ? "regenerated" : "generated" }).catch(() => ({ status: "failed" as const }));
+    const result = await generateSocialPost(data.tenantId, id, { instructions: data.instructions, reason: regenerating ? "regenerated" : "generated", ...seams }).catch(() => ({ status: "failed" as const }));
     if (result.status !== "failed") generated += 1;
   }
 

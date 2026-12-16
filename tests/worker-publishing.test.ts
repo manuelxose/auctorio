@@ -225,3 +225,28 @@ test("processPublishingJob fails a publish order the destination kept as a draft
   assert.ok(calls.includes("record:remote-draft-7"));
   assert.ok(!calls.includes("mark-published"));
 });
+
+test("an emergency stop pressed while the article waits in the queue stops it before the publisher", async () => {
+  for (const metadata of [{ targetStatus: "publish" }, { targetStatus: "draft" }]) {
+    const calls: string[] = [];
+    await assert.rejects(processPublishingJob(JOB, {
+      ...dependencies(buildPublication({ metadata }), calls),
+      isEmergencyStopped: async () => true,
+      closeAttemptBlocked: async (_tenantId: string, _attemptId: string, codes: string[]) => {
+        calls.push(`blocked:${codes.join(",")}`);
+        return null;
+      },
+      getPublisher: () => assert.fail("a stopped site must not reach the publisher"),
+    }), (error: Error) => error.name === "UnrecoverableError" && /release_blocked:emergency_stop/.test(error.message));
+    assert.deepEqual(calls, ["attempt:running", "blocked:emergency_stop"]);
+  }
+});
+
+test("the emergency stop never blocks taking an article down", async () => {
+  const calls: string[] = [];
+  await processPublishingJob(JOB, {
+    ...dependencies(buildPublication({ externalId: "remote-1", metadata: { unpublishRequested: true } }), calls),
+    isEmergencyStopped: async () => true,
+  });
+  assert.deepEqual(calls, ["attempt:running", "attempt:succeeded:remote-1", "clear-published"]);
+});

@@ -1,4 +1,4 @@
-import { Worker } from "bullmq";
+import { UnrecoverableError, Worker } from "bullmq";
 import { QUEUE_NAMES } from "../queue/queues";
 import { getRedisConnectionOptions } from "../queue/redis";
 import {
@@ -15,7 +15,8 @@ import { getPrismaClient } from "../db/prisma";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
 import { bullWorkerOptions, registerBullWorkerShutdown } from "./worker-runtime";
 import { incrementCounter } from "../../studio/metrics";
-import { failAttempt, startAttempt, startWebsiteAttempt, succeedAttempt, verifyWebsitePublication } from "../../studio/publication";
+import { isEmergencyStopped } from "../../studio/social-policy";
+import { closeAttemptBlocked, failAttempt, startAttempt, startWebsiteAttempt, succeedAttempt, verifyWebsitePublication } from "../../studio/publication";
 import { assertRedisConfigured } from "../queue/redis";
 import { structuredEvent } from "../../shared/utils/logger";
 
@@ -51,6 +52,8 @@ type PublishingDependencies = {
   buildAssetPublicUrl: typeof buildAssetPublicUrl;
   getPublisher: typeof getPublisher;
   isDisconnected?: typeof isWebsiteDestinationDisconnected;
+  isEmergencyStopped?: typeof isEmergencyStopped;
+  closeAttemptBlocked?: typeof closeAttemptBlocked;
   markProjectPublished: typeof markProjectPublished;
   clearProjectPublicationState: typeof clearProjectPublicationState;
   verifyWebsitePublication: typeof verifyWebsitePublication;
@@ -65,6 +68,8 @@ const defaultDependencies: PublishingDependencies = {
   buildAssetPublicUrl,
   getPublisher,
   isDisconnected: isWebsiteDestinationDisconnected,
+  isEmergencyStopped,
+  closeAttemptBlocked,
   markProjectPublished,
   clearProjectPublicationState,
   verifyWebsitePublication,
@@ -89,6 +94,11 @@ export async function processPublishingJob(data: Pick<PublishingJobData, "attemp
   const { unpublish, targetStatus } = readRequest(publication);
   if (!unpublish && await dependencies.isDisconnected?.(publication.tenantId, publication.siteId)) {
     throw new Error("website_destination_disconnected");
+  }
+  // A job queued before someone pressed the emergency stop must not go out. Taking content down stays possible.
+  if (!unpublish && await dependencies.isEmergencyStopped?.(publication.tenantId, publication.siteId)) {
+    await dependencies.closeAttemptBlocked?.(publication.tenantId, data.attemptId, ["emergency_stop"]);
+    throw new UnrecoverableError("release_blocked:emergency_stop");
   }
   // The row's own remote id first (a failed attempt may have created the post), then any earlier delivery of the project.
   // A dry-run id was never created remotely: updating it would hit a post that does not exist.
@@ -162,6 +172,22 @@ async function translateLegacyMessage(publicationJobId: string): Promise<void> {
   await startWebsiteAttempt(publication.id, { requestedBy: "legacy_queue" });
 }
 
+/** Counts a failed website attempt once; one the processor already closed because the gate said no is not a failure. */
+export async function handlePublishingJobFailure(data: Partial<PublishingJobData> | undefined, err: Error) {
+  const attemptId = data?.attemptId;
+  if (!attemptId) {
+    return;
+  }
+  const attempt = await prisma.publicationAttempt.findFirst({ where: { id: attemptId }, include: { publication: true } });
+  if (!attempt || attempt.errorClass === "release_blocked") {
+    return;
+  }
+  // Same bounded retry ladder and circuit breaker as social publications.
+  await failAttempt(attempt.tenantId, attempt.id, err);
+  await updateProjectStatus(attempt.tenantId, attempt.publication.projectId, "publish_failed");
+  incrementCounter("publications_failed_total", 1);
+}
+
 export async function runPublishingWorker() {
   assertRedisConfigured();
 
@@ -186,18 +212,7 @@ export async function runPublishingWorker() {
 
   worker.on("failed", async (job, err) => {
     await failOperationForJob(job?.data, err);
-    const attemptId = (job?.data as Partial<PublishingJobData> | undefined)?.attemptId;
-    if (!attemptId) {
-      return;
-    }
-    const attempt = await prisma.publicationAttempt.findFirst({ where: { id: attemptId }, include: { publication: true } });
-    if (!attempt) {
-      return;
-    }
-    // Same bounded retry ladder and circuit breaker as social publications.
-    await failAttempt(attempt.tenantId, attempt.id, err);
-    await updateProjectStatus(attempt.tenantId, attempt.publication.projectId, "publish_failed");
-    incrementCounter("publications_failed_total", 1);
+    await handlePublishingJobFailure(job?.data as Partial<PublishingJobData> | undefined, err);
   });
 
   worker.on("completed", async (job) => {

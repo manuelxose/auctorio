@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { badRequest, errorBody, isUuid, notFound, parseBody, requireStudioPermission } from "./http-utils";
 import { duplicateStudioPromptPreset, getStudioPromptPresetDetail, restoreStudioPromptVersion } from "./prompts";
-import { assignSocialPrompt, isSocialSurface, PromptRuleError, SOCIAL_SURFACES, unassignSocialPrompt, type SocialAssignmentTarget } from "./social-prompts";
+import { assignSocialPrompt, describeAssignmentKey, isSocialSurface, PromptRuleError, SOCIAL_SURFACE_IDS, SOCIAL_SURFACES, unassignSocialPrompt, type SocialAssignmentTarget } from "./social-prompts";
 import { previewSocialPrompt } from "./social-generation";
 import { SOCIAL_CHANNELS } from "./social-types";
 
@@ -30,6 +30,24 @@ export function registerSocialPromptRoutes(fastify: FastifyInstance) {
   fastify.get("/v2/social/prompts/surfaces", async (request, reply) => {
     if (!(await requireStudioPermission(request, reply, "prompts.manage"))) return;
     return reply.send({ items: SOCIAL_SURFACES });
+  });
+
+  // The generic list shows one assignment per preset and no templates; a screen of social prompts needs all of it.
+  fastify.get("/v2/social/prompts", async (request, reply) => {
+    const context = await requireStudioPermission(request, reply, "prompts.manage");
+    if (!context) return;
+    const presets = await prisma.studioPromptPreset.findMany({
+      where: { tenantId: context.tenantId, surface: { in: SOCIAL_SURFACE_IDS } },
+      include: { versions: { orderBy: { versionNumber: "desc" } }, assignments: true },
+      orderBy: [{ surface: "asc" }, { name: "asc" }],
+    });
+    return reply.send({
+      items: presets.map((preset) => ({
+        id: preset.id, key: preset.key, name: preset.name, surface: preset.surface, scope: preset.scope, siteId: preset.siteId,
+        versions: preset.versions.map(({ id, versionNumber, status, notes, systemTemplate, userTemplate, approvedAt, createdAt }) => ({ id, versionNumber, status, notes, systemTemplate, userTemplate, approvedAt, createdAt })),
+        assignments: preset.assignments.map((assignment) => ({ id: assignment.id, surface: assignment.surface, versionId: assignment.versionId, assignmentKey: assignment.assignmentKey, ...describeAssignmentKey(assignment.assignmentKey) })),
+      })),
+    });
   });
 
   fastify.post("/v2/social/prompts/preview", async (request, reply) => {

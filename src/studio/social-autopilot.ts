@@ -16,7 +16,7 @@ import {
   type PlannerHistory,
 } from "./social-planner";
 import { getChannelPolicy, getPostBlockers, isEmergencyStopped, nextFreeSocialSlot } from "./social-policy";
-import { textSimilarity } from "./social-quality";
+import { requiresImage, textSimilarity } from "./social-quality";
 import { supportsFormat } from "./social-capabilities";
 import { discoverSocialTopics } from "./social-generation";
 import { expectedMetricFor, listActiveCampaigns, resolveSocialStrategy } from "./social-strategy";
@@ -41,6 +41,8 @@ const DAY_MS = 86_400_000;
 const TOPIC_BATCH = 8;
 const TOPIC_DISCOVERY_EVERY_MS = DAY_MS;
 const START_PER_CHANNEL = 20;
+/** An approved item this much past its slot is closed, not written: after a long pause it would publish stale content. */
+const LATE_CLOSE_HOURS = 24;
 const PLAN_LOCK = 41_001;
 const FORMAT_IDS: SocialContentType[] = ["x_post", "x_thread", "instagram_caption", "instagram_story", "social_post", "instagram_carousel", "facebook_post"];
 const BACKLOG_TYPE = "social_topic";
@@ -138,7 +140,7 @@ async function loadPlanInput(
       where: { tenantId, siteId, channel: "website", status: "published", publishedAt: { not: null }, project: { origin: { not: "social" }, deletedAt: null } },
       orderBy: { publishedAt: "desc" },
       take: 80,
-      select: { projectId: true, versionId: true, publishedAt: true, externalUrl: true, project: { select: { title: true } }, version: { select: { title: true } } },
+      select: { projectId: true, versionId: true, publishedAt: true, externalUrl: true, project: { select: { title: true } }, version: { select: { title: true, contentImage: { select: { storagePath: true } } } } },
     }),
     prisma.sourceItem.findMany({
       where: {
@@ -200,7 +202,7 @@ async function loadPlanInput(
       articles: articles.flatMap((row) => {
         if (seen.has(row.projectId) || !row.publishedAt) return [];
         seen.add(row.projectId);
-        return [{ id: row.projectId, title: row.version?.title || row.project.title, url: row.externalUrl, publishedAt: row.publishedAt, topics: [], projectId: row.projectId, versionId: row.versionId }];
+        return [{ id: row.projectId, title: row.version?.title || row.project.title, url: row.externalUrl, publishedAt: row.publishedAt, topics: [], projectId: row.projectId, versionId: row.versionId, hasImage: Boolean(row.version?.contentImage?.storagePath) }];
       }),
       news: news.map((row) => {
         const url = row.canonicalUrl ?? row.sourceUrl;
@@ -467,7 +469,7 @@ export async function startSocialPlanItem(tenantId: string, planItemId: string, 
   return id;
 }
 
-/** Starts the approved items due in the next 24 h on the channels that may write now. */
+/** Starts the approved items due in the next 24 h on the channels that may write now, and closes those more than 24 h late. */
 export async function startDueSocialItems(
   tenantId: string,
   siteId: string,
@@ -478,8 +480,22 @@ export async function startDueSocialItems(
   for (const channel of SOCIAL_CHANNELS) {
     const policy = opts.policies?.get(channel) ?? await getChannelPolicy(tenantId, siteId, channel, { now });
     if (!(policy.automationEnabled && policy.generationAuthorized)) continue;
+    const lateBefore = new Date(now.getTime() - LATE_CLOSE_HOURS * 3_600_000);
+    const stale = await prisma.editorialPlanItem.findMany({
+      where: { tenantId, siteId, channel, plan: SOCIAL_PLAN, status: "approved", socialContent: { is: null }, scheduledFor: { not: null, lt: lateBefore } },
+      orderBy: { scheduledFor: "asc" }, take: 200, select: { id: true, scheduledFor: true, metadata: true },
+    });
+    for (const item of stale) {
+      const closed = await prisma.editorialPlanItem.updateMany({ where: { id: item.id, tenantId, status: "approved", socialContent: { is: null } }, data: { status: "canceled", approvalStatus: "rejected" } });
+      if (!closed.count) continue;
+      await recordDecision({
+        tenantId, siteId, channel, kind: "rejected", planItemId: item.id,
+        summary: "Se canceló este hueco: su hora pasó hace más de 24 horas y no se escribe a destiempo.",
+        snapshot: { dimensions: readMeta(item.metadata).social?.dimensions, scheduledFor: item.scheduledFor?.toISOString() ?? null, reasons: [{ factor: "time_passed", detail: `Previsto para ${item.scheduledFor?.toISOString()}; el límite de retraso es de ${LATE_CLOSE_HOURS} horas.` }] },
+      });
+    }
     const due = await prisma.editorialPlanItem.findMany({
-      where: { tenantId, siteId, channel, plan: SOCIAL_PLAN, status: "approved", socialContent: { is: null }, scheduledFor: { not: null, lte: new Date(now.getTime() + START_LEAD_HOURS * 3_600_000) } },
+      where: { tenantId, siteId, channel, plan: SOCIAL_PLAN, status: "approved", socialContent: { is: null }, scheduledFor: { gte: lateBefore, lte: new Date(now.getTime() + START_LEAD_HOURS * 3_600_000) } },
       orderBy: { scheduledFor: "asc" },
       take: START_PER_CHANNEL,
       select: { id: true },
@@ -623,7 +639,7 @@ export async function createStandalonePost(
   const { config } = strategy;
   const provider = policy.account?.provider ?? null;
   const format = input.format
-    ?? config.formats.filter((entry) => canWrite(input.channel, provider, entry.id)).sort((a, b) => b.weight - a.weight)[0]?.id
+    ?? config.formats.filter((entry) => canWrite(input.channel, provider, entry.id) && !requiresImage(input.channel, entry.id)).sort((a, b) => b.weight - a.weight)[0]?.id
     ?? FORMATS_OF[input.channel][0];
   if (!canWrite(input.channel, provider, format)) throw new Error("format_unsupported");
 

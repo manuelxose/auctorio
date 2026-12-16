@@ -290,7 +290,7 @@ export async function getSitePolicies(tenantId: string, siteId: string): Promise
 export async function getPostBlockers(publicationId: string, now: Date = new Date(), opts: { manual?: boolean } = {}): Promise<SocialBlocker[]> {
   const publication = await prisma.publication.findUnique({
     where: { id: publicationId },
-    include: { account: true, socialContent: { select: { editorialStatus: true, approvalSource: true, contentType: true } } },
+    include: { account: true, socialContent: { select: { editorialStatus: true, approvalSource: true, contentType: true, generationStatus: true } } },
   });
   if (!publication) throw new Error("publication_not_found");
   if (publication.channel === "website") return [];
@@ -302,6 +302,7 @@ export async function getPostBlockers(publicationId: string, now: Date = new Dat
   const policy = await loadAndResolve(publication.tenantId, siteId, channel, { contentType: publication.socialContent?.contentType, now, account: publication.account });
   const blockers = policy.blockers.filter((item) => item.severity === "all" || (!manual && item.severity === "automation" && !GENERATION_ONLY.includes(item.code)));
   const social = publication.socialContent;
+  if (social && (social.generationStatus === "queued" || social.generationStatus === "processing")) blockers.push(blocker("content_generating"));
   if (!manual && social && (social.editorialStatus !== "approved" || (social.approvalSource === "auto" && policy.effectiveMode !== "autopilot"))) {
     blockers.push(blocker("awaiting_approval"));
   }

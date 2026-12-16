@@ -1,4 +1,4 @@
-import { STUDIO_NAV, activeNavItem, adminItems, canSeeNavItem, sectionFor } from './studio-nav';
+import { SOCIAL_TABS, STUDIO_NAV, activeNavItem, adminItems, canSeeNavItem, isItemPage, sectionFor } from './studio-nav';
 
 describe('studio nav (M5)', () => {
   it('lists every route exactly once', () => {
@@ -34,15 +34,19 @@ describe('studio nav (M5)', () => {
     expect(activeNavItem('/studio/results')?.group.id).toBe('results');
     expect(activeNavItem('/studio/social?tab=x')?.group.id).toBe('articles');
     expect(activeNavItem('/studio/opportunities?tab=quora')?.group.id).toBe('home');
-    expect(activeNavItem('/studio/settings/social')?.group.id).toBe('settings');
+    expect(activeNavItem('/studio/settings/social')?.group.id).toBe('articles');
+    expect(activeNavItem('/studio/social/analytics')?.item.label).toBe('Redes');
   });
 
-  it('selects the management view independently of the active social channel', () => {
-    const path = '/studio/social';
-    const sections = activeNavItem(path)?.item.sections;
-    expect(sections?.map(({ label }) => label)).toEqual(['Borradores', 'Plantillas', 'Estadísticas']);
-    expect(sectionFor(path, 'x', 'templates')).toBe('templates');
-    expect(sectionFor(path, 'x', 'calendar')).toBe('');
+  it('opens the social summary and keeps one routed section per social page', () => {
+    const redes = activeNavItem('/studio/social')!.item;
+    expect(redes.sections?.[0].path).toBe('/studio/social/overview');
+    expect(redes.sections?.map(({ label }) => label)).toEqual(['Resumen', 'Calendario', 'Publicaciones', 'Estrategia', 'Automatización', 'Prompts', 'Resultados']);
+    expect(redes.ownTabs).toBeTrue();
+    expect(SOCIAL_TABS.map((tab) => tab.path).includes('/studio/settings/social')).toBeTrue();
+    expect(isItemPage(redes, '/studio/social')).toBeTrue();
+    expect(isItemPage(redes, '/studio/settings/social')).toBeTrue();
+    expect(isItemPage(redes, '/studio/social/strategy')).toBeFalse();
   });
 
   it('matches the reference Settings hierarchy and preserves legacy paths', () => {
@@ -56,7 +60,7 @@ describe('studio nav (M5)', () => {
     expect(STUDIO_NAV.find((group) => group.id === 'advanced')!.items.flatMap((item) => item.sections ?? []).length).toBe(17);
     expect(activeNavItem('/studio/admin/ai')?.item.platformAdminOnly).toBeTrue();
     expect(activeNavItem('/studio/admin/seo')?.item.sections?.map(({ label }) => label)).toContain('Operaciones SEO');
-    expect(activeNavItem('/studio/settings/social')?.item.sidebar).toBeFalse();
+    expect(settings.items.some((item) => item.path === '/studio/settings/social')).toBeFalse();
     expect(sectionFor('/studio/operations', 'workers')).toBe('queues');
     expect(sectionFor('/studio/operations', 'cost')).toBe('costs');
     expect(sectionFor('/studio/sources', 'technical')).toBe('settings');

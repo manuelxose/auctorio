@@ -15,6 +15,13 @@ describe('socialPostState', () => {
     expect(socialPostState({ ...done, editorialStatus: 'approved', publication: { id: 'p', status: 'ready', scheduledFor: null } })).toBe('Listo para publicar a mano');
     expect(socialPostState({ generationStatus: 'processing', editorialStatus: 'draft', publication: null })).toBe('Generando');
   });
+
+  it('says Simulado, not Publicado, for a dry run that never reached the network', () => {
+    const published = (externalId: string) => ({ ...done, editorialStatus: 'approved' as const, publication: { id: 'p', status: 'published', scheduledFor: null, externalId } });
+    expect(socialPostState(published('dryrun-x-1a2b'))).toBe('Simulado');
+    expect(socialPostState(published('1789'))).toBe('Publicado');
+    expect(socialStateTone('Simulado')).toBe('neutral');
+  });
 });
 
 describe('socialStateTone and threadParts', () => {

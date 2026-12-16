@@ -7,7 +7,7 @@ import { getPrismaClient } from "../infrastructure/db/prisma";
 import { createStandalonePost, planSiteChannel, previewSocialPlan, updateSocialPlanItem, validateOverrides, type PlanItemPatch } from "./social-autopilot";
 import { listDecisions } from "./social-decisions";
 import {
-  STRATEGY_TEMPLATES, createCampaign, deleteCampaign, getStrategyLevel, listCampaigns, listStrategyVersions, resolveSocialStrategy, restoreStrategyVersion,
+  STRATEGY_TEMPLATES, assertSite, createCampaign, deleteCampaign, getStrategyLevel, listCampaigns, listStrategyVersions, resolveSocialStrategy, restoreStrategyVersion,
   saveStrategyLevel, updateCampaign, type CampaignInput,
 } from "./social-strategy";
 import { SOCIAL_CHANNELS, type StrategyScope } from "./social-types";
@@ -23,6 +23,12 @@ function failure(reply: FastifyReply, error: unknown) {
   if (/^invalid_|^format_unsupported$/.test(message)) return badRequest(reply, message);
   if (message === "channel_blocked" || message === "plan_item_started") return conflict(reply, message);
   throw error;
+}
+
+/** A prompt version picked for a post must be an approved one of this workspace: the regex of the override only checks its shape. */
+async function ownPromptVersion(tenantId: string, overrides: unknown): Promise<boolean> {
+  const id = (overrides as { promptVersionId?: unknown } | null | undefined)?.promptVersionId;
+  return typeof id !== "string" || Boolean(await prisma.studioPromptVersion.findFirst({ where: { id, status: "approved", preset: { tenantId } }, select: { id: true } }));
 }
 
 const siteIdOf = (request: FastifyRequest) => (request.params as { id: string }).id;
@@ -62,8 +68,8 @@ export function registerSocialStrategyRoutes(fastify: FastifyInstance) {
     if (!context) return;
     const siteId = siteIdOf(request);
     if (!isUuid(siteId)) return badRequest(reply, "invalid site id");
-    const query = request.query as { channel?: string; campaignId?: string };
-    const scope = scopeOf(siteId, { channel: query.channel, campaignId: query.campaignId });
+    const query = request.query as { level?: string; channel?: string; campaignId?: string };
+    const scope = scopeOf(siteId, query);
     if (typeof scope === "string") return badRequest(reply, scope);
     try {
       return reply.send(await strategyView(context.tenantId, siteId, scope, asChannel(query.channel) ?? undefined, query.campaignId || null));
@@ -85,6 +91,7 @@ export function registerSocialStrategyRoutes(fastify: FastifyInstance) {
     }
     if (body.note !== undefined && (typeof body.note !== "string" || body.note.length > 500)) return badRequest(reply, "invalid note");
     try {
+      await assertSite(context.tenantId, siteId); // the tenant level has no site of its own to check
       await saveStrategyLevel(context.tenantId, scope, body.patch as never, { userId: context.userId, note: body.note as string | undefined, source: "user" });
       return reply.send(await strategyView(context.tenantId, siteId, scope, scope.level === "channel" ? scope.channel : asChannel(body.channel) ?? undefined, scope.level === "campaign" ? scope.campaignId : null));
     } catch (error) {
@@ -242,6 +249,7 @@ export function registerSocialStrategyRoutes(fastify: FastifyInstance) {
       scheduledFor = new Date(String(body.scheduledFor));
       if (Number.isNaN(scheduledFor.getTime())) return badRequest(reply, "invalid_scheduledFor");
     }
+    if (!(await ownPromptVersion(context.tenantId, body.overrides))) return notFound(reply, "prompt version not found");
     try {
       const created = await createStandalonePost(context.tenantId, siteId, {
         channel: body.channel as SocialChannel,
@@ -275,6 +283,7 @@ export function registerSocialStrategyRoutes(fastify: FastifyInstance) {
     }
     if (body.status !== undefined) patch.status = body.status as PlanItemPatch["status"];
     if (body.overrides !== undefined) patch.overrides = body.overrides as never;
+    if (!(await ownPromptVersion(context.tenantId, body.overrides))) return notFound(reply, "prompt version not found");
     try {
       return reply.send(await updateSocialPlanItem(context.tenantId, id, patch, context.userId));
     } catch (error) {
@@ -289,6 +298,7 @@ export function registerSocialStrategyRoutes(fastify: FastifyInstance) {
     if (!isUuid(id)) return badRequest(reply, "invalid social content id");
     try {
       const overrides = validateOverrides(parseBody<unknown>(request));
+      if (!(await ownPromptVersion(context.tenantId, overrides))) return notFound(reply, "prompt version not found");
       const updated = await prisma.socialContent.updateMany({ where: { id, tenantId: context.tenantId }, data: { overrides: overrides as never } });
       if (!updated.count) return notFound(reply, "social content not found");
       return reply.send(await prisma.socialContent.findFirst({ where: { id, tenantId: context.tenantId } }));

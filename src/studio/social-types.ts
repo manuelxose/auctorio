@@ -34,6 +34,7 @@ export const SOCIAL_BLOCKERS = {
   budget_exhausted: { severity: "automation", message: "El presupuesto de IA para redes está agotado." },
   worker_unhealthy: { severity: "automation", message: "El proceso que publica en redes no responde." },
   dry_run_active: { severity: "info", message: "Modo de prueba: no se envía nada a la red." },
+  content_generating: { severity: "all", message: "El texto se está generando o reescribiendo. Se publicará cuando termine." },
   delivery_uncertain: { severity: "all", message: "No se sabe si la red recibió la publicación. Compruébalo antes de reintentar." },
 } as const satisfies Record<string, { severity: BlockerSeverity; message: string }>;
 export type BlockerCode = keyof typeof SOCIAL_BLOCKERS;

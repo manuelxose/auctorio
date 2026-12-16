@@ -137,7 +137,7 @@ import type { AutomationHealth, AutomationPolicy, AutomationRecoveryReport, Auto
               <li>{{ 'Si no la supera,' | t }} <strong>{{ 'no publica' | t }}</strong>{{ ': lo deja en la Cola de revisión para que lo revise una persona.' | t }}</li>
               <li>{{ 'Se detiene y te avisa si fallan publicaciones seguidas (cortacircuitos).' | t }}</li>
             </ol>
-            <p class="mode-note">{{ 'No publica en X ni en Instagram (aún sin conectar) y no modifica artículos ya publicados.' | t }}</p>
+            <p class="mode-note">{{ 'No modifica artículos ya publicados. X e Instagram se rigen por su propio modo.' | t }} <a routerLink="/studio/social/automation">{{ 'Abrir la automatización de redes' | t }}</a></p>
           </div>
         </div>
         <div class="au-banner au-banner--warning mode-detail" *ngIf="policy.mode === 'assisted'">
@@ -296,8 +296,8 @@ import type { AutomationHealth, AutomationPolicy, AutomationRecoveryReport, Auto
 
       <section class="au-panel au-panel--padded" [hidden]="!showTab('schedule')">
         <h2 class="au-panel__title">{{ 'Redes sociales' | t }}</h2>
-        <p class="au-panel__subtitle">{{ 'La automatización publica ahora artículos en tu sitio web. La cadencia de X e Instagram se configurará cuando conectes esas cuentas.' | t }}</p>
-        <a class="au-btn au-btn--secondary au-mt-2" routerLink="/studio/connections">{{ 'Ir a Conexiones' | t }}</a>
+        <p class="au-panel__subtitle">{{ 'Esta página automatiza los artículos de tu sitio web. El modo, el ritmo y los límites de X e Instagram se eligen aparte.' | t }}</p>
+        <a class="au-btn au-btn--secondary au-mt-2" routerLink="/studio/social/automation">{{ 'Ir a la automatización de redes' | t }}</a>
       </section>
     </section>
   `,
@@ -455,8 +455,6 @@ export class AutomationPageComponent implements OnInit, OnDestroy {
         timezone: this.policy.timezone,
         articlesPerDay: this.policy.articlesPerDay,
         maxArticlesPerDay: this.policy.maxArticlesPerDay,
-        xPostsPerDay: this.policy.xPostsPerDay,
-        instagramPostsPerDay: this.policy.instagramPostsPerDay,
         minimumMinutesBetweenArticles: this.policy.minimumMinutesBetweenArticles,
         ...(this.policy.mode !== this.savedMode ? { mode: this.policy.mode } : {}),
         autoRepair: this.policy.autoRepair,
@@ -468,13 +466,8 @@ export class AutomationPageComponent implements OnInit, OnDestroy {
         excludedCategories: this.excludedCategoriesText.split(',').map((item) => item.trim()).filter(Boolean),
         priorityTopics: this.priorityTopicsText.split(',').map((item) => item.trim()).filter(Boolean),
         imageRequired: this.policy.imageRequired,
-        socialRequired: this.policy.socialRequired,
         maximumQueueSize: this.policy.maximumQueueSize,
         articlesPerHour: this.policy.articlesPerHour,
-        socialPostsPerHour: this.policy.socialPostsPerHour,
-        maximumDailySocial: this.policy.maximumDailySocial,
-        socialTimingMinutesX: this.policy.socialTimingMinutesX,
-        socialTimingMinutesInstagram: this.policy.socialTimingMinutesInstagram,
         publishingWindows: this.policy.publishingWindows ?? [],
         ...(this.policy.activeDaysOfWeek !== null ? { activeDaysOfWeek: this.policy.activeDaysOfWeek } : {}),
       })

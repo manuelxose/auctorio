@@ -23,10 +23,10 @@ export class StudioI18nService {
   /** Loads the dictionaries (a lazy chunk, kept out of the public site's bundle). The studio route waits for it. */
   load(): Promise<true> {
     if (this.dict()) return Promise.resolve(true);
-    return Promise.all([import('./studio-i18n.en'), import('./studio-i18n.pages'), import('./studio-i18n.patterns'), import('@angular/common/locales/es')]).then(([core, pages, patterns, es]) => {
+    return Promise.all([import('./studio-i18n.en'), import('./studio-i18n.pages'), import('./studio-i18n.patterns'), import('@angular/common/locales/es'), import('./i18n-social')]).then(([core, pages, patterns, es, social]) => {
       registerLocaleData(es.default);
       this.patterns = compilePatterns(patterns.PATTERNS_ES);
-      this.dict.set({ en: { ...pages.PAGES_EN, ...core.STUDIO_EN }, es: pages.PAGES_ES });
+      this.dict.set({ en: { ...pages.PAGES_EN, ...social.SOCIAL_EN, ...core.STUDIO_EN }, es: pages.PAGES_ES });
       return true as const;
     });
   }

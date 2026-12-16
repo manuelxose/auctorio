@@ -61,8 +61,7 @@ test("the 15 social surfaces of the enum are all defined, and every built-in tex
     }
   }
   const image = SOCIAL_SURFACES.find((surface) => surface.id === "social_image");
-  assert.equal(image?.available, false);
-  assert.ok(image?.unavailableReason);
+  assert.equal(image?.available, true);
 });
 
 test("template validation: unknown variables, missing required ones, length and attempts to close the data fence", () => {

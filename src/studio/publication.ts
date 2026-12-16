@@ -9,7 +9,7 @@ import { getPublisher, pageHasTitle } from "./publishers";
 import { recordWebsitePublishFailure, resetWebsitePublishCircuit } from "./automation";
 import { isWebsiteDestinationDisconnected } from "./connectors/installation";
 import { notifyOperators } from "./notifications";
-import { assertPublicationReleaseReady } from "./release-readiness";
+import { assertPublicationReleaseReady, getPublicationReleaseReadiness } from "./release-readiness";
 
 const prisma = getPrismaClient();
 
@@ -910,6 +910,29 @@ export async function closeAttemptBlocked(tenantId: string, attemptId: string, c
   return { publicationId: attempt.publicationId };
 }
 
+/**
+ * Website articles the gate sent back to `ready` (emergency stop, paused automation) go back to the scheduler once
+ * nothing blocks them. Those a person released by hand (manualOverride) wait for a person again.
+ */
+export async function reconcileBlockedWebsitePublications(): Promise<number> {
+  const blocked = await prisma.publication.findMany({
+    where: { channel: "website", status: "ready", failureReason: "release_blocked", manualOverride: false },
+    orderBy: { updatedAt: "asc" },
+    take: 50,
+    select: { id: true, tenantId: true },
+  });
+  let released = 0;
+  for (const { id, tenantId } of blocked) {
+    if (!(await getPublicationReleaseReadiness(id)).ready) continue;
+    const moved = await prisma.publication.updateMany({
+      where: { id, tenantId, status: "ready", failureReason: "release_blocked", manualOverride: false },
+      data: { status: "scheduled", scheduledFor: new Date(), failureReason: null, lastError: null, nextRetryAt: null },
+    });
+    released += moved.count;
+  }
+  return released;
+}
+
 /** A run died after the attempt began: the network may have the post. Fails for good so a person checks first. */
 export async function failDeliveryUncertain(tenantId: string, attemptId: string): Promise<{ publicationId: string } | null> {
   const attempt = await prisma.publicationAttempt.findFirst({ where: { id: attemptId, tenantId } });
@@ -1031,7 +1054,10 @@ export async function failAttempt(
   const retryCount = publication.retryCount + 1;
   const terminal = failureClass === "permanent" || retryCount > maxPublicationRetries();
   // First retry waits 1 min, then 5, 15, 60 (capped).
-  const nextRetryAt = terminal ? null : new Date(Date.now() + nextRetryDelay(retryCount - 1));
+  // A network that asked for a longer wait on 429 (SocialRateLimitError.retryAfterMs) is obeyed.
+  const retryAfterMs = (error as { retryAfterMs?: unknown }).retryAfterMs;
+  const wait = Math.max(nextRetryDelay(retryCount - 1), typeof retryAfterMs === "number" && retryAfterMs > 0 ? retryAfterMs : 0);
+  const nextRetryAt = terminal ? null : new Date(Date.now() + wait);
 
   await prisma.publication.update({
     where: { id: publication.id },

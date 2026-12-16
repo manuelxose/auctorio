@@ -1,6 +1,6 @@
 import type { SocialChannel, SocialContentType } from "@prisma/client";
 import { localDateInZone, nextLocalDate, zonedTimeToUtc } from "./plan-slots";
-import { textSimilarity } from "./social-quality";
+import { requiresImage, textSimilarity } from "./social-quality";
 import { expectedMetricFor } from "./social-strategy";
 import type { DecisionReason, EvidenceRef, SocialCampaignMeta, SocialDimensions, SocialOrigin, SocialStrategyConfig, WeightedOption } from "./social-types";
 
@@ -20,7 +20,7 @@ export type PlannerHistory = {
   articleId?: string | null;
   dimensions: Partial<SocialDimensions>;
 };
-export type PlannerArticle = { id: string; title: string; url: string | null; publishedAt: Date; topics: string[]; pillar?: string | null; audience?: string | null; projectId?: string | null; versionId?: string | null };
+export type PlannerArticle = { id: string; title: string; url: string | null; publishedAt: Date; topics: string[]; pillar?: string | null; audience?: string | null; projectId?: string | null; versionId?: string | null; /** The article has a cover image the post can use. */ hasImage?: boolean };
 export type PlannerNews = { id: string; title: string; url: string | null; publishedAt: Date; topics: string[]; evidence: EvidenceRef[]; pillar?: string | null };
 export type PlannerCampaign = { id: string; name: string; kind: SocialCampaignMeta["kind"]; priority: number; topics: string[]; url?: string | null; description?: string | null };
 export type PlannerBacklogItem = { id: string; topic: string; pillar: string | null; intent: string | null; brief: string; evidence?: EvidenceRef[] };
@@ -177,6 +177,7 @@ type Candidate = {
   priority: number;
   articleId: string | null;
   seriesOf: string | null;
+  hasImage: boolean;
   source: PlannedPost["source"];
 };
 
@@ -193,7 +194,7 @@ function buildCandidates(input: PlanInput): Candidate[] {
       key: `article:${article.id}`, origin: "article", topic: article.title, brief: article.title, url: article.url,
       evidence: [{ type: "article", id: article.id, title: article.title, url: article.url }],
       publishedAt: article.publishedAt, freshnessDays: ARTICLE_FRESH_DAYS, pillar: article.pillar ?? null,
-      hints: wordSet([article.title, ...article.topics].join(" ")), audience: article.audience ?? null, priority: 0, articleId: article.id, seriesOf: null,
+      hints: wordSet([article.title, ...article.topics].join(" ")), audience: article.audience ?? null, priority: 0, articleId: article.id, seriesOf: null, hasImage: article.hasImage ?? false,
       source: { ...NO_SOURCE, articleId: article.id, projectId: article.projectId ?? null, versionId: article.versionId ?? null },
     });
   }
@@ -204,7 +205,7 @@ function buildCandidates(input: PlanInput): Candidate[] {
       key: `news:${item.id}`, origin: "news", topic: item.title, brief: item.title, url: item.url,
       evidence: item.evidence.length ? item.evidence : [{ type: "source_item", id: item.id, title: item.title, url: item.url }],
       publishedAt: item.publishedAt, freshnessDays: strategy.sources.maxAgeDays, pillar: item.pillar ?? null,
-      hints: wordSet([item.title, ...item.topics].join(" ")), audience: null, priority: 0, articleId: null, seriesOf: null,
+      hints: wordSet([item.title, ...item.topics].join(" ")), audience: null, priority: 0, articleId: null, seriesOf: null, hasImage: false,
       source: { ...NO_SOURCE, sourceItemId: item.id },
     });
   }
@@ -213,14 +214,14 @@ function buildCandidates(input: PlanInput): Candidate[] {
       out.push({
         key: `evergreen:${pillar.id}:${normalizeTopic(topic)}`, origin: "evergreen", topic, brief: `Tema del pilar «${pillar.label}»: ${topic}`, url: null,
         evidence: [{ type: "strategy", id: pillar.id, title: pillar.label }],
-        publishedAt: null, freshnessDays: null, pillar: pillar.id, hints: wordSet(topic), audience: null, priority: 0, articleId: null, seriesOf: null, source: NO_SOURCE,
+        publishedAt: null, freshnessDays: null, pillar: pillar.id, hints: wordSet(topic), audience: null, priority: 0, articleId: null, seriesOf: null, hasImage: false, source: NO_SOURCE,
       });
     }
   }
   for (const item of candidates.backlog) {
     out.push({
       key: `backlog:${item.id}`, origin: "original", topic: item.topic, brief: item.brief || item.topic, url: null, evidence: item.evidence ?? [],
-      publishedAt: null, freshnessDays: null, pillar: item.pillar, hints: wordSet(`${item.topic} ${item.brief}`), audience: null, priority: 0, articleId: null, seriesOf: null,
+      publishedAt: null, freshnessDays: null, pillar: item.pillar, hints: wordSet(`${item.topic} ${item.brief}`), audience: null, priority: 0, articleId: null, seriesOf: null, hasImage: false,
       source: { ...NO_SOURCE, backlogItemId: item.id },
     });
   }
@@ -232,7 +233,7 @@ function buildCandidates(input: PlanInput): Candidate[] {
         key: `campaign:${campaign.id}:${index}`, origin, topic, brief: campaign.description?.trim() || `${campaign.name}: ${topic}`, url: campaign.url ?? null,
         evidence: [{ type: "campaign", id: campaign.id, title: campaign.name, url: campaign.url ?? null }],
         publishedAt: null, freshnessDays: null, pillar: null, hints: wordSet(`${campaign.name} ${topic}`), audience: null, priority: campaign.priority,
-        articleId: null, seriesOf: origin === "series" ? campaign.id : null, source: { ...NO_SOURCE, campaignId: campaign.id },
+        articleId: null, seriesOf: origin === "series" ? campaign.id : null, hasImage: false, source: { ...NO_SOURCE, campaignId: campaign.id },
       });
     });
   }
@@ -382,6 +383,13 @@ export function planSocialPosts(input: PlanInput): PlannedPost[] {
     }).sort((a, b) => b.total - a.total || b.tie - a.tie || a.candidate.key.localeCompare(b.candidate.key));
     const best = scored[0];
     const { candidate } = best;
+    // Instagram cannot publish a single post or story with no picture: without one, the carousel draws its own slides.
+    let formatId = format.id as SocialContentType;
+    const formatSwitched = requiresImage(channel, formatId) && !candidate.hasImage;
+    if (formatSwitched) {
+      if (!supported.has("instagram_carousel")) return empty({ factor: "format", detail: "Este contenido no tiene imagen y la conexión de Instagram no puede publicar carruseles: no se planifica un formato que no se podría publicar." });
+      formatId = "instagram_carousel";
+    }
 
     const ctaOptions = strategy.cta.options;
     const wantsCta = strategy.cta.policy === "always" || (strategy.cta.policy === "sometimes" && seededUnit(seed, slotId, "cta") < 0.5);
@@ -398,7 +406,7 @@ export function planSocialPosts(input: PlanInput): PlannedPost[] {
       audience: audience?.id ?? null,
       pillar: pillar?.id ?? null,
       funnel: funnel?.id ?? null,
-      format: format.id as SocialContentType,
+      format: formatId,
       origin: origin.id as SocialOrigin,
       topic: candidate.topic,
       cta,
@@ -414,6 +422,7 @@ export function planSocialPosts(input: PlanInput): PlannedPost[] {
       ...(audience ? [share("audience", audience)] : []),
       ...(funnel ? [share("funnel", funnel)] : []),
       share("format", format),
+      ...(formatSwitched ? [{ factor: "format_image", detail: "El contenido no tiene imagen y Instagram no publica este formato sin ella: se usa un carrusel." }] : []),
       share("origin", origin),
       { factor: "freshness", detail: `Frescura ${round(best.freshness, 2)} (peso ${SCORE_WEIGHTS.freshness}).`, value: round(best.freshness) },
       { factor: "pillar_match", detail: `Encaje con el pilar elegido ${round(best.pillarScore, 2)} (peso ${SCORE_WEIGHTS.pillar}).`, value: round(best.pillarScore) },

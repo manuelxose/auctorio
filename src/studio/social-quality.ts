@@ -38,6 +38,9 @@ const ADVISORY = new Set(["hashtags", "cta"]);
 /** The repair call can fix these by rewriting; media and evidence need a person. */
 export const FIXABLE_CHECKS = new Set(["length", "slides", "hashtags", "banned_hashtags", "prohibited", "figures", "similarity", "cta", "links"]);
 
+/** Instagram refuses a single post or story with no picture; only carousels draw their own slides. */
+export const requiresImage = (channel: SocialChannel, contentType: SocialContentType) => channel === "instagram" && contentType !== "instagram_carousel";
+
 const URL_PATTERN = /https?:\/\/\S+/gi;
 
 export function normalizeText(text: string): string {
@@ -186,7 +189,9 @@ export function checkSocialPost(input: QualityInput): QualityReport {
   else if (strategy.links.policy === "always" && input.linkAvailable) add("links", hasLink, "Incluye el enlace.", "Falta el enlace al artículo.");
 
   // ── media and evidence
-  if (strategy.media.required) add("media", input.hasMedia || slides.length > 0, "Tiene imagen.", "La estrategia exige imagen y este post no la tiene.");
+  // The strategy cannot waive what the network demands.
+  if (requiresImage(channel, contentType)) add("media", input.hasMedia, "Tiene imagen.", "Instagram no publica este formato sin imagen y este post no la tiene.");
+  else if (strategy.media.required) add("media", input.hasMedia || slides.length > 0, "Tiene imagen.", "La estrategia exige imagen y este post no la tiene.");
   if (strategy.sources.requireEvidence) add("evidence", input.sourceText.trim().length > 0, "Tiene fuente.", "La estrategia exige una fuente y este post no tiene ninguna.");
 
   const penalty = checks.filter((check) => !check.passed).reduce((sum, check) => sum + (WEIGHTS[check.id] ?? 10), 0);

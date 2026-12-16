@@ -71,8 +71,11 @@ async function buildPublishInput(publication: Awaited<ReturnType<typeof loadPubl
         }
         body = [text, ...replies.map((reply) => reply.body)].join("\n\n");
       }
-      const articleUrl = await findPublishedArticleUrl(publication.tenantId, publication.projectId);
-      if (!articleUrl) throw new Error("x_thread_requires_published_article");
+      // A post written without an article keeps its own text and the link it was written with.
+      const standalone = (await prisma.contentProject.findFirst({ where: { id: publication.projectId, tenantId: publication.tenantId }, select: { origin: true } }))?.origin === "social";
+      const sourceUrl = (social.metadata as { sourceUrl?: unknown } | null)?.sourceUrl;
+      const articleUrl = standalone ? (typeof sourceUrl === "string" && sourceUrl ? sourceUrl : null) : await findPublishedArticleUrl(publication.tenantId, publication.projectId);
+      if (!articleUrl && !standalone) throw new Error("x_thread_requires_published_article");
       thread = formatXThread(xArticleText(body, articleUrl));
       if (thread.length < 2) throw new Error("x_thread_requires_two_posts");
     }

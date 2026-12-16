@@ -7,13 +7,16 @@ import { getPrismaClient } from "../src/infrastructure/db/prisma";
 import { closeProducerQueues, enqueueSocialJob } from "../src/infrastructure/queue/producer";
 import { QUEUE_NAMES } from "../src/infrastructure/queue/queues";
 import { getRedisConnectionOptions } from "../src/infrastructure/queue/redis";
+import { handlePublishingJobFailure } from "../src/infrastructure/workers/worker-publishing";
 import { handleSocialJobFailure, processPublish } from "../src/infrastructure/workers/worker-social";
 import { runSchedulerTick } from "../src/infrastructure/workers/worker-scheduler";
 import { sha256 } from "../src/shared/utils/hash";
 import { runAutomationWatchdogTick } from "../src/studio/automation-watchdog";
 import { MODE_FLAGS, type AutomationMode } from "../src/studio/automation-mode";
 import { markSocialPublished, scheduleApprovedSocial } from "../src/studio/social";
-import { registerSocialIntegrationProvider, type SocialIntegrationProvider } from "../src/studio/social-provider";
+import { reconcileBlockedWebsitePublications } from "../src/studio/publication";
+import { setEmergencyStop } from "../src/studio/social-policy";
+import { registerSocialIntegrationProvider, SocialRateLimitError, type SocialIntegrationProvider, type SocialPublishInput } from "../src/studio/social-provider";
 
 const prisma = getPrismaClient();
 const savedDryRun = process.env.PUBLISH_DRY_RUN;
@@ -21,14 +24,16 @@ const savedDryRun = process.env.PUBLISH_DRY_RUN;
 // The only "network": counts what would have been sent.
 let sends = 0;
 let sendError: Error | null = null;
+let lastPayload: SocialPublishInput | null = null;
 const mockProvider: SocialIntegrationProvider = {
   name: "ayrshare",
   isConfigured: () => true,
   createSession: async () => { throw new Error("unused"); },
   exchangeConnection: async () => { throw new Error("unused"); },
   getConnectionStatus: async () => ({ state: "connected", message: "ok", profile: null }),
-  publish: async () => {
+  publish: async (payload) => {
     sends += 1;
+    lastPayload = payload;
     if (sendError) throw sendError;
     return { externalId: `real-${sends}`, externalUrl: "https://example.test/post", responsePayload: { ok: true }, dryRun: false };
   },
@@ -267,6 +272,120 @@ test("a send that fails is counted once, however many times the failure is repor
     const row = await state(job.publicationId);
     assert.deepEqual([row.status, row.retryCount, row.failureReason], ["failed", 1, "awaiting_retry"]);
     assert.equal((await decisions(fixture.tenantId, "failed")).length, 1);
+  } finally {
+    await remove(fixture);
+  }
+});
+
+test("a 429 that asks for a long wait is obeyed; a short ask never shortens the ladder", async () => {
+  const fixture = await createFixture({ mode: "autopilot" });
+  try {
+    const job = await queuePublish(fixture);
+    const error = new SocialRateLimitError("instagram", 3 * 3_600_000);
+    sendError = error;
+    await assert.rejects(() => processPublish(job.data), /rate_limited/);
+    await handleSocialJobFailure(job.data, error);
+    const row = await state(job.publicationId);
+    assert.equal(row.failureReason, "awaiting_retry");
+    assert.ok(row.nextRetryAt!.getTime() - Date.now() > 2.9 * 3_600_000, "waits what the network asked");
+
+    const short = await queuePublish(fixture);
+    const quick = new SocialRateLimitError("instagram", 1_000);
+    sendError = quick;
+    await assert.rejects(() => processPublish(short.data), /rate_limited/);
+    await handleSocialJobFailure(short.data, quick);
+    const wait = (await state(short.publicationId)).nextRetryAt!.getTime() - Date.now();
+    assert.ok(wait > 50_000 && wait < 70_000, `first rung of the ladder, got ${wait}`);
+  } finally {
+    await remove(fixture);
+  }
+});
+
+async function createXThread(fixture: Fixture, origin: "social" | "manual", sourceUrl: string | null) {
+  await prisma.contentProject.update({ where: { id: fixture.projectId }, data: { origin } });
+  const account = await prisma.publishingAccount.create({
+    data: { tenantId: fixture.tenantId, siteId: fixture.siteId, platform: "x", displayName: "X", provider: "ayrshare", providerProfileId: "profile-x", connectionStatus: "connected", status: "active" },
+  });
+  const body = `${"Primer bloque del hilo. ".repeat(8).trim()}\n\n${"Segundo bloque del hilo. ".repeat(8).trim()}`;
+  const social = await prisma.socialContent.create({
+    data: {
+      tenantId: fixture.tenantId, projectId: fixture.projectId, versionId: fixture.versionId, channel: "x", contentType: "x_thread", body,
+      generationStatus: "done", editorialStatus: "approved", approvalSource: "user", metadata: sourceUrl ? { sourceUrl } : {},
+    },
+  });
+  const publication = await prisma.publication.create({
+    data: { id: social.id, tenantId: fixture.tenantId, projectId: fixture.projectId, versionId: fixture.versionId, channel: "x", accountId: account.id, siteId: fixture.siteId, socialContentId: social.id, status: "publishing", currentAttempt: 1, scheduledFor: new Date(Date.now() - 1000) },
+  });
+  const attempt = await prisma.publicationAttempt.create({ data: { tenantId: fixture.tenantId, publicationId: publication.id, attemptNumber: 1, status: "queued" } });
+  return { publicationId: publication.id, data: { kind: "publish" as const, attemptId: attempt.id, publicationId: publication.id } };
+}
+
+test("an X thread written without an article goes out with its own text and the link it was written with", async () => {
+  const fixture = await createFixture({ mode: "autopilot" });
+  try {
+    const job = await createXThread(fixture, "social", "https://example.test/fuente");
+    await processPublish(job.data);
+    assert.equal(sends, 1);
+    assert.ok(lastPayload!.thread && lastPayload!.thread.length >= 2);
+    assert.ok(lastPayload!.thread!.map(({ body }) => body).join("\n").includes("https://example.test/fuente"));
+    assert.equal((await state(job.publicationId)).status, "published");
+  } finally {
+    await remove(fixture);
+  }
+});
+
+test("an X thread that comes from an article that is not published still fails", async () => {
+  const fixture = await createFixture({ mode: "autopilot" });
+  try {
+    const job = await createXThread(fixture, "manual", "https://example.test/fuente");
+    await assert.rejects(() => processPublish(job.data), /x_thread_requires_published_article/);
+    assert.equal(sends, 0);
+  } finally {
+    await remove(fixture);
+  }
+});
+
+async function createWebsitePublication(fixture: Fixture, manualOverride: boolean) {
+  process.env.TEST_SITE_CREDENTIALS = "token";
+  await prisma.site.update({ where: { id: fixture.siteId }, data: { publishingCredentialsRef: "TEST_SITE_CREDENTIALS" } });
+  const publication = await prisma.publication.create({
+    data: { tenantId: fixture.tenantId, projectId: fixture.projectId, versionId: fixture.versionId, channel: "website", siteId: fixture.siteId, status: "publishing", currentAttempt: 1, manualOverride, scheduledFor: new Date(Date.now() - 1000) },
+  });
+  const attempt = await prisma.publicationAttempt.create({ data: { tenantId: fixture.tenantId, publicationId: publication.id, attemptNumber: 1, status: "running" } });
+  return { publicationId: publication.id, attemptId: attempt.id };
+}
+
+test("a website article the emergency stop held back is counted once and returns to the schedule when the stop is lifted", async () => {
+  const fixture = await createFixture({ mode: "autopilot" });
+  try {
+    const { publicationId, attemptId } = await createWebsitePublication(fixture, false);
+    const { closeAttemptBlocked } = await import("../src/studio/publication");
+    await closeAttemptBlocked(fixture.tenantId, attemptId, ["emergency_stop"]);
+    // What the worker's failed handler does with the UnrecoverableError that follows.
+    await handlePublishingJobFailure({ attemptId, publicationId }, new Error("release_blocked:emergency_stop"));
+    const held = await state(publicationId);
+    assert.deepEqual([held.status, held.retryCount, held.failureReason], ["ready", 0, "release_blocked"], "not counted as a failure");
+
+    await setEmergencyStop(fixture.tenantId, fixture.siteId, { active: true, reason: "prueba" }, null);
+    assert.equal(await reconcileBlockedWebsitePublications(), 0);
+    assert.equal((await state(publicationId)).status, "ready");
+    await setEmergencyStop(fixture.tenantId, fixture.siteId, { active: false }, null);
+    assert.ok(await reconcileBlockedWebsitePublications() >= 1);
+    const released = await state(publicationId);
+    assert.deepEqual([released.status, released.failureReason], ["scheduled", null]);
+  } finally {
+    await remove(fixture);
+  }
+});
+
+test("a website article a person released by hand stays for a person after the stop is lifted", async () => {
+  const fixture = await createFixture({ mode: "autopilot" });
+  try {
+    const { publicationId, attemptId } = await createWebsitePublication(fixture, true);
+    const { closeAttemptBlocked } = await import("../src/studio/publication");
+    await closeAttemptBlocked(fixture.tenantId, attemptId, ["emergency_stop"]);
+    await reconcileBlockedWebsitePublications();
+    assert.equal((await state(publicationId)).status, "ready");
   } finally {
     await remove(fixture);
   }

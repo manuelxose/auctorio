@@ -195,6 +195,22 @@ test("a mode change while the post waits changes what the gate says", async () =
   }
 });
 
+test("a post whose text is being written or rewritten does not go out, even by a person's hand, and clears by itself", async () => {
+  const fixture = await createFixture({ mode: "autopilot" });
+  try {
+    assert.deepEqual(await getPostBlockers(fixture.publicationId), [], "written by hand: done, so nothing blocks it");
+    for (const generationStatus of ["queued", "processing"] as const) {
+      await prisma.socialContent.update({ where: { id: fixture.socialId }, data: { generationStatus } });
+      assert.deepEqual((await getPostBlockers(fixture.publicationId)).map((item) => item.code), ["content_generating"]);
+      assert.deepEqual((await getPostBlockers(fixture.publicationId, now, { manual: true })).map((item) => item.code), ["content_generating"]);
+    }
+    await prisma.socialContent.update({ where: { id: fixture.socialId }, data: { generationStatus: "done" } });
+    assert.deepEqual(await getPostBlockers(fixture.publicationId), []);
+  } finally {
+    await remove(fixture);
+  }
+});
+
 test("an approval made by the engine only counts while the channel is on autopilot", async () => {
   const fixture = await createFixture({ mode: "assisted", approval: "auto" });
   try {

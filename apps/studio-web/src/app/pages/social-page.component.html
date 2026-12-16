@@ -1,12 +1,9 @@
 <div class="au-page social-page">
+  <app-social-nav />
   <header class="au-page__header">
     <div>
-      <h1 class="au-page__title">{{ channelLabel() | t }}</h1>
+      <h2 class="au-page__title">{{ channelLabel() | t }}</h2>
       <p class="au-page__subtitle">{{ 'Publicaciones creadas desde tus artículos. Revisa el texto y la imagen, elige cuenta y fecha, y mide cómo funcionan.' | t }}</p>
-    </div>
-    <div class="au-page__actions">
-      <a class="au-btn au-btn--ghost au-btn--sm" routerLink="/studio/connections">{{ 'Cuentas conectadas' | t }}</a>
-      <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/settings/social">{{ 'Ajustes de redes' | t }}</a>
     </div>
   </header>
 
@@ -46,92 +43,6 @@
       } @else {
         <p class="au-hint">{{ 'Aún no hay artículos con contenido para crear una publicación.' | t }}</p>
         <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/content">{{ 'Ver artículos' | t }}</a>
-      }
-    </section>
-  } @else if (view() === 'stats') {
-    <section class="social-flat" aria-labelledby="social-stats-title" [attr.aria-busy]="loadingMetrics()">
-      <div class="social-flat__head">
-        <div>
-          <h2 id="social-stats-title" class="social-flat__title">Rendimiento en {{ channelLabel() | t }}</h2>
-          <p class="au-hint">
-            {{ 'Datos leídos de la red para las publicaciones de los últimos 30 días, cada' | t }} {{ metricsHours() }} h.
-            @if (metrics()?.syncedAt; as at) { {{ 'Última lectura:' | t }} {{ at | date: 'd MMM, HH:mm' }}. }
-          </p>
-        </div>
-        <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy() || loadingMetrics()" (click)="syncMetrics()">
-          <app-icon name="refresh"></app-icon>{{ 'Leer ahora' | t }}
-        </button>
-      </div>
-      @if (metricsError()) {
-        <p class="au-hint" role="status">{{ 'No se pudieron cargar las métricas.' | t }}</p>
-        <button class="au-btn au-btn--secondary au-btn--sm" type="button" (click)="loadMetrics()">{{ 'Reintentar' | t }}</button>
-      } @else if (metrics(); as report) {
-        @if (!report.published) {
-          <div class="au-empty">
-            <strong>Aún no hay publicaciones publicadas en {{ channelLabel() | t }}</strong>
-            <p class="au-hint">{{ 'Cuando se publique alguna, aquí verás sus impresiones e interacciones.' | t }}</p>
-          </div>
-        } @else {
-          <dl class="social-figures">
-            <div><dt>{{ 'Publicadas' | t }}</dt><dd>{{ report.published }}</dd></div>
-            @for (figure of metricFigures(); track figure.id) {
-              <div><dt>{{ figure.label | t }}</dt><dd>{{ report.measured ? (report.totals[figure.id] | number) : '—' }}</dd></div>
-            }
-            <div>
-              <dt>{{ 'Interacción' | t }}</dt>
-              <dd>@if (engagementRate(); as rate) { {{ rate * 100 | number: '1.1-1' }} % } @else { — }</dd>
-            </div>
-          </dl>
-          @if (!report.measured) {
-            <p class="social-note">{{ 'Ninguna publicación tiene datos todavía. Pulsa Leer ahora o espera a la próxima lectura automática.' | t }}</p>
-          }
-          <div class="au-table-wrap au-table-wrap--scrollable">
-            <table class="au-table au-table--keep-columns">
-              <thead>
-                <tr>
-                  <th>{{ 'Publicación' | t }}</th>
-                  <th>{{ 'Publicada' | t }}</th>
-                  @for (figure of metricFigures(); track figure.id) { <th class="au-num">{{ figure.label | t }}</th> }
-                  <th>{{ 'Lectura' | t }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of report.posts; track row.publicationId) {
-                  <tr>
-                    <td>
-                      @if (row.externalUrl && !row.simulated) {
-                        <a [href]="row.externalUrl" target="_blank" rel="noopener">{{ row.title }}</a>
-                      } @else { {{ row.title }} }
-                      <span class="au-cell-title__meta">{{ formatLabel(row.contentType) }}@if (row.account) { · {{ row.account }} }</span>
-                    </td>
-                    <td>{{ row.publishedAt | date: 'd MMM yyyy' }}</td>
-                    @for (figure of metricFigures(); track figure.id) {
-                      <td class="au-num">{{ row.metrics?.[figure.id] ?? '—' }}</td>
-                    }
-                    <td>
-                      @if (row.simulated) {
-                        <span class="au-badge au-badge--neutral">{{ 'Simulada' | t }}</span>
-                      } @else if (!row.readable) {
-                        <span class="au-muted">{{ 'La cuenta no permite leer métricas' | t }}</span>
-                      } @else if (row.lastError && !row.fetchedAt) {
-                        <span class="social-error" [title]="row.lastError">{{ 'No se pudo leer' | t }}</span>
-                      } @else if (row.fetchedAt) {
-                        <span class="au-muted">{{ row.fetchedAt | date: 'd MMM, HH:mm' }}</span>
-                      } @else {
-                        <span class="au-muted">{{ 'Pendiente' | t }}</span>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          @if (hasSimulated()) {
-            <p class="au-hint">{{ 'Simulada: este entorno no publica de verdad, así que la red no tiene datos de esa publicación.' | t }}</p>
-          }
-        }
-      } @else if (loadingMetrics()) {
-        <p class="au-hint" role="status">{{ 'Cargando métricas…' | t }}</p>
       }
     </section>
   } @else {
@@ -208,9 +119,6 @@
                       <div id="social-post-menu" class="soc-menu">
                         @if (post.generationStatus === 'done' && post.threadPosition === null) {
                           <button type="button" class="au-menu__item" [disabled]="busy()" (click)="duplicate(post)"><app-icon name="copy"></app-icon>{{ 'Duplicar' | t }}</button>
-                        }
-                        @if (isDraft(post) || post.generationStatus === 'failed') {
-                          <button type="button" class="au-menu__item" [disabled]="busy()" (click)="showDialog('regenerate', dialogElement)"><app-icon name="sparkles"></app-icon>{{ 'Regenerar…' | t }}</button>
                         }
                         @if (isDraft(post)) {
                           <button type="button" class="au-menu__item" [disabled]="busy()" (click)="reject(post)"><app-icon name="circle-x"></app-icon>{{ 'Rechazar' | t }}</button>
@@ -387,6 +295,9 @@
                           <dt>{{ 'Fecha' | t }}</dt><dd>{{ delivery.scheduledFor | date: 'EEE d MMM yyyy, HH:mm' }}</dd>
                         }
                       </dl>
+                      @if (isSimulated(post)) {
+                        <p class="au-hint">{{ 'Simulado: este entorno no publica de verdad, así que no hay publicación en la red.' | t }}</p>
+                      }
                       @if (delivery.status === 'failed' && (delivery.lastError || delivery.failureReason); as reason) {
                         <p class="social-note social-note--danger">{{ reason }}</p>
                       }
@@ -453,12 +364,15 @@
                         @if (post.publication?.externalUrl; as url) {
                           <a class="au-btn au-btn--secondary au-btn--sm" [href]="url" target="_blank" rel="noopener"><app-icon name="external"></app-icon>{{ 'Ver en la red' | t }}</a>
                         }
-                        @if (post.publication?.externalId) {
+                        @if (post.publication?.externalId && !isSimulated(post)) {
                           <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="showDialog('unpublish', dialogElement)">{{ 'Retirar de la red' | t }}</button>
                         }
                       </div>
                     }
                   </section>
+
+                  <app-post-engine [post]="post" [siteId]="siteId()" [canManage]="canManage()" [rewritable]="isDraft(post) || post.generationStatus === 'failed'"
+                    (changed)="loadPosts()" (dirty)="engineDirty.set($event)" />
                 </div>
               </div>
             </article>
@@ -517,20 +431,6 @@
             <div class="au-dialog__actions">
               <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="dialogElement.close()">{{ 'Cancelar' | t }}</button>
               <button class="au-btn au-btn--primary au-btn--sm" type="submit" [disabled]="busy()">{{ 'Guardar' | t }}</button>
-            </div>
-          </form>
-        }
-        @case ('regenerate') {
-          <form (ngSubmit)="submitDialog(dialogElement, post, instructionsInput.value)">
-            <h3 id="social-dialog-title" class="au-dialog__title">{{ 'Regenerar publicación' | t }}</h3>
-            <p class="au-dialog__body">{{ 'Se reescribe a partir del artículo y sustituye el texto actual.' | t }}</p>
-            <div class="au-field">
-              <label class="au-field__label" for="social-instructions">{{ 'Indicaciones para el modelo (opcional)' | t }}</label>
-              <textarea #instructionsInput id="social-instructions" class="au-textarea" rows="3" maxlength="500" [placeholder]="'Por ejemplo: más cercano, sin emojis, empieza por la fecha de estreno' | t"></textarea>
-            </div>
-            <div class="au-dialog__actions">
-              <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="dialogElement.close()">{{ 'Cancelar' | t }}</button>
-              <button class="au-btn au-btn--primary au-btn--sm" type="submit" [disabled]="busy()">{{ 'Regenerar' | t }}</button>
             </div>
           </form>
         }

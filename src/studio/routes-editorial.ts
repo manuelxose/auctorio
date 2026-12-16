@@ -84,6 +84,8 @@ import {
   markSocialPublished,
   scheduleApprovedSocial,
   regenerateSocial,
+  REGENERATE_PARTS,
+  type RegeneratePart,
   updateSocialContent,
   updateSocialMedia,
   validateSlideTexts,
@@ -1242,12 +1244,15 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     if (!isUuid(socialId)) {
       return badRequest(reply, "invalid social content id");
     }
-    const { instructions } = parseBody<{ instructions?: unknown }>(request);
+    const { instructions, parts } = parseBody<{ instructions?: unknown; parts?: unknown }>(request);
     if (instructions !== undefined && (typeof instructions !== "string" || instructions.trim().length > 500)) {
       return badRequest(reply, "Las indicaciones admiten hasta 500 caracteres.");
     }
+    if (parts !== undefined && (!Array.isArray(parts) || !parts.length || parts.some((part) => !(REGENERATE_PARTS as readonly unknown[]).includes(part)))) {
+      return badRequest(reply, `parts admite solo: ${REGENERATE_PARTS.join(", ")}.`);
+    }
     try {
-      const result = await regenerateSocial(context.tenantId, socialId, instructions?.trim() || undefined);
+      const result = await regenerateSocial(context.tenantId, socialId, instructions?.trim() || undefined, parts ? [...new Set(parts as RegeneratePart[])] : undefined);
       if (!result) {
         return notFound(reply, "social content not found");
       }

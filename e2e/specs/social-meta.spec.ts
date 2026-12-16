@@ -14,16 +14,16 @@ test('social studio: save settings, switch to X and approve an Instagram draft',
   expect((await context.request.post('/studio/api/auth/login/password', { data: { email: EMAIL, password: PASSWORD } })).status()).toBe(200);
   const page = await context.newPage();
   await page.goto('/studio/settings/social', { waitUntil: 'networkidle' });
-  await expect(page.getByRole('heading', { name: 'Ajustes de redes', level: 1 })).toBeVisible();
-
-  await page.getByRole('radio', { name: /Aprobar antes/ }).click();
+  // The work mode moved to Redes > Automatización; this page keeps schedule, content and style.
+  await expect(page.getByRole('heading', { name: 'Redes', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ajustes de redes', level: 2 })).toBeVisible();
   await page.getByLabel('Hora', { exact: true }).selectOption('18:30');
   const saved = page.waitForResponse((r) => r.url().includes('/social-settings') && r.request().method() === 'PUT');
   await page.getByRole('button', { name: 'Guardar ajustes' }).click();
   expect((await saved).status()).toBe(200);
 
-  await page.getByRole('link', { name: 'Ver publicaciones' }).click();
-  await expect(page.getByRole('heading', { name: 'Instagram', level: 1 })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Secciones de Redes' }).getByRole('link', { name: 'Publicaciones', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Instagram', level: 2 })).toBeVisible();
   const channels = page.getByRole('navigation', { name: 'Canales de redes' });
   const xPosts = page.waitForResponse((r) => new URL(r.url()).searchParams.get('channel') === 'x');
   await channels.getByRole('link', { name: 'X', exact: true }).click();

@@ -22,10 +22,21 @@ test("length limits per format: X, thread, story, Instagram, Facebook", () => {
   assert.deepEqual(failed(base({ body: "a".repeat(281) })), ["length"]);
   assert.deepEqual(failed(base({ contentType: "x_thread", body: "Uno solo." })), ["length"]);
   assert.deepEqual(failed(base({ contentType: "x_thread", body: "Uno.\n\nDos." })), []);
-  assert.deepEqual(failed(base({ channel: "instagram", contentType: "instagram_story", body: "a".repeat(61) })), ["length"]);
-  assert.deepEqual(failed(base({ channel: "instagram", contentType: "instagram_caption", body: "a".repeat(2201) })), ["length"]);
+  assert.deepEqual(failed(base({ channel: "instagram", contentType: "instagram_story", body: "a".repeat(61), hasMedia: true })), ["length"]);
+  assert.deepEqual(failed(base({ channel: "instagram", contentType: "instagram_caption", body: "a".repeat(2201), hasMedia: true })), ["length"]);
   assert.deepEqual(failed(base({ channel: "facebook", contentType: "social_post", body: "a".repeat(1501) })), ["length"]);
   assert.deepEqual(failed(base({ body: "  " })), ["length"]);
+});
+
+test("an Instagram post or story needs an image whatever the strategy says; a carousel draws its own", () => {
+  const waived = { ...SOCIAL_STRATEGY_DEFAULTS, media: { required: false, generateImages: false } };
+  for (const contentType of ["instagram_caption", "instagram_story", "social_post"] as const) {
+    assert.deepEqual(failed(base({ channel: "instagram", contentType, strategy: waived })), ["media"], contentType);
+    assert.deepEqual(failed(base({ channel: "instagram", contentType, strategy: waived, hasMedia: true })), [], contentType);
+  }
+  const slide = { headline: "Título", body: "Texto" };
+  assert.deepEqual(failed(base({ channel: "instagram", contentType: "instagram_carousel", strategy: waived, slides: Array(4).fill(slide) })), []);
+  assert.deepEqual(failed(base({ channel: "x", contentType: "x_post", strategy: waived })), []);
 });
 
 test("carousel needs 4 to 7 slides within the text limits", () => {

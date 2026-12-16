@@ -217,13 +217,11 @@ For each topic give a short title, the pillar it belongs to, the intent and a br
   },
   {
     id: "social_image", label: "Imagen", kind: "call", parent: null, fragments: [],
-    description: "Imagen propia de la publicación.",
+    description: "Imagen propia de una publicación sin artículo (o sin portada). Si la publicación viene de un artículo, usa su portada.",
     variables: [v("topic", "Tema de la publicación.", "Estreno de la temporada", { untrusted: true }), v("style", "Estilo de imagen del sitio.", "photo")],
     systemTemplate: "",
     userTemplate: "Square editorial image about: {{topic}}. Style: {{style}}. No text in the image.",
-    // The image path belongs to articles (it fills the version's hero); it takes no prompt of its own for a post.
-    available: false,
-    unavailableReason: "La generación de imágenes sigue el camino del artículo y no admite un prompt propio por publicación. Las publicaciones usan la imagen del artículo o la que elijas en la biblioteca.",
+    available: true,
   },
   {
     id: "social_quality_review", label: "Revisión de calidad con IA", kind: "call", parent: null, fragments: [],
@@ -445,6 +443,20 @@ export function socialAssignmentKey(target: SocialAssignmentTarget): string {
     return [`${key}=${value}`];
   });
   return [base, ...selectors].join("|");
+}
+
+/** Where an assignment applies, read back from its key, so a screen can list it without knowing the key format. */
+export function describeAssignmentKey(key: string) {
+  const base = key.split("|")[0];
+  const selectors = parseSelectors(key);
+  const [, siteId, channel] = base.startsWith("site:") ? base.split(":") : [];
+  return {
+    level: base === "global" ? "tenant" : base.startsWith("campaign:") ? "campaign" : base.startsWith("site:") ? "channel" : "site",
+    siteId: base === "global" || base.startsWith("campaign:") ? null : siteId ?? base,
+    channel: channel ?? null,
+    campaignId: base.startsWith("campaign:") ? base.slice("campaign:".length) : null,
+    format: selectors.format ?? null, intent: selectors.intent ?? null, audience: selectors.audience ?? null,
+  };
 }
 
 function parseSelectors(key: string): Record<string, string> {
