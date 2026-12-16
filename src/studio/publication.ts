@@ -866,6 +866,67 @@ export async function startAttempt(tenantId: string, attemptId: string) {
   });
 }
 
+export type AttemptClaim = "claimed" | "running" | "finished" | "stale" | "missing";
+
+/**
+ * Atomic start of a social delivery. Only one worker gets "claimed". "running" means an earlier run
+ * began this attempt and never reported back: it may have sent, so nobody sends again.
+ * "stale" is a job whose publication moved on (canceled, rescheduled, a newer attempt): the attempt is closed.
+ */
+export async function claimAttempt(tenantId: string, attemptId: string): Promise<AttemptClaim> {
+  const attempt = await prisma.publicationAttempt.findFirst({
+    where: { id: attemptId, tenantId },
+    include: { publication: { select: { status: true, currentAttempt: true } } },
+  });
+  if (!attempt) return "missing";
+  if (attempt.status === "succeeded" || attempt.status === "failed") return "finished";
+  if (attempt.publication.status !== "publishing" || attempt.publication.currentAttempt !== attempt.attemptNumber) {
+    await prisma.publicationAttempt.updateMany({
+      where: { id: attempt.id, status: { in: ["queued", "running"] } },
+      data: { status: "failed", finishedAt: new Date(), error: "stale_attempt", errorClass: "stale_attempt" },
+    });
+    return "stale";
+  }
+  const { count } = await prisma.publicationAttempt.updateMany({
+    where: { id: attempt.id, tenantId, status: "queued" },
+    data: { status: "running", startedAt: new Date() },
+  });
+  return count ? "claimed" : "running";
+}
+
+/** Closes the attempt and returns the post to "ready" with no retry: the gate said no, nothing was sent. */
+export async function closeAttemptBlocked(tenantId: string, attemptId: string, codes: string[]): Promise<{ publicationId: string } | null> {
+  const attempt = await prisma.publicationAttempt.findFirst({ where: { id: attemptId, tenantId } });
+  if (!attempt) return null;
+  const message = `release_blocked:${codes.join(",")}`;
+  await prisma.publicationAttempt.update({
+    where: { id: attempt.id },
+    data: { status: "failed", finishedAt: new Date(), error: message, errorClass: "release_blocked" },
+  });
+  await prisma.publication.updateMany({
+    where: { id: attempt.publicationId, tenantId, status: "publishing", currentAttempt: attempt.attemptNumber },
+    data: { status: "ready", lastError: message.slice(0, 500), failureReason: "release_blocked", failureClass: null, nextRetryAt: null },
+  });
+  return { publicationId: attempt.publicationId };
+}
+
+/** A run died after the attempt began: the network may have the post. Fails for good so a person checks first. */
+export async function failDeliveryUncertain(tenantId: string, attemptId: string): Promise<{ publicationId: string } | null> {
+  const attempt = await prisma.publicationAttempt.findFirst({ where: { id: attemptId, tenantId } });
+  if (!attempt) return null;
+  const message = "delivery_uncertain: a previous run started sending and never finished. Check the network before retrying.";
+  await prisma.publicationAttempt.updateMany({
+    where: { id: attempt.id, status: "running" },
+    data: { status: "failed", finishedAt: new Date(), error: message, errorClass: "permanent" },
+  });
+  await prisma.publication.updateMany({
+    where: { id: attempt.publicationId, tenantId, status: "publishing", currentAttempt: attempt.attemptNumber },
+    data: { status: "failed", lastError: message, failureClass: "permanent", failureReason: "delivery_uncertain", nextRetryAt: null },
+  });
+  await writeAudit({ tenantId, action: "publication.delivery_uncertain", entityType: "publication", entityId: attempt.publicationId, actorType: "automation", metadata: { attempt: attempt.attemptNumber } });
+  return { publicationId: attempt.publicationId };
+}
+
 export async function succeedAttempt(
   tenantId: string,
   attemptId: string,

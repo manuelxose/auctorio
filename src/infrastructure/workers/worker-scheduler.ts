@@ -8,6 +8,7 @@ import { getQueueDepth } from "../queue/backpressure";
 import { notifyOperators } from "../../studio/notifications";
 import { assertRedisConfigured } from "../queue/redis";
 import { maybeSyncSocialMetrics } from "../../studio/social-metrics";
+import { reportSocialReleaseBlocked } from "../../studio/release-readiness";
 
 const prisma = getPrismaClient();
 
@@ -85,7 +86,9 @@ export async function runSchedulerTick(): Promise<SchedulerTickResult> {
           where: { id: publicationId },
           data: { status: "ready", lastError: message.slice(0, 500), failureReason: "release_blocked" },
         });
-        structuredEvent("scheduler.release_blocked", { publicationId, blockers: message.slice("release_blocked:".length) }, "warn");
+        const blockers = message.slice("release_blocked:".length);
+        structuredEvent("scheduler.release_blocked", { publicationId, blockers }, "warn");
+        await reportSocialReleaseBlocked(publicationId, blockers.split(",")).catch(() => undefined);
         continue;
       }
       result.failed += 1;

@@ -151,7 +151,8 @@ import { registerSeoIntelligenceRoutes } from "./routes-seo-intelligence";
 import { registerEventRoutes } from "./routes-events";
 import { registerSocialPolicyRoutes } from "./routes-social-policy";
 import { registerSocialStrategyRoutes } from "./routes-social-strategy";
-import { registerSocialPromptRoutes } from "./routes-social-prompts";
+import { registerSocialPromptRoutes, replyPromptError } from "./routes-social-prompts";
+import { PromptRuleError, SOCIAL_SURFACE_IDS } from "./social-prompts";
 import { registerSocialInsightRoutes } from "./routes-social-insights";
 import { registerDiscoveryRoutes } from "./routes-discovery";
 import { registerSiteIntelligenceRoutes } from "./routes-site-intelligence";
@@ -188,6 +189,7 @@ const STUDIO_PROMPT_SURFACES = [
   "text_instagram",
   "image_contextual",
   "image_independent",
+  ...SOCIAL_SURFACE_IDS,
 ] as const;
 const STUDIO_PROMPT_SCOPES = ["global", "site"] as const;
 const STUDIO_PROMPT_VERSION_STATUSES = ["draft", "approved", "deprecated"] as const;
@@ -2183,6 +2185,7 @@ export function registerStudioRoutes(fastify: FastifyInstance) {
       });
       return reply.code(201).send(preset);
     } catch (error) {
+      if (error instanceof PromptRuleError) return replyPromptError(reply, error);
       return badRequest(reply, error instanceof Error ? error.message : String(error));
     }
   });
@@ -2227,17 +2230,21 @@ export function registerStudioRoutes(fastify: FastifyInstance) {
       return badRequest(reply, "userTemplate is required");
     }
 
-    const version = await createStudioPromptVersion(prisma, context.tenantId, presetId, context.userId, {
-      systemTemplate: body.systemTemplate === undefined ? undefined : parseOptionalString(body.systemTemplate),
-      userTemplate: body.userTemplate,
-      variablesJson: parseJsonObjectField(body.variablesJson, "variablesJson") ?? undefined,
-      notes: parseOptionalString(body.notes),
-    });
-    if (!version) {
-      return notFound(reply, "prompt not found");
-    }
+    try {
+      const version = await createStudioPromptVersion(prisma, context.tenantId, presetId, context.userId, {
+        systemTemplate: body.systemTemplate === undefined ? undefined : parseOptionalString(body.systemTemplate),
+        userTemplate: body.userTemplate,
+        variablesJson: parseJsonObjectField(body.variablesJson, "variablesJson") ?? undefined,
+        notes: parseOptionalString(body.notes),
+      });
+      if (!version) {
+        return notFound(reply, "prompt not found");
+      }
 
-    return reply.code(201).send(version);
+      return reply.code(201).send(version);
+    } catch (error) {
+      return replyPromptError(reply, error);
+    }
   });
 
   fastify.patch("/v2/prompts/:id/versions/:versionId", async (request, reply) => {
@@ -2256,18 +2263,22 @@ export function registerStudioRoutes(fastify: FastifyInstance) {
       return badRequest(reply, `status must be one of: ${STUDIO_PROMPT_VERSION_STATUSES.join(", ")}`);
     }
 
-    const version = await updateStudioPromptVersion(prisma, context.tenantId, presetId, versionId, context.userId, {
-      status: body.status,
-      systemTemplate: body.systemTemplate === undefined ? undefined : parseOptionalString(body.systemTemplate),
-      userTemplate: body.userTemplate,
-      variablesJson: parseJsonObjectField(body.variablesJson, "variablesJson") ?? undefined,
-      notes: body.notes === undefined ? undefined : parseOptionalString(body.notes),
-    });
-    if (!version) {
-      return notFound(reply, "prompt version not found");
-    }
+    try {
+      const version = await updateStudioPromptVersion(prisma, context.tenantId, presetId, versionId, context.userId, {
+        status: body.status,
+        systemTemplate: body.systemTemplate === undefined ? undefined : parseOptionalString(body.systemTemplate),
+        userTemplate: body.userTemplate,
+        variablesJson: parseJsonObjectField(body.variablesJson, "variablesJson") ?? undefined,
+        notes: body.notes === undefined ? undefined : parseOptionalString(body.notes),
+      });
+      if (!version) {
+        return notFound(reply, "prompt version not found");
+      }
 
-    return reply.send(version);
+      return reply.send(version);
+    } catch (error) {
+      return replyPromptError(reply, error);
+    }
   });
 
   fastify.post("/v2/prompts/:id/versions/:versionId/approve", async (request, reply) => {
@@ -2281,12 +2292,16 @@ export function registerStudioRoutes(fastify: FastifyInstance) {
       return badRequest(reply, "invalid prompt or version id");
     }
 
-    const version = await approveStudioPromptVersion(prisma, context.tenantId, presetId, versionId, context.userId);
-    if (!version) {
-      return notFound(reply, "prompt version not found");
-    }
+    try {
+      const version = await approveStudioPromptVersion(prisma, context.tenantId, presetId, versionId, context.userId);
+      if (!version) {
+        return notFound(reply, "prompt version not found");
+      }
 
-    return reply.send(version);
+      return reply.send(version);
+    } catch (error) {
+      return replyPromptError(reply, error);
+    }
   });
 
   fastify.post("/v2/prompts/:id/assignments", async (request, reply) => {
@@ -2309,14 +2324,18 @@ export function registerStudioRoutes(fastify: FastifyInstance) {
       return badRequest(reply, "invalid site id");
     }
 
-    const assignment = await assignStudioPromptVersion(prisma, context.tenantId, presetId, context.userId, {
-      versionId,
-      siteId: parseOptionalString(body.siteId),
-    });
-    if (!assignment) {
-      return notFound(reply, "approved prompt version not found");
-    }
+    try {
+      const assignment = await assignStudioPromptVersion(prisma, context.tenantId, presetId, context.userId, {
+        versionId,
+        siteId: parseOptionalString(body.siteId),
+      });
+      if (!assignment) {
+        return notFound(reply, "approved prompt version not found");
+      }
 
-    return reply.send(assignment);
+      return reply.send(assignment);
+    } catch (error) {
+      return replyPromptError(reply, error);
+    }
   });
 }

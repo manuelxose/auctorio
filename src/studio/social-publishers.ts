@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import { fetchWithTimeout } from "../shared/utils/http";
 import { getBooleanEnv, getEnv, getNumberEnv, isProductionEnv } from "../shared/utils/env";
-import { validateXPayload, type SocialPublishInput } from "./social-provider";
+import { throwIfRateLimited, validateXPayload, type SocialPublishInput } from "./social-provider";
+import { connectionCapabilities, getPlatformCapabilities, unsupportedPublishReason } from "./social-capabilities";
 
 // ────────────────────────────────────────────────────────────── Capabilities
 
@@ -40,6 +41,26 @@ export type SocialPublishResult = {
   responsePayload: Record<string, unknown> | null;
   dryRun: boolean;
 };
+
+/** What a legacy adapter can do comes from the capability table; only `update` is the adapter's own (nothing in the product calls it). */
+function legacyCapabilities(platform: "x" | "instagram" | "facebook", update: boolean): PublisherCapabilities {
+  const caps = connectionCapabilities(platform, "legacy");
+  return {
+    publish: caps.canPublish,
+    update,
+    delete: getPlatformCapabilities(platform, "legacy").operations.delete === "supported",
+    unpublish: false,
+    media: caps.canPostMedia,
+    carousel: caps.canPostCarousel,
+    thread: caps.canPostThreads,
+    schedulingNative: false,
+  };
+}
+
+function refuseUnsupported(platform: "x" | "instagram" | "facebook", payload: SocialPublishPayload): void {
+  const reason = unsupportedPublishReason(platform, "legacy", payload);
+  if (reason) throw new Error(reason);
+}
 
 export type SocialPublisherAdapter = {
   platform: "x" | "instagram" | "facebook";
@@ -196,6 +217,7 @@ export async function publishXPosts(
       }).catch((error) => {
         throw new Error("x_post_delivery_uncertain", { cause: error });
       });
+      throwIfRateLimited(response, "x");
       if (!response.ok) {
         const code = response.status >= 500 ? "x_post_delivery_uncertain" : "x_publish_failed";
         const responseBody = await response.text().catch(() => "");
@@ -308,16 +330,7 @@ async function xUploadMedia(imageUrl: string, credentials: XCredentials): Promis
 
 class XPublisherAdapterImpl implements SocialPublisherAdapter {
   platform = "x" as const;
-  capabilities: PublisherCapabilities = {
-    publish: true,
-    update: false,
-    delete: true,
-    unpublish: false,
-    media: true,
-    carousel: false,
-    thread: true,
-    schedulingNative: false,
-  };
+  capabilities = legacyCapabilities("x", false);
 
   async validateCredentials(credentials: Record<string, unknown>) {
     const resolved = readXCredentials(credentials);
@@ -347,6 +360,7 @@ class XPublisherAdapterImpl implements SocialPublisherAdapter {
   }
 
   async publish(payload: SocialPublishPayload, credentials: Record<string, unknown>): Promise<SocialPublishResult> {
+    refuseUnsupported("x", payload);
     const resolved = readXCredentials(credentials);
     const dryRun = isDryRunEnabled(Boolean(resolved));
     if (dryRun.enabled || !resolved) {
@@ -400,16 +414,7 @@ function igUrl(path: string, accessToken: string): string {
 
 class InstagramPublisherAdapterImpl implements SocialPublisherAdapter {
   platform = "instagram" as const;
-  capabilities: PublisherCapabilities = {
-    publish: true,
-    update: true,
-    delete: true,
-    unpublish: false,
-    media: true,
-    carousel: true,
-    thread: false,
-    schedulingNative: false,
-  };
+  capabilities = legacyCapabilities("instagram", true);
 
   async validateCredentials(credentials: Record<string, unknown>) {
     const resolved = readInstagramCredentials(credentials);
@@ -437,6 +442,7 @@ class InstagramPublisherAdapterImpl implements SocialPublisherAdapter {
   }
 
   async publish(payload: SocialPublishPayload, credentials: Record<string, unknown>): Promise<SocialPublishResult> {
+    refuseUnsupported("instagram", payload);
     const resolved = readInstagramCredentials(credentials);
     const dryRun = isDryRunEnabled(Boolean(resolved));
     if (dryRun.enabled || !resolved) {
@@ -574,6 +580,7 @@ async function graphPost(path: string, accessToken: string, body: Record<string,
     timeoutMs: getNumberEnv("PUBLISH_TIMEOUT_MS", 30_000),
     retries: 1,
   });
+  throwIfRateLimited(response, "meta");
   const text = await response.text();
   if (!response.ok) {
     throw new Error(`${errorCode} status=${response.status} body=${text.slice(0, 300)}`);
@@ -604,16 +611,7 @@ function readFacebookCredentials(credentials: Record<string, unknown>): { access
 
 class FacebookPublisherAdapterImpl implements SocialPublisherAdapter {
   platform = "facebook" as const;
-  capabilities: PublisherCapabilities = {
-    publish: true,
-    update: true,
-    delete: true,
-    unpublish: false,
-    media: true,
-    carousel: true,
-    thread: false,
-    schedulingNative: false,
-  };
+  capabilities = legacyCapabilities("facebook", true);
 
   async validateCredentials(credentials: Record<string, unknown>) {
     const resolved = readFacebookCredentials(credentials);
@@ -626,6 +624,7 @@ class FacebookPublisherAdapterImpl implements SocialPublisherAdapter {
   }
 
   async publish(payload: SocialPublishPayload, credentials: Record<string, unknown>): Promise<SocialPublishResult> {
+    refuseUnsupported("facebook", payload);
     const resolved = readFacebookCredentials(credentials);
     if (isDryRunEnabled(Boolean(resolved)).enabled || !resolved) {
       return dryRunResult("facebook", `${payload.mediaType}|${payload.text}|${payload.imageUrls.join(",")}`);

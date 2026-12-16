@@ -50,8 +50,8 @@ function resolveProviderForPlatform(platform: SocialPlatform): ConnectionProvide
   if (configured === "ayrshare" || configured === "direct") {
     return configured;
   }
-  if (platform === "instagram") {
-    // Ayrshare is strongly preferred for Instagram because it manages the
+  if (platform !== "x") {
+    // Ayrshare is strongly preferred for Instagram and Facebook because it manages the
     // Facebook Page linkage requirements end to end.
     if (getEnv("AYRSHARE_API_KEY", "")) {
       return "ayrshare";
@@ -103,11 +103,7 @@ export async function startConnectionSession(input: StartConnectionSessionInput)
   const providerName = resolveProviderForPlatform(input.platform);
   const provider = getSocialIntegrationProvider(providerName);
   if (!provider.isConfigured()) {
-    throw new Error(
-      input.platform === "instagram"
-        ? "instagram_connection_unavailable: the social provider is not configured for this workspace"
-        : "x_connection_unavailable: the social provider is not configured for this workspace",
-    );
+    throw new Error(`${input.platform}_connection_unavailable: the social provider is not configured for this workspace`);
   }
 
   const { generateOAuthState, generatePkceVerifier } = await import("../shared/utils/crypto");
@@ -292,10 +288,6 @@ export async function upsertConnectionAccount(input: {
     throw new Error("social_connection_missing_profile_id");
   }
 
-  const existing = await prisma.publishingAccount.findFirst({
-    where: { tenantId, platform, provider: input.provider, providerProfileId: profileId },
-  });
-
   const ciphertext = input.provider === "ayrshare"
     ? null // Ayrshare keeps tokens server-side; only the profile key is stored.
     : encryptSecret(JSON.stringify(input.credentials));
@@ -324,11 +316,16 @@ export async function upsertConnectionAccount(input: {
     status: "active" as PublishingAccountStatus,
   };
 
-  const account = existing
-    ? await prisma.publishingAccount.update({ where: { id: existing.id }, data })
-    : await prisma.publishingAccount.create({ data });
-
-  return account;
+  // No unique index covers an account, so two callbacks for the same profile are serialised by a lock on its key.
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${tenantId}:${platform}:${input.provider}:${profileId}`}))`;
+    const existing = await tx.publishingAccount.findFirst({
+      where: { tenantId, platform, provider: input.provider, providerProfileId: profileId },
+    });
+    return existing
+      ? tx.publishingAccount.update({ where: { id: existing.id }, data })
+      : tx.publishingAccount.create({ data });
+  });
 }
 
 // ────────────────────────────────────────────────────────────── Credentials
@@ -581,7 +578,7 @@ export type ConnectionHealthReport = {
 
 export async function runConnectionHealthCheck(): Promise<ConnectionHealthReport> {
   const accounts = await prisma.publishingAccount.findMany({
-    where: { platform: { in: ["x", "instagram"] }, enabled: true },
+    where: { platform: { in: ["x", "instagram", "facebook"] }, enabled: true },
   });
 
   const report: ConnectionHealthReport = { checked: 0, healthy: 0, broken: 0, details: [] };

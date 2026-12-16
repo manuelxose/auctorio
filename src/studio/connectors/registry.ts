@@ -1,5 +1,6 @@
 import { secretOf } from "../../infrastructure/ai/ai-settings";
 import { getEnv } from "../../shared/utils/env";
+import { getPlatformCapabilities } from "../social-capabilities";
 
 // ────────────────────────────────────────────────────────────── Types
 
@@ -72,18 +73,34 @@ export type ConnectorDescriptor = {
 
 // ────────────────────────────────────────────────────────────── Descriptors
 
-export function socialOAuthAvailable(platform: "x" | "instagram"): boolean {
+export function socialOAuthAvailable(platform: "x" | "instagram" | "facebook"): boolean {
   const configured = getEnv("SOCIAL_PROVIDER", "").trim().toLowerCase();
   const managed = getEnv("AYRSHARE_API_KEY", "").trim() !== "";
-  const ownApp = platform === "instagram"
-    ? Boolean(secretOf("META_APP_ID") && secretOf("META_APP_SECRET"))
-    : Boolean(secretOf("X_CLIENT_ID") && secretOf("X_CLIENT_SECRET"));
+  const ownApp = platform === "x"
+    ? Boolean(secretOf("X_CLIENT_ID") && secretOf("X_CLIENT_SECRET"))
+    : Boolean(secretOf("META_APP_ID") && secretOf("META_APP_SECRET"));
   if (configured === "ayrshare") return managed;
   if (configured === "direct") return ownApp;
   return managed || ownApp;
 }
 
 const SOCIAL_OAUTH_FIELDS: ConfigSchemaField[] = [];
+
+// The descriptor is about the own-app OAuth connection, so it reads the "direct" column of the capability table.
+function socialConnectorCapabilities(platform: "x" | "instagram"): CapabilityId[] {
+  const { operations } = getPlatformCapabilities(platform, "direct");
+  const on = (operation: keyof typeof operations) => operations[operation] === "supported";
+  const flags: Array<[boolean, CapabilityId]> = [
+    [true, "discovery"],
+    [on("text"), "post_text"],
+    [on("image"), "post_media"],
+    [on("story"), "post_stories"],
+    [on("carousel"), "post_carousel"],
+    [on("thread"), "post_threads"],
+    [true, "status_check"],
+  ];
+  return flags.filter(([enabled]) => enabled).map(([, id]) => id);
+}
 
 function socialDescriptor(platform: "x" | "instagram"): ConnectorDescriptor {
   const label = platform === "x" ? "X (Twitter)" : "Instagram";
@@ -102,10 +119,7 @@ function socialDescriptor(platform: "x" | "instagram"): ConnectorDescriptor {
         requiredFields: SOCIAL_OAUTH_FIELDS,
       },
     ],
-    capabilities:
-      platform === "x"
-        ? ["discovery", "post_text", "post_media", "post_threads", "status_check"]
-        : ["discovery", "post_text", "post_media", "post_stories", "post_carousel", "status_check"],
+    capabilities: socialConnectorCapabilities(platform),
     configSchemaVersion: 1,
     configSchema: {
       type: "object",

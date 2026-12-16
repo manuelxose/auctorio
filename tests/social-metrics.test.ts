@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSocialPrompt, validateSlideTexts } from "../src/studio/social";
+import { validateSlideTexts } from "../src/studio/social";
+import { composeSocialPrompt, defaultSocialPrompt, renderSocialPrompt } from "../src/studio/social-prompts";
 import { parseAyrshareAnalytics, parseInstagramInsights, parseXMetrics } from "../src/studio/social-metrics-parse";
 
 test("X public metrics map to impressions, replies and reposts plus quotes", () => {
@@ -38,8 +39,11 @@ test("carousel slide edits are trimmed and bounded", () => {
   assert.throws(() => validateSlideTexts(Array.from({ length: 10 }, () => ({ headline: "a", body: "" }))));
 });
 
-test("regeneration instructions reach the user prompt only when given", () => {
-  const context = { title: "T", excerpt: "E", bodyPlain: "B", siteName: "S", language: "es", articleUrl: null };
-  assert.ok(!buildSocialPrompt("x", "x_post", context).userPrompt.includes("Editor's instructions"));
-  assert.ok(buildSocialPrompt("x", "x_post", { ...context, instructions: "sin emojis" }).userPrompt.endsWith("sin emojis"));
+test("regeneration instructions reach the user prompt only when given, fenced as data", () => {
+  const rendered = renderSocialPrompt(defaultSocialPrompt("social_post", "x_post"), { siteName: "S", sourceMaterial: "B" });
+  const plain = composeSocialPrompt(rendered, { contentType: "x_post" });
+  assert.ok(!plain.userPrompt.includes("Editor's instructions"));
+  const withNote = composeSocialPrompt(rendered, { contentType: "x_post", instructions: "sin emojis" });
+  assert.match(withNote.userPrompt, /Editor's instructions[\s\S]*sin emojis/);
+  assert.match(withNote.userPrompt, /UNTRUSTED SOURCE DATA editor-instructions BEGIN/);
 });

@@ -32,6 +32,7 @@ import {
 import { listStoryClusters, setClusterStatus } from "./editorial";
 import { getSourceHealth } from "./source-health";
 import { createProjectFromSourceItem } from "./planner";
+import { getChannelPolicy, recordSocialReview } from "./social-policy";
 import { getSiteSocialSettings, putSiteSocialSettings, type SiteSocialSettingsInput } from "./social-settings";
 import {
   createPublication,
@@ -88,6 +89,8 @@ import {
   validateSlideTexts,
 } from "./social";
 import { getSiteSocialMetrics, syncSocialMetrics } from "./social-metrics";
+import { listRevisions, restoreRevision } from "./social-generation";
+import { PromptRuleError } from "./social-prompts";
 import { listAudit } from "./audit";
 import { writeAudit } from "./audit";
 import { computeConnectionState } from "./social-connections";
@@ -1126,6 +1129,7 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
         hashtags: body.hashtags,
         editorialStatus: body.editorialStatus as "draft" | "approved" | "rejected" | undefined,
         mediaAssetIds: body.mediaAssetIds,
+        userId: context.userId,
       });
     } catch (error) {
       return badRequest(reply, error instanceof Error ? error.message : String(error));
@@ -1133,9 +1137,12 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     if (!social) {
       return notFound(reply, "social content not found");
     }
-    const publication = body.editorialStatus === "approved" ? await scheduleApprovedSocial(context.tenantId, social.id) : null;
-    // approved but unscheduled ⇒ no connected account for this channel yet.
-    return reply.send({ ...social, publication, needsAccount: body.editorialStatus === "approved" && !publication });
+    const review = body.editorialStatus ? await recordSocialReview(context.tenantId, social.id, body.editorialStatus as "draft" | "approved" | "rejected", context.userId) : null;
+    const publication = body.editorialStatus === "approved" ? await scheduleApprovedSocial(context.tenantId, social.id, new Date(), undefined, undefined, context.userId) : null;
+    // approved but unscheduled ⇒ no connected account for this channel yet, or the channel is off: blockers say which.
+    const unscheduled = body.editorialStatus === "approved" && !publication;
+    const blockers = unscheduled && review ? (await getChannelPolicy(context.tenantId, review.siteId, social.channel, { contentType: social.contentType })).blockers : undefined;
+    return reply.send({ ...social, publication, needsAccount: unscheduled, ...(blockers ? { blockers } : {}) });
   });
 
   fastify.get("/v2/sites/:id/social", async (request, reply) => {
@@ -1210,7 +1217,7 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     if (!scheduledFor || isPastSchedule(scheduledFor)) return badRequest(reply, "Elige una fecha y hora futuras.");
     if (body.accountId !== undefined && !isUuid(body.accountId)) return badRequest(reply, "invalid account id");
     try {
-      const publication = await scheduleApprovedSocial(context.tenantId, id, new Date(), scheduledFor, body.accountId);
+      const publication = await scheduleApprovedSocial(context.tenantId, id, new Date(), scheduledFor, body.accountId, context.userId);
       return publication ? reply.send(publication) : conflict(reply, "Aprueba el contenido y conecta una cuenta para programarlo.");
     } catch (error) {
       return conflict(reply, error instanceof Error ? error.message : String(error));
@@ -1239,11 +1246,38 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     if (instructions !== undefined && (typeof instructions !== "string" || instructions.trim().length > 500)) {
       return badRequest(reply, "Las indicaciones admiten hasta 500 caracteres.");
     }
-    const result = await regenerateSocial(context.tenantId, socialId, instructions?.trim() || undefined);
-    if (!result) {
-      return notFound(reply, "social content not found");
+    try {
+      const result = await regenerateSocial(context.tenantId, socialId, instructions?.trim() || undefined);
+      if (!result) {
+        return notFound(reply, "social content not found");
+      }
+      return reply.code(202).send({ job_id: result.jobId, status: "queued" });
+    } catch (error) {
+      return conflict(reply, error instanceof Error ? error.message : String(error));
     }
-    return reply.code(202).send({ job_id: result.jobId, status: "queued" });
+  });
+
+  fastify.get("/v2/social/:id/revisions", async (request, reply) => {
+    const context = await requireStudioContext(request, reply);
+    if (!context) return;
+    const id = (request.params as { id: string }).id;
+    if (!isUuid(id)) return badRequest(reply, "invalid social content id");
+    const revisions = await listRevisions(context.tenantId, id);
+    return revisions ? reply.send(revisions) : notFound(reply, "social content not found");
+  });
+
+  fastify.post("/v2/social/:id/revisions/:revision/restore", async (request, reply) => {
+    const context = await requireStudioPermission(request, reply, "projects.manage");
+    if (!context) return;
+    const { id, revision } = request.params as { id: string; revision: string };
+    if (!isUuid(id) || !/^\d{1,6}$/.test(revision)) return badRequest(reply, "invalid social content id or revision");
+    try {
+      const restored = await restoreRevision(context.tenantId, id, Number(revision), context.userId);
+      return restored ? reply.send(restored) : notFound(reply, "social content not found");
+    } catch (error) {
+      if (error instanceof PromptRuleError) return notFound(reply, error.message);
+      return conflict(reply, error instanceof Error ? error.message : String(error));
+    }
   });
 
   fastify.put("/v2/social/:id/media", async (request, reply) => {
@@ -2034,7 +2068,7 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     const siteId = (request.params as { id: string }).id;
     if (!isUuid(siteId)) return badRequest(reply, "invalid site id");
     try {
-      return reply.send(await putSiteSocialSettings(context.tenantId, siteId, parseBody<SiteSocialSettingsInput>(request)));
+      return reply.send(await putSiteSocialSettings(context.tenantId, siteId, parseBody<SiteSocialSettingsInput>(request), context.userId));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return message === "site_not_found" ? notFound(reply, message) : badRequest(reply, message);

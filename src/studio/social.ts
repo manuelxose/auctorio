@@ -2,10 +2,13 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { SocialChannel, SocialContent, SocialContentType, SocialEditorialStatus } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
-import { getTextProvider } from "../infrastructure/ai/text";
 import { writeAudit } from "./audit";
+import { recordDecision } from "./social-decisions";
 import { buildAssetPublicUrl } from "./orchestration";
-import { getSiteSocialSettings, nextSocialSlot } from "./social-settings";
+import { getChannelPolicy, isSocialSlotFree, nextFreeSocialSlot, pickSocialAccount } from "./social-policy";
+import { getSiteSocialSettings } from "./social-settings";
+import { resolveSocialStrategy } from "./social-strategy";
+import { SOCIAL_BLOCKERS, type DecisionReason, type SocialDimensions, type SocialOrigin, type SocialPostOverrides, type SocialStrategyConfig } from "./social-types";
 import { renderSlideImages, type SlideText } from "./social-slides";
 import { formatXThread, X_POST_LIMIT, xArticleText, xWeightedLength } from "./social-x";
 
@@ -56,9 +59,10 @@ export function validateSocialPiece(piece: GeneratedSocialPiece): { valid: boole
   return { valid: errors.length === 0, errors };
 }
 
-// ────────────────────────────────────────────────────────────── Prompt building
+// ────────────────────────────────────────────────────────────── Prompt helpers
+// The prompt text lives in social-prompts.ts (SOCIAL_SURFACES); generation in social-generation.ts.
 
-function toPlainText(html: string | null | undefined): string {
+export function toPlainText(html: string | null | undefined): string {
   if (!html) {
     return "";
   }
@@ -68,114 +72,46 @@ function toPlainText(html: string | null | undefined): string {
     .trim();
 }
 
-function slugForHashtags(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-
-type SocialPromptContext = {
-  title: string;
-  excerpt: string;
-  bodyPlain: string;
-  siteName: string;
-  language: string;
-  articleUrl: string | null;
-  category?: string;
-  brandVoice?: string;
-  threadLength?: number;
-  instructions?: string;
-};
-
-const CATEGORY_HINTS: Record<string, string> = {
+/** The angle each planned intent asks for; the planner picks the intent, never the writer. */
+export const INTENT_HINTS: Record<string, string> = {
   educational: "Educational: teach one clear, practical idea from the article step by step.",
-  philosophical: "Philosophical: a reflective angle that makes the reader rethink the topic.",
-  myths: "Myths vs facts: bust common misconceptions the article clears up.",
+  inspirational: "Philosophical: a reflective angle that makes the reader rethink the topic.",
+  informational: "Myths vs facts: bust common misconceptions the article clears up.",
   storytelling: "Storytelling: tell it as a short story with a beginning, tension and payoff.",
 };
 
-/** Deterministic pick so regenerations of one article keep the same angle. */
-export function pickSocialCategory(categories: string[], seed: string): string {
-  if (categories.length === 0) return "educational";
-  const hash = crypto.createHash("sha1").update(seed).digest().readUInt32BE(0);
-  return categories[hash % categories.length];
+/** A person's edit or a regeneration may not touch a post that is already on its way to the network. */
+export const TEXT_LOCKED_PUBLICATION_STATUSES = ["queued", "publishing", "published"] as const;
+
+export function assertSocialTextEditable(post: { threadPosition: number | null; publications: Array<{ status: string }> }): void {
+  if (post.threadPosition !== null && post.threadPosition > 0) {
+    throw new Error("Las respuestas de un hilo antiguo se editan desde la primera publicación del hilo.");
+  }
+  if (post.publications.some((publication) => (TEXT_LOCKED_PUBLICATION_STATUSES as readonly string[]).includes(publication.status))) {
+    throw new Error("La publicación ya está en cola, enviándose o publicada: no se puede cambiar su texto.");
+  }
 }
 
-export function buildSocialPrompt(
-  channel: SocialChannel,
-  contentType: SocialContentType,
-  context: SocialPromptContext,
-): { systemPrompt: string; userPrompt: string } {
-  const locale = context.language === "en" ? "English" : "Spanish";
-  const voice = context.brandVoice ? `\nBrand voice and tone to respect: ${context.brandVoice}` : "";
-  const slidesShape = `{"caption": string, "hashtags": string[], "slides": [{"headline": string, "body": string}]}`;
-  const slidesTask = [
-    `Article title: ${context.title}`,
-    `Article excerpt: ${context.excerpt}`,
-    `Article: ${context.bodyPlain.slice(0, 2400)}`,
-    ``,
-    `Angle: ${CATEGORY_HINTS[context.category ?? "educational"] ?? CATEGORY_HINTS.educational}`,
-    `Write a carousel of 4-7 slides. Slide 1 is a scroll-stopping headline (max 60 characters) with a short body. Middle slides: headline max 50 characters, body max 180 characters. Do NOT add a closing brand slide; it is added automatically.`,
-  ];
-  const systemPrompts: Record<string, string> = {
-    x: `You are a social media editor for ${context.siteName}. You write original, conversational X/Twitter copy in ${locale}.
-Rules:
-- Never invent facts, numbers or quotes that are not present in the article.
-- Short, immediate, natural language. Use a hook.
-- Include at most one relevant hashtag in the copy.
-- Output only the JSON shape requested below. Do not write URLs or post numbering.`,
-    instagram: `You are a social media editor for ${context.siteName}. You write engaging Instagram captions in ${locale}.
-Rules:
-- Never invent facts, numbers or quotes that are not present in the article.
-- Hook first, useful body, optional CTA, 4-8 hashtags.
-- Return ONLY valid JSON with the shape {"caption": string, "hashtags": string[]}.
-- The caption must not exceed 2200 characters.
-- For carousels return ONLY valid JSON with the shape ${slidesShape}.${voice}`,
-    facebook: `You are a social media editor for ${context.siteName}. You write Facebook Page posts in ${locale}.
-Rules:
-- Never invent facts, numbers or quotes that are not present in the article.
-- Conversational hook, 2-4 short paragraphs, a question to spark comments, 0-3 hashtags.
-- Return ONLY valid JSON with the shape ${slidesShape}.${voice}`,
-  };
-  systemPrompts.x += voice;
-
-  const userPrompts: Record<string, string> = {
-    x_post: [
-      `Article title: ${context.title}`,
-      `Article excerpt: ${context.excerpt}`,
-      `Article summary: ${context.bodyPlain.slice(0, 900)}`,
-      `Angle: ${CATEGORY_HINTS[context.category ?? "educational"] ?? CATEGORY_HINTS.educational}`,
-      ``,
-      `Write one X post under 250 characters to leave room for the article link. Return {"post": string, "hashtags": string[]}.`,
-    ].join("\n"),
-    x_thread: [
-      `Article title: ${context.title}`,
-      `Article: ${context.bodyPlain.slice(0, 1600)}`,
-      `Angle: ${CATEGORY_HINTS[context.category ?? "educational"] ?? CATEGORY_HINTS.educational}`,
-      ``,
-      `Write a thread of ${context.threadLength ?? 3} posts under 240 characters each. Open with a concrete hook. Develop one idea per post in order and end with a reason to read the article.`,
-      `Return {"posts": [{"body": string}], "hashtags": string[]}.`,
-    ].join("\n"),
-    instagram_caption: [
-      `Article title: ${context.title}`,
-      `Article excerpt: ${context.excerpt}`,
-      `Article summary: ${context.bodyPlain.slice(0, 900)}`,
-      ``,
-      `Write an Instagram caption with a hook, a useful summary and a question as CTA. Include 5-7 hashtags inside the JSON hashtags array.`,
-    ].join("\n"),
-    instagram_carousel: [...slidesTask, `Caption: hook, useful summary, a question as CTA; 5-7 hashtags in the hashtags array.`].join("\n"),
-    facebook_post: [...slidesTask, `Caption: the Facebook post text (max 1500 characters).`].join("\n"),
-    instagram_story: [
-      `Article title: ${context.title}`,
-      ``,
-      `Write a very short Instagram story overlay copy (max 60 characters) teasing the article. Return ONLY valid JSON: {"overlay": string}.`,
-    ].join("\n"),
-  };
-
-  const instructions = context.instructions?.trim()
-    ? `\n\nEditor's instructions for this version (follow them unless they break the rules above): ${context.instructions.trim().slice(0, 500)}`
-    : "";
+/** Where a post sits in the strategy, when whoever created it did not say. The planner sets these itself. */
+export function deriveDimensions(
+  strategy: SocialStrategyConfig,
+  input: { contentType: SocialContentType; topic: string; origin?: SocialOrigin; campaignId?: string | null; overrides?: SocialPostOverrides | null },
+): SocialDimensions {
+  const top = <T extends { id: string; weight: number }>(items: T[]) => [...items].sort((a, b) => b.weight - a.weight)[0]?.id ?? null;
+  const overrides = input.overrides ?? {};
+  const objective = overrides.objective ?? strategy.objectives.primary;
   return {
-    systemPrompt: systemPrompts[channel],
-    userPrompt: userPrompts[contentType] + instructions,
+    objective,
+    intent: overrides.intent ?? top(strategy.intents) ?? "inform",
+    audience: overrides.audience ?? top(strategy.audiences),
+    pillar: overrides.pillar ?? top(strategy.pillars),
+    funnel: overrides.funnel ?? top(strategy.funnel),
+    format: input.contentType,
+    origin: input.origin ?? "article",
+    topic: input.topic.slice(0, 200),
+    cta: overrides.cta ?? null,
+    campaignId: input.campaignId ?? null,
+    expectedMetric: strategy.objectives.custom.find((item) => item.id === objective)?.metric ?? "engagement",
   };
 }
 
@@ -231,7 +167,7 @@ export function parseGeneratedSocial(
         })
         .filter((piece): piece is GeneratedSocialPiece => piece !== null);
     }
-    const post = typeof parsed?.post === "string" ? parsed.post.trim() : output.trim();
+    const post = typeof parsed?.post === "string" ? parsed.post.trim() : "";
     return post
       ? [
           {
@@ -247,13 +183,13 @@ export function parseGeneratedSocial(
   }
 
   if (contentType === "instagram_story") {
-    const overlay = typeof parsed?.overlay === "string" ? parsed.overlay.trim() : output.trim();
+    const overlay = typeof parsed?.overlay === "string" ? parsed.overlay.trim() : "";
     return overlay
       ? [{ channel, contentType, body: overlay, title: null, hashtags: [], mentions: [] }]
       : [];
   }
 
-  const caption = typeof parsed?.caption === "string" ? parsed.caption.trim() : output.trim();
+  const caption = typeof parsed?.caption === "string" ? parsed.caption.trim() : "";
   const slides =
     contentType === "instagram_carousel" || contentType === "facebook_post"
       ? (Array.isArray(parsed?.slides) ? parsed.slides : [])
@@ -280,6 +216,10 @@ export function parseGeneratedSocial(
 }
 
 // ────────────────────────────────────────────────────────────── Generation flow
+
+/** A post claimed by a job that never finished (a crash) can be claimed again after this long. */
+export const STALE_CLAIM_MS = 10 * 60_000;
+const IN_FLIGHT_WINDOW_MS = 30 * 60_000;
 
 export async function createSocialGenerationJobs(tenantId: string, input: SocialGenerateRequest): Promise<{ jobId: string; socialContentIds: string[] }> {
   const version = await prisma.contentVersion.findFirst({
@@ -312,9 +252,29 @@ export async function createSocialGenerationJobs(tenantId: string, input: Social
     throw new Error("no_channels_requested");
   }
 
-  const socialContentIds = requested.map(() => crypto.randomUUID());
+  // A double click while the same article, channel and format is being written returns the job that is running.
+  const running = await prisma.socialContent.findMany({
+    where: {
+      tenantId, versionId: version.id, generationStatus: { in: ["queued", "processing"] }, updatedAt: { gte: new Date(Date.now() - IN_FLIGHT_WINDOW_MS) },
+      OR: requested.map(({ channel, contentType }) => ({ channel, contentType })),
+    },
+    select: { id: true, channel: true, contentType: true, metadata: true },
+  });
+  const fresh = requested.filter((piece) => !running.some((row) => row.channel === piece.channel && row.contentType === piece.contentType));
+  if (fresh.length === 0) {
+    const jobId = running.map((row) => (row.metadata as { jobId?: string } | null)?.jobId).find(Boolean);
+    return { jobId: jobId ?? running[0].id, socialContentIds: running.map((row) => row.id) };
+  }
+
+  const jobId = crypto.randomUUID();
+  const strategies = new Map<SocialChannel, SocialStrategyConfig>();
+  for (const { channel } of fresh) {
+    if (!strategies.has(channel)) strategies.set(channel, (await resolveSocialStrategy(tenantId, version.project.siteId, { channel })).config);
+  }
+  const topic = version.title || version.project.title;
+  const socialContentIds = fresh.map(() => crypto.randomUUID());
   const created = await prisma.socialContent.createMany({
-    data: requested.map((piece, index) => ({
+    data: fresh.map((piece, index) => ({
       id: socialContentIds[index],
       tenantId,
       projectId: version.projectId,
@@ -327,7 +287,8 @@ export async function createSocialGenerationJobs(tenantId: string, input: Social
       mediaAssetIds: Prisma.JsonNull,
       generationStatus: "queued",
       editorialStatus: "draft",
-      metadata: piece.contentType === "x_thread" ? { threadLength } : Prisma.JsonNull,
+      metadata: { jobId, ...(piece.contentType === "x_thread" ? { threadLength } : {}) },
+      dimensions: deriveDimensions(strategies.get(piece.channel)!, { contentType: piece.contentType, topic, origin: version.project.origin === "social" ? "original" : "article" }) as unknown as Prisma.InputJsonObject,
     })),
   });
 
@@ -335,7 +296,6 @@ export async function createSocialGenerationJobs(tenantId: string, input: Social
     throw new Error("social_creation_failed");
   }
 
-  const jobId = crypto.randomUUID();
   const { enqueueSocialJob } = await import("../infrastructure/queue/producer");
   const { createOperation } = await import("./operations");
   const operation = await createOperation({
@@ -359,24 +319,35 @@ export async function createSocialGenerationJobs(tenantId: string, input: Social
     socialContentIds,
   });
 
-  return { jobId, socialContentIds };
+  return { jobId, socialContentIds: [...socialContentIds, ...running.map((row) => row.id)] };
 }
 
+/** Queues the rewrite. The row flips to queued atomically, so two clicks make one job; the old text stays until the new one is saved. */
 export async function regenerateSocial(tenantId: string, socialContentId: string, instructions?: string): Promise<{ jobId: string } | null> {
-  const social = await prisma.socialContent.findFirst({ where: { id: socialContentId, tenantId } });
+  const social = await prisma.socialContent.findFirst({
+    where: { id: socialContentId, tenantId },
+    include: { project: { select: { siteId: true } }, publications: { select: { status: true } } },
+  });
   if (!social) {
     return null;
   }
-  await prisma.socialContent.update({
-    where: { id: social.id },
+  assertSocialTextEditable(social);
+  const flipped = await prisma.socialContent.updateMany({
+    where: {
+      id: social.id, tenantId,
+      OR: [{ generationStatus: { in: ["done", "failed"] } }, { generationStatus: { in: ["queued", "processing"] }, updatedAt: { lt: new Date(Date.now() - STALE_CLAIM_MS) } }],
+    },
     data: { generationStatus: "queued" },
   });
+  if (!flipped.count) {
+    throw new Error("Esta publicación ya se está generando.");
+  }
   const jobId = crypto.randomUUID();
   const { enqueueSocialJob } = await import("../infrastructure/queue/producer");
   const { createOperation } = await import("./operations");
   const operation = await createOperation({
     tenantId,
-    siteId: null,
+    siteId: social.project.siteId,
     type: "social_generation",
     initiatorUserId: null,
     entityType: "social_content",
@@ -397,6 +368,19 @@ export async function regenerateSocial(tenantId: string, socialContentId: string
   return { jobId };
 }
 
+type RevisionSource = Pick<SocialContent, "id" | "tenantId" | "revision" | "body" | "title" | "hashtags" | "metadata" | "promptPresetVersionId">;
+
+/** Keeps the text a change is about to replace. Nothing is kept for a post that never had text. */
+export async function saveRevision(tx: Prisma.TransactionClient, post: RevisionSource, reason: string, actorUserId: string | null = null) {
+  if (!post.body.trim()) return;
+  await tx.socialContentRevision.create({
+    data: {
+      tenantId: post.tenantId, socialContentId: post.id, revision: post.revision, body: post.body, title: post.title,
+      hashtags: post.hashtags ?? Prisma.JsonNull, metadata: post.metadata ?? Prisma.JsonNull, reason, promptVersionId: post.promptPresetVersionId, actorUserId,
+    },
+  });
+}
+
 export async function updateSocialContent(
   tenantId: string,
   socialContentId: string,
@@ -406,9 +390,14 @@ export async function updateSocialContent(
     hashtags?: string[];
     editorialStatus?: SocialEditorialStatus;
     mediaAssetIds?: string[];
+    /** Who edits, for the revision and the approval. */
+    userId?: string | null;
   },
 ) {
-  const social = await prisma.socialContent.findFirst({ where: { id: socialContentId, tenantId } });
+  const social = await prisma.socialContent.findFirst({
+    where: { id: socialContentId, tenantId },
+    include: { project: { select: { siteId: true } }, publications: { select: { status: true } } },
+  });
   if (!social) {
     return null;
   }
@@ -432,16 +421,39 @@ export async function updateSocialContent(
     }
   }
 
-  const updated = await prisma.socialContent.update({
-    where: { id: social.id },
-    data: {
-      body: input.body?.trim() ?? undefined,
-      title: input.title?.trim(),
-      hashtags: input.hashtags === undefined ? undefined : input.hashtags.length ? (input.hashtags as Prisma.InputJsonValue) : Prisma.JsonNull,
-      editorialStatus: input.editorialStatus,
-      mediaAssetIds: input.mediaAssetIds === undefined ? undefined : input.mediaAssetIds.length ? (input.mediaAssetIds as Prisma.InputJsonValue) : Prisma.JsonNull,
-      characterCount: input.body === undefined ? undefined : social.channel === "x" ? xWeightedLength(input.body.trim()) : input.body.trim().length,
-    },
+  const textChanged =
+    (input.body !== undefined && input.body.trim() !== social.body) ||
+    (input.title !== undefined && input.title.trim() !== (social.title ?? "")) ||
+    (input.hashtags !== undefined && JSON.stringify(input.hashtags) !== JSON.stringify(social.hashtags ?? []));
+  if (textChanged) assertSocialTextEditable(social);
+  // New text needs a new approval, unless the same request approves it.
+  const editorialStatus = input.editorialStatus ?? (textChanged && social.editorialStatus === "approved" ? "draft" : undefined);
+
+  const updated = await prisma.$transaction(async (tx) => {
+    if (textChanged) await saveRevision(tx, social, "edited", input.userId ?? null);
+    if (textChanged && editorialStatus !== "approved") {
+      await tx.publication.updateMany({ where: { tenantId, socialContentId: social.id, status: { in: ["ready", "scheduled", "failed", "canceled"] } }, data: { status: "draft" } });
+    }
+    const row = await tx.socialContent.update({
+      where: { id: social.id },
+      data: {
+        body: input.body?.trim() ?? undefined,
+        title: input.title?.trim(),
+        hashtags: input.hashtags === undefined ? undefined : input.hashtags.length ? (input.hashtags as Prisma.InputJsonValue) : Prisma.JsonNull,
+        editorialStatus,
+        ...(editorialStatus === "approved" ? { approvalSource: "user", approvedByUserId: input.userId ?? null } : editorialStatus ? { approvalSource: null, approvedByUserId: null } : {}),
+        mediaAssetIds: input.mediaAssetIds === undefined ? undefined : input.mediaAssetIds.length ? (input.mediaAssetIds as Prisma.InputJsonValue) : Prisma.JsonNull,
+        characterCount: input.body === undefined ? undefined : social.channel === "x" ? xWeightedLength(input.body.trim()) : input.body.trim().length,
+        ...(textChanged ? { revision: { increment: 1 } } : {}),
+      },
+    });
+    if (textChanged) {
+      await recordDecision({
+        tenantId, siteId: social.project.siteId, channel: social.channel, kind: "edited", socialContentId: social.id, actorUserId: input.userId ?? null,
+        summary: "Una persona editó el texto.", snapshot: { reasons: [{ factor: "edit", detail: "Texto editado a mano." }], revision: row.revision },
+      }, tx);
+    }
+    return row;
   });
 
   await writeAudit({
@@ -561,28 +573,63 @@ export async function updateSocialMedia(tenantId: string, id: string, input: { s
 }
 
 /**
- * An approved post gets a delivery record at the site's next slot: `scheduled`
- * (the publication scheduler fires it), or `ready` when a human posts it: in manual
- * mode, and on X without a connected account (its API is paid, posting by hand is free).
- * Thread replies ride on their head post, so only position 0 is scheduled.
+ * An approved post gets a delivery record: `scheduled` at its plan item's time, or the next free slot of the
+ * cadence (the publication scheduler fires it), or `ready` when a human posts it: in manual mode, and on X
+ * without a connected account (its API is paid, posting by hand is free). Every outcome is a decision,
+ * including why nothing was scheduled. Thread replies ride on their head post, so only position 0 is scheduled.
  */
-export async function scheduleApprovedSocial(tenantId: string, socialContentId: string, now: Date = new Date(), scheduledFor?: Date, accountId?: string) {
+export async function scheduleApprovedSocial(
+  tenantId: string,
+  socialContentId: string,
+  now: Date = new Date(),
+  scheduledFor?: Date,
+  accountId?: string,
+  actorUserId: string | null = null,
+) {
   const social = await prisma.socialContent.findFirst({
     where: { id: socialContentId, tenantId, editorialStatus: "approved", generationStatus: "done", OR: [{ threadPosition: null }, { threadPosition: 0 }] },
     include: { project: { select: { siteId: true } } },
   });
   if (!social) return null;
   const siteId = social.project.siteId;
-  const settings = await getSiteSocialSettings(tenantId, siteId);
-  const account = await prisma.publishingAccount.findFirst({
-    where: { tenantId, platform: social.channel, enabled: true, OR: [{ siteId }, { siteId: null }], ...(accountId ? { id: accountId } : {}) },
-    orderBy: [{ siteId: { sort: "desc", nulls: "last" } }, { createdAt: "asc" }],
-    select: { id: true },
-  });
+  const account = await pickSocialAccount(tenantId, siteId, social.channel, accountId);
   if (accountId && !account) throw new Error("La cuenta elegida no está disponible para este canal.");
-  const manual = !scheduledFor && (settings.workflow === "manual" || (!account && social.channel === "x"));
-  // Without an account the scheduler could only fail; manual posting needs none.
-  if (!account && !manual) return null;
+  const policy = await getChannelPolicy(tenantId, siteId, social.channel, { contentType: social.contentType, now });
+  const decide = (kind: "scheduled" | "blocked", summary: string, reasons: DecisionReason[], at: Date | null) => recordDecision({
+    tenantId, siteId, channel: social.channel, kind, summary, socialContentId: social.id, actorUserId,
+    snapshot: { reasons, scheduledFor: at?.toISOString() ?? null, automationMode: policy.effectiveMode },
+  });
+  // A person who picks the time takes the post out of the cadence; without one the policy decides.
+  const manual = !scheduledFor && (policy.effectiveMode === "manual" || !account);
+  if (!scheduledFor && policy.effectiveMode === "disabled") {
+    await decide("blocked", "No se programó: la red está desactivada.", [{ factor: "channel_disabled", detail: SOCIAL_BLOCKERS.channel_disabled.message }], null);
+    return null;
+  }
+  // Without an account the scheduler could only fail; X can still be posted by hand.
+  if (!account && (scheduledFor || social.channel !== "x")) {
+    await decide("blocked", "No se programó: no hay cuenta conectada.", [{ factor: "account_missing", detail: SOCIAL_BLOCKERS.account_missing.message }], null);
+    return null;
+  }
+
+  let slot: Date | null = scheduledFor ?? null;
+  let why = "Hora elegida por una persona.";
+  if (!slot) {
+    const strategy = (await resolveSocialStrategy(tenantId, siteId, { channel: social.channel })).config.cadence;
+    const settings = await getSiteSocialSettings(tenantId, siteId);
+    const cadence = strategy.days.length && strategy.times.length
+      ? strategy
+      : { ...strategy, days: settings.postDays, times: [settings.postTime], timezone: settings.timezone };
+    const planned = social.planItemId
+      ? (await prisma.editorialPlanItem.findFirst({ where: { id: social.planItemId, tenantId }, select: { scheduledFor: true } }))?.scheduledFor
+      : null;
+    if (planned && planned.getTime() > now.getTime() && await isSocialSlotFree(tenantId, siteId, social.channel, planned, cadence.minGapMinutes, social.id)) {
+      slot = planned;
+      why = "Hora de su hueco en el calendario.";
+    } else {
+      slot = await nextFreeSocialSlot(tenantId, siteId, social.channel, cadence, planned && planned.getTime() > now.getTime() ? planned : now, social.id);
+      why = planned ? "Su hueco del calendario estaba ocupado: se usó el siguiente libre." : "Siguiente hueco libre de la cadencia.";
+    }
+  }
   const { createPublication, updatePublicationSchedule } = await import("./publication");
   const publication = await createPublication({
     tenantId,
@@ -592,17 +639,23 @@ export async function scheduleApprovedSocial(tenantId: string, socialContentId: 
     accountId: account?.id ?? null,
     siteId,
     socialContentId: social.id,
-    scheduledFor: scheduledFor ?? nextSocialSlot(settings, now),
-    ...(manual ? { status: "ready" as const } : {}),
+    scheduledFor: slot,
+    ...(manual || !slot ? { status: "ready" as const } : {}),
   });
-  if (!scheduledFor) return publication;
+  if (!scheduledFor) {
+    if (!slot) await decide("blocked", "No hay hueco libre en las próximas dos semanas: queda listo, sin hora.", [{ factor: "no_slot", detail: "La cadencia y el mínimo entre publicaciones no dejan ningún hueco libre." }], null);
+    else await decide("scheduled", manual ? "Listo para publicar a mano." : `Programado para ${slot.toISOString()}.`, [{ factor: "slot", detail: manual ? `Modo ${policy.effectiveMode}: lo publica una persona. Hueco sugerido: ${why}` : why }], slot);
+    return publication;
+  }
   if (!["draft", "ready", "scheduled", "failed", "canceled"].includes(publication.status)) {
     throw new Error("No se puede reprogramar la publicación en su estado actual.");
   }
   if (publication.status === "scheduled" && publication.scheduleLocked && publication.accountId &&
       (!accountId || publication.accountId === accountId) &&
       publication.scheduledFor?.getTime() === scheduledFor.getTime()) return publication;
-  return updatePublicationSchedule(tenantId, publication.id, { scheduledFor, accountId: accountId ?? publication.accountId ?? account?.id });
+  const moved = await updatePublicationSchedule(tenantId, publication.id, { scheduledFor, accountId: accountId ?? publication.accountId ?? account?.id });
+  if (moved) await decide("scheduled", `Programado por una persona para ${scheduledFor.toISOString()}.`, [{ factor: "slot", detail: why }], scheduledFor);
+  return moved;
 }
 
 /** The user posted it on the network themselves: close the delivery so nothing sends it again. */
@@ -613,7 +666,15 @@ export async function markSocialPublished(tenantId: string, socialContentId: str
     where: { id: publication.id, tenantId, status: { in: ["draft", "ready", "scheduled", "failed", "canceled"] } },
     data: { status: "published", publishedAt: new Date(), lastError: null, failureReason: null, failureClass: null, nextRetryAt: null },
   });
-  if (count) await writeAudit({ tenantId, action: "publication.published_by_hand", entityType: "publication", entityId: publication.id, actorType: "user" });
+  if (count) {
+    await writeAudit({ tenantId, action: "publication.published_by_hand", entityType: "publication", entityId: publication.id, actorType: "user" });
+    if (publication.siteId && publication.channel !== "website") {
+      await recordDecision({
+        tenantId, siteId: publication.siteId, channel: publication.channel, kind: "published", socialContentId, publicationId: publication.id,
+        summary: "Marcado como publicado a mano.", snapshot: { reasons: [{ factor: "manual", detail: "Una persona lo publicó en la red por su cuenta." }] },
+      });
+    }
+  }
   return count > 0;
 }
 
@@ -624,7 +685,7 @@ export async function listSiteSocialContent(tenantId: string, siteId: string, ch
       project: { select: { title: true } },
       version: { select: { contentImage: { select: { storagePath: true, assetVariants: { select: { kind: true, storagePath: true } } } } } },
       publications: { orderBy: { createdAt: "desc" }, take: 1, select: {
-        id: true, status: true, scheduledFor: true, publishedAt: true, externalId: true, externalUrl: true, accountId: true, lastError: true, failureReason: true,
+        id: true, status: true, scheduledFor: true, publishedAt: true, externalId: true, externalUrl: true, accountId: true, lastError: true, failureReason: true, metadata: true,
         account: { select: { id: true, displayName: true } },
       } },
     },
@@ -681,149 +742,30 @@ export type SocialGenerationJobData = {
 export async function runSocialGenerationJob(data: SocialGenerationJobData) {
   const version = await prisma.contentVersion.findFirst({
     where: { id: data.versionId, tenantId: data.tenantId },
-    include: { project: { include: { site: true } } },
+    select: { id: true, projectId: true },
   });
   if (!version) {
     throw new Error("version_not_found");
   }
 
+  const regenerating = Boolean(data.regenerateIds?.length);
   const pending = await prisma.socialContent.findMany({
     where: {
       tenantId: data.tenantId,
       versionId: version.id,
-      ...(data.regenerateIds && data.regenerateIds.length > 0
-        ? { id: { in: data.regenerateIds } }
-        : { generationStatus: "queued", ...(data.socialContentIds ? { id: { in: data.socialContentIds } } : {}) }),
+      ...(regenerating ? { id: { in: data.regenerateIds } } : { generationStatus: "queued", ...(data.socialContentIds ? { id: { in: data.socialContentIds } } : {}) }),
     },
     orderBy: [{ channel: "asc" }, { createdAt: "asc" }],
+    select: { id: true },
   });
 
-  if (pending.length === 0) {
-    return { generated: 0 };
-  }
-
-  const site = version.project.site;
-  const settings = await getSiteSocialSettings(data.tenantId, site.id);
-  const intelligence = await prisma.siteIntelligenceProfile.findFirst({ where: { siteId: site.id }, select: { editorialTone: true } });
-  const brandVoice = [site.brandVoice ? JSON.stringify(site.brandVoice).slice(0, 600) : "", intelligence?.editorialTone ?? ""].filter(Boolean).join(" | ");
-  const cover = await prisma.contentVersion.findFirst({
-    where: { id: version.id },
-    select: { contentImage: { select: { storagePath: true } } },
-  });
-  const context: SocialPromptContext = {
-    category: pickSocialCategory(settings.categories, version.id),
-    brandVoice: brandVoice || undefined,
-    title: version.title || version.project.title,
-    excerpt: version.excerpt || "",
-    bodyPlain: toPlainText(version.bodyHtml).slice(0, 4000),
-    siteName: version.project.site.name,
-    language: version.project.primaryLanguage,
-    articleUrl: site.baseUrl ?? null,
-  };
-
-  const provider = getTextProvider("social");
-  const [articleUrl, xImageUrl] = pending.some((social) => social.channel === "x")
-    ? await Promise.all([
-        findPublishedArticleUrl(data.tenantId, version.projectId),
-        socialAssetUrlForVersion(version.id, data.tenantId),
-      ])
-    : [null, null];
+  // Cycle: social-generation imports this file.
+  const { generateSocialPost } = await import("./social-generation");
   let generated = 0;
-
-  for (const social of pending) {
-    await prisma.socialContent.update({
-      where: { id: social.id },
-      data: { generationStatus: "processing" },
-    });
-
-    const savedLength = (social.metadata as { threadLength?: number } | null)?.threadLength;
-    const threadLength = data.threadLength ?? savedLength ?? 3;
-    try {
-      const prompt = buildSocialPrompt(social.channel, social.contentType, { ...context, threadLength, instructions: data.instructions });
-      const result = await provider.generate({
-        prompt: prompt.userPrompt,
-        systemPrompt: prompt.systemPrompt,
-        temperature: 0.7,
-        maxTokens: social.contentType === "instagram_carousel" || social.contentType === "facebook_post" || social.contentType === "x_thread" ? 1800 : 600,
-      });
-
-      const pieces = parseGeneratedSocial(social.channel, social.contentType, result.output);
-      const piece = pieces[social.threadPosition ?? 0];
-      if (!piece) {
-        throw new Error("social_parse_failed");
-      }
-      if (piece.contentType === "x_thread" && social.threadPosition === null) {
-        if (pieces.length < 2) throw new Error("x_thread_requires_two_posts");
-        piece.body = xArticleText(pieces.map(({ body }) => body).join("\n\n"), articleUrl);
-        piece.hashtags = pieces.at(-1)?.hashtags ?? [];
-        formatXThread(piece.body);
-      } else if (piece.contentType === "x_post") {
-        piece.body = xArticleText(piece.body, articleUrl);
-      }
-      const validation = validateSocialPiece(piece);
-      if (!validation.valid) {
-        throw new Error(`social_validation_failed: ${validation.errors.join("; ")}`);
-      }
-
-      let slides: Array<SlideText & { imageUrl: string | null; storagePath: string }> | undefined;
-      if (piece.slides) {
-        if (piece.slides.length < 1) throw new Error("social_slides_missing");
-        // Closing slide is ours, not the model's: brand + article link.
-        const all = [...piece.slides, { headline: site.name, body: context.articleUrl ?? "" }];
-        const rendered = await renderSlideImages({
-          tenantId: data.tenantId,
-          socialContentId: social.id,
-          slides: all,
-          style: {
-            fontFamily: settings.fontFamily,
-            highlightStyle: settings.highlightStyle,
-            imageStyle: settings.imageStyle,
-            showBrandMark: settings.showBrandMark,
-            brandName: site.name,
-            accent: brandAccent(site.brandVoice),
-          },
-          backgroundStoragePath: cover?.contentImage?.storagePath ?? null,
-        });
-        slides = all.map((slide, index) => ({ ...slide, ...rendered[index] }));
-      }
-      // approve/manual leave a draft waiting for a human; auto approves straight away.
-      const editorialStatus = settings.workflow === "auto" ? "approved" : social.editorialStatus === "rejected" ? "draft" : social.editorialStatus;
-      await prisma.socialContent.update({
-        where: { id: social.id },
-        data: {
-          body: piece.body,
-          hashtags: piece.hashtags.length ? (piece.hashtags as Prisma.InputJsonValue) : Prisma.JsonNull,
-          mentions: piece.mentions.length ? (piece.mentions as Prisma.InputJsonValue) : Prisma.JsonNull,
-          characterCount: piece.channel === "x" ? xWeightedLength(piece.body) : piece.body.length,
-          generationStatus: "done",
-          editorialStatus,
-          mediaAssetIds: slides ? (slides.map((slide) => slide.storagePath) as Prisma.InputJsonValue) : Prisma.JsonNull,
-          metadata: {
-            provider: result.provider,
-            model: result.model,
-            generatedAt: new Date().toISOString(),
-            category: context.category,
-            workflow: settings.workflow,
-            ...(piece.contentType === "x_thread" ? { threadLength } : {}),
-            ...(piece.channel === "x" && xImageUrl ? { imageUrl: xImageUrl } : {}),
-            ...(slides ? { slides } : {}),
-          } as Prisma.InputJsonObject,
-        },
-      });
-      if (editorialStatus === "approved") await scheduleApprovedSocial(data.tenantId, social.id);
-      generated += 1;
-    } catch (error) {
-      await prisma.socialContent.update({
-        where: { id: social.id },
-        data: {
-          generationStatus: "failed",
-          metadata: {
-            error: error instanceof Error ? error.message : String(error),
-            ...(social.contentType === "x_thread" ? { threadLength } : {}),
-          },
-        },
-      });
-    }
+  for (const { id } of pending) {
+    // One post failing (or locked) never stops the others; generateSocialPost keeps the reason on the post.
+    const result = await generateSocialPost(data.tenantId, id, { instructions: data.instructions, reason: regenerating ? "regenerated" : "generated" }).catch(() => ({ status: "failed" as const }));
+    if (result.status !== "failed") generated += 1;
   }
 
   await writeAudit({
@@ -838,7 +780,7 @@ export async function runSocialGenerationJob(data: SocialGenerationJobData) {
   return { generated };
 }
 
-function brandAccent(brandVoice: unknown): string {
+export function brandAccent(brandVoice: unknown): string {
   const value = (brandVoice as { primaryColor?: unknown; accentColor?: unknown } | null) ?? {};
   const color = String(value.accentColor ?? value.primaryColor ?? "");
   return /^#[0-9a-f]{3,8}$/i.test(color) ? color : "#f5b301";

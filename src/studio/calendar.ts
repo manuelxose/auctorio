@@ -1,9 +1,10 @@
 import { Prisma } from "@prisma/client";
-import type { PublicationChannel } from "@prisma/client";
+import type { PublicationChannel, SocialChannel } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { buildAssetPublicUrl } from "./orchestration";
 import { articleChip, articleState } from "./article-lifecycle";
 import { nextSocialSlot, SOCIAL_SETTINGS_DEFAULTS } from "./social-settings";
+import { SOCIAL_CHANNELS, type DecisionReason, type SocialDimensions, type SocialPlanMeta } from "./social-types";
 
 const prisma = getPrismaClient();
 
@@ -65,6 +66,7 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
         project: { select: { id: true, status: true, publications: { where: { status: { not: "deleted" } }, select: { id: true, channel: true } } } },
         site: { select: { id: true, key: true, name: true, type: true } },
         sourceItem: { select: { canonicalUrl: true, sourceUrl: true, source: { select: { name: true } } } },
+        socialContent: { select: { id: true } },
       },
     }),
     filters.channel === "website" || filters.to <= now ? [] : prisma.socialContent.findMany({
@@ -79,6 +81,7 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
       },
       select: {
         id: true, projectId: true, channel: true, contentType: true, body: true, createdAt: true, updatedAt: true,
+        planItem: { select: { id: true, scheduledFor: true } },
         project: { select: {
           title: true,
           origin: true,
@@ -149,10 +152,21 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
   );
 
   const publishedSocialIds = new Set(publications.map((publication) => publication.socialContentId));
-  const socialEvents = socialDrafts.flatMap((draft) => {
+  // A draft that comes from the plan keeps its planned slot. The others queue on the site's next free slots, one
+  // each: giving every draft "the next slot" stacked them all on one time.
+  const queueCursor = new Map<string, Date>();
+  const socialEvents = [...socialDrafts].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).flatMap((draft) => {
     if (publishedSocialIds.has(draft.id)) return [];
     const { socialSettings, ...site } = draft.project.site;
-    const scheduledFor = nextSocialSlot(socialSettings ?? SOCIAL_SETTINGS_DEFAULTS, now);
+    let scheduledFor = draft.planItem?.scheduledFor ?? null;
+    if (!scheduledFor) {
+      try {
+        scheduledFor = nextSocialSlot(socialSettings ?? SOCIAL_SETTINGS_DEFAULTS, queueCursor.get(`${site.id}:${draft.channel}`) ?? now);
+      } catch {
+        return [];
+      }
+      queueCursor.set(`${site.id}:${draft.channel}`, scheduledFor);
+    }
     if (scheduledFor < filters.from || scheduledFor > filters.to) return [];
     return [{
       kind: "social_draft" as const,
@@ -160,7 +174,7 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
       socialContentId: draft.id,
       projectId: draft.projectId,
       planId: null,
-      planItemId: null,
+      planItemId: draft.planItem?.id ?? null,
       channel: draft.channel,
       status: "draft",
       scheduledFor,
@@ -184,10 +198,12 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
     }];
   });
   const socialKeys = new Set(socialEvents.map((event) => `${event.projectId}:${event.channel}`));
+  const draftItems = new Set(socialEvents.map((event) => event.planItemId));
   // A plan item is represented by the draft or publication on its channel.
   const planEvents = planItems
     .filter((item) => !item.project?.publications.some((publication) => publication.channel === item.channel))
-    .filter((item) => !socialKeys.has(`${item.projectId}:${item.channel}`))
+    .filter((item) => !item.projectId || !socialKeys.has(`${item.projectId}:${item.channel}`))
+    .filter((item) => !draftItems.has(item.id) && !(item.socialContent && publishedSocialIds.has(item.socialContent.id)))
     .map((item) => ({
       kind: "plan_item" as const,
       id: item.id,
@@ -216,6 +232,9 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
       keywordDifficulty: item.keywordMetricsSource ? item.keywordDifficulty : null,
       // Rewrite slot: the crawled article it rewrites.
       rewriteOf: item.sourceItem ? { source: item.sourceItem.source?.name ?? null, url: item.sourceItem.canonicalUrl ?? item.sourceItem.sourceUrl ?? null } : null,
+      // Social plan items carry why they were planned; the website ones have none.
+      social: (item.metadata as { social?: SocialPlanMeta } | null)?.social ?? null,
+      socialContentId: item.socialContent?.id ?? null,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
       ...lifecycle({ planItem: item, job: jobByItem.get(item.id) }),
@@ -224,4 +243,66 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
   return [...publicationEvents, ...planEvents, ...socialEvents].sort(
     (a, b) => (a.scheduledFor?.getTime() ?? 0) - (b.scheduledFor?.getTime() ?? 0),
   );
+}
+
+export type SocialCalendarItem = {
+  kind: "plan_item" | "post";
+  id: string;
+  channel: SocialChannel;
+  scheduledFor: Date | null;
+  title: string;
+  status: string;
+  dimensions: SocialDimensions | null;
+  postId: string | null;
+  reasons: DecisionReason[];
+};
+
+/**
+ * The social calendar of a site: plan items that have no post yet, and posts (planned or made by hand) with the
+ * slot they hold. Each real post appears once, whatever table it is reached through.
+ */
+export async function listSocialCalendar(tenantId: string, siteId: string, filters: { from: Date; to: Date; channel?: SocialChannel }): Promise<SocialCalendarItem[]> {
+  const channels = filters.channel ? [filters.channel] : [...SOCIAL_CHANNELS];
+  const [items, manual] = await Promise.all([
+    prisma.editorialPlanItem.findMany({
+      where: { tenantId, siteId, channel: { in: channels }, plan: { configuration: { path: ["kind"], equals: "social" } }, scheduledFor: { gte: filters.from, lte: filters.to } },
+      orderBy: { scheduledFor: "asc" },
+      take: 500,
+      include: {
+        socialContent: {
+          select: {
+            id: true, generationStatus: true, editorialStatus: true, body: true, dimensions: true,
+            publications: { where: { status: { not: "deleted" } }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true, scheduledFor: true } },
+          },
+        },
+      },
+    }),
+    prisma.publication.findMany({
+      where: { tenantId, siteId, channel: { in: channels }, status: { not: "deleted" }, socialContentId: { not: null }, socialContent: { planItemId: null }, scheduledFor: { gte: filters.from, lte: filters.to } },
+      orderBy: { scheduledFor: "asc" },
+      take: 500,
+      select: { channel: true, status: true, scheduledFor: true, socialContent: { select: { id: true, body: true, dimensions: true } } },
+    }),
+  ]);
+  const fromItems = items.map((item): SocialCalendarItem => {
+    const meta = (item.metadata as { social?: SocialPlanMeta } | null)?.social;
+    const post = item.socialContent;
+    const publication = post?.publications[0];
+    return {
+      kind: post ? "post" : "plan_item",
+      id: post?.id ?? item.id,
+      channel: item.channel as SocialChannel,
+      scheduledFor: publication?.scheduledFor ?? item.scheduledFor,
+      title: post?.body.slice(0, 80) || item.title,
+      status: publication?.status ?? (post ? (post.generationStatus === "done" ? post.editorialStatus : post.generationStatus) : item.status),
+      dimensions: (post?.dimensions as SocialDimensions | null) ?? meta?.dimensions ?? null,
+      postId: post?.id ?? null,
+      reasons: meta?.reasons ?? [],
+    };
+  });
+  const fromPosts = manual.flatMap((row): SocialCalendarItem[] => row.socialContent ? [{
+    kind: "post", id: row.socialContent.id, channel: row.channel as SocialChannel, scheduledFor: row.scheduledFor, title: row.socialContent.body.slice(0, 80),
+    status: row.status, dimensions: row.socialContent.dimensions as SocialDimensions | null, postId: row.socialContent.id, reasons: [],
+  }] : []);
+  return [...fromItems, ...fromPosts].sort((a, b) => (a.scheduledFor?.getTime() ?? 0) - (b.scheduledFor?.getTime() ?? 0));
 }

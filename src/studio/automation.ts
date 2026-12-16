@@ -14,6 +14,7 @@ import {
   type AutomationMode,
 } from "./automation-mode";
 import { notifyOperators } from "./notifications";
+import { isEmergencyStopped } from "./social-policy";
 import { readGateConfig } from "./quality-gate";
 import { seoCapabilityAvailable } from "./seo-manager";
 import { PLAN_LEAD_TIME_MINUTES } from "./automation-mode";
@@ -499,6 +500,8 @@ export type AutomationStatus = {
   enabled: boolean;
   state: string;
   pausedReason: string | null;
+  /** Whole workspace or this site: everything stops, "publish now" included. */
+  emergencyStop: { active: boolean; reason: string | null; at: string | null };
   timezone: string;
   mode: string;
   autoRepair: boolean;
@@ -609,6 +612,7 @@ export async function getAutomationStatus(tenantId: string, siteId: string | nul
     enabled: policy.enabled,
     state: policy.state,
     pausedReason: policy.pausedReason,
+    emergencyStop: { active: await isEmergencyStopped(tenantId, siteId), reason: policy.emergencyStopReason, at: policy.emergencyStopAt?.toISOString() ?? null },
     timezone: policyTimezone(policy),
     mode,
     autoRepair: policy.autoRepair,

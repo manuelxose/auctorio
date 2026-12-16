@@ -1,4 +1,8 @@
+import type { Prisma } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
+import { writeAudit } from "./audit";
+import { assertSite } from "./social-strategy";
+import { CHANNEL_MODES, SOCIAL_CHANNELS, type ChannelMode } from "./social-types";
 
 export const SOCIAL_WORKFLOWS = ["auto", "approve", "manual"] as const;
 export const SOCIAL_CATEGORIES = ["educational", "philosophical", "myths", "storytelling"] as const;
@@ -114,23 +118,49 @@ export function nextSocialSlot(settings: { postDays: number[]; postTime: string;
   throw new Error("no_social_slot");
 }
 
-async function assertSite(tenantId: string, siteId: string) {
-  const site = await getPrismaClient().site.findFirst({ where: { id: siteId, tenantId }, select: { id: true } });
-  if (!site) throw new Error("site_not_found");
+const WORKFLOW_TO_MODE = { auto: "inherit", approve: "assisted", manual: "manual" } as const satisfies Record<string, ChannelMode>;
+
+function storedModes(value: unknown): Record<string, ChannelMode> {
+  const out: Record<string, ChannelMode> = {};
+  for (const channel of SOCIAL_CHANNELS) {
+    const mode = (value as Record<string, unknown> | null)?.[channel];
+    if (typeof mode === "string" && (CHANNEL_MODES as readonly string[]).includes(mode)) out[channel] = mode as ChannelMode;
+  }
+  return out;
+}
+
+/** The old three-way setting, read back from the modes: all inherit = auto, all manual = manual, anything else = approve. */
+export function workflowFromModes(modes: Record<string, ChannelMode>): "auto" | "approve" | "manual" {
+  const all = SOCIAL_CHANNELS.map((channel) => modes[channel] ?? "inherit");
+  if (all.every((mode) => mode === "inherit")) return "auto";
+  return all.every((mode) => mode === "manual") ? "manual" : "approve";
 }
 
 export async function getSiteSocialSettings(tenantId: string, siteId: string) {
   await assertSite(tenantId, siteId);
   const row = await getPrismaClient().siteSocialSettings.findUnique({ where: { siteId } });
-  return row ?? { siteId, ...SOCIAL_SETTINGS_DEFAULTS };
+  // A site with no row inherits the site mode and has nothing to review.
+  if (!row) return { siteId, ...SOCIAL_SETTINGS_DEFAULTS, workflow: "auto" as const, channelModes: {} as Record<string, ChannelMode>, policyReviewPending: false };
+  const channelModes = storedModes(row.channelModes);
+  return { ...row, channelModes, workflow: workflowFromModes(channelModes) };
 }
 
-export async function putSiteSocialSettings(tenantId: string, siteId: string, input: SiteSocialSettingsInput) {
-  const data = validateSocialSettings(input);
+/** `workflow` is translated to the channel modes of the three channels; the legacy column is never written. */
+export async function putSiteSocialSettings(tenantId: string, siteId: string, input: SiteSocialSettingsInput, actorUserId: string | null = null) {
+  const { workflow, ...data } = validateSocialSettings(input);
   await assertSite(tenantId, siteId);
-  return getPrismaClient().siteSocialSettings.upsert({
+  const prisma = getPrismaClient();
+  let channelModes: Prisma.InputJsonObject | undefined;
+  if (workflow) {
+    const mode = WORKFLOW_TO_MODE[workflow as keyof typeof WORKFLOW_TO_MODE];
+    channelModes = mode === "inherit" ? {} : Object.fromEntries(SOCIAL_CHANNELS.map((channel) => [channel, mode]));
+    const previous = (await prisma.siteSocialSettings.findUnique({ where: { siteId }, select: { channelModes: true } }))?.channelModes;
+    await writeAudit({ tenantId, action: "social.channel_modes_updated", entityType: "site", entityId: siteId, actorType: actorUserId ? "user" : "system", actorUserId, metadata: { previous, next: channelModes, via: "workflow" } });
+  }
+  await prisma.siteSocialSettings.upsert({
     where: { siteId },
-    create: { tenantId, siteId, ...data },
-    update: data,
+    create: { tenantId, siteId, ...data, ...(channelModes ? { channelModes } : {}) },
+    update: { ...data, ...(channelModes ? { channelModes } : {}) },
   });
+  return getSiteSocialSettings(tenantId, siteId);
 }

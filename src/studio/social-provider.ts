@@ -210,3 +210,28 @@ export function validateFacebookPayload(payload: SocialPublishInput): string[] {
   }
   return errors;
 }
+
+// ────────────────────────────────────────────────────────────── Rate limits
+
+const MAX_RETRY_AFTER_MS = 24 * 60 * 60_000;
+
+/** A 429 from a network. The publication ladder reads `retryAfterMs` to wait at least that long. */
+export class SocialRateLimitError extends Error {
+  constructor(readonly platform: string, readonly retryAfterMs: number | null) {
+    super(`rate_limited status=429 platform=${platform}${retryAfterMs === null ? "" : ` retry_after_ms=${retryAfterMs}`}`);
+    this.name = "SocialRateLimitError";
+  }
+}
+
+/** `Retry-After` is seconds or an HTTP date; anything else is unknown. */
+export function parseRetryAfter(header: string | null, now = Date.now()): number | null {
+  if (!header) return null;
+  const seconds = Number(header);
+  const ms = Number.isFinite(seconds) ? seconds * 1000 : Date.parse(header) - now;
+  return Number.isFinite(ms) ? Math.min(Math.max(0, ms), MAX_RETRY_AFTER_MS) : null;
+}
+
+/** Call right after a fetch: turns a 429 into SocialRateLimitError and leaves every other answer alone. */
+export function throwIfRateLimited(response: Response, platform: string): void {
+  if (response.status === 429) throw new SocialRateLimitError(platform, parseRetryAfter(response.headers.get("retry-after")));
+}
