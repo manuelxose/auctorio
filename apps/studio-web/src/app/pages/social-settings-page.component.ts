@@ -113,7 +113,7 @@ const CATEGORIES = [
     </section>
   `,
   styles: [`
-    .soc-settings { display: grid; gap: 16px; }
+    .soc-settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .soc-settings > .au-field { max-width: 360px; margin: 0; }
     .soc-preview { flex-wrap: wrap; }
     .soc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }

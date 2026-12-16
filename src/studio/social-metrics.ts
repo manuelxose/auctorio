@@ -3,7 +3,7 @@ import { getPrismaClient } from "../infrastructure/db/prisma";
 import { getNumberEnv } from "../shared/utils/env";
 import { structuredEvent } from "../shared/utils/logger";
 import { getSocialIntegrationProvider } from "./social-provider";
-import { resolveAccountCredentials } from "./social-connections";
+import { freshAccountCredentials } from "./social-connections";
 
 const prisma = getPrismaClient();
 
@@ -51,7 +51,7 @@ export async function syncSocialMetrics(input: { tenantId?: string; siteId?: str
     const account = publication.account!;
     try {
       const provider = getSocialIntegrationProvider(account.provider);
-      const credentials = resolveAccountCredentials(account);
+      const credentials = await freshAccountCredentials(account);
       if (!credentials || !provider.fetchMetrics) throw new Error("social_metrics_unavailable");
       const { raw, ...figures } = await provider.fetchMetrics(publication.externalId!, credentials, account);
       await prisma.socialPostMetric.create({

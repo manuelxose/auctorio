@@ -77,7 +77,8 @@ try {
   Write-Host 'Pulsa Ctrl+C para detener la aplicacion.'
   Push-Location apps/studio-web
   try {
-    node --env-file=../../.env node_modules/@angular/cli/bin/ng.js serve --configuration development --port $studioPort
+    # 127.0.0.1, not the default ::1: X only returns from its login to the IPv4 loopback address.
+    node --env-file=../../.env node_modules/@angular/cli/bin/ng.js serve --configuration development --port $studioPort --host 127.0.0.1
     if ($LASTEXITCODE -ne 0) { throw 'Studio no pudo arrancar.' }
   } finally { Pop-Location }
 } finally {

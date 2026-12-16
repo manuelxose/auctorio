@@ -1,4 +1,5 @@
 import { Prisma, type PublishingAccount, type PublishingAccountStatus } from "@prisma/client";
+import { loadProviderKeys, secretOf } from "../infrastructure/ai/ai-settings";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { getEnv } from "../shared/utils/env";
 import { encryptSecret, sha256Hex, tryDecryptSecret } from "../shared/utils/crypto";
@@ -55,7 +56,7 @@ function resolveProviderForPlatform(platform: SocialPlatform): ConnectionProvide
     if (getEnv("AYRSHARE_API_KEY", "")) {
       return "ayrshare";
     }
-  } else if (getEnv("X_CLIENT_ID", "") && getEnv("X_CLIENT_SECRET", "")) {
+  } else if (secretOf("X_CLIENT_ID") && secretOf("X_CLIENT_SECRET")) {
     return "direct";
   } else if (getEnv("AYRSHARE_API_KEY", "")) {
     return "ayrshare";
@@ -71,8 +72,8 @@ export function providerAvailability(): {
   if (getEnv("AYRSHARE_API_KEY", "")) {
     return { provider: "ayrshare", configured: true, requiresSetup: null };
   }
-  const xReady = Boolean(getEnv("X_CLIENT_ID", "") && getEnv("X_CLIENT_SECRET", ""));
-  const metaReady = Boolean(getEnv("META_APP_ID", "") && getEnv("META_APP_SECRET", ""));
+  const xReady = Boolean(secretOf("X_CLIENT_ID") && secretOf("X_CLIENT_SECRET"));
+  const metaReady = Boolean(secretOf("META_APP_ID") && secretOf("META_APP_SECRET"));
   if (xReady || metaReady) {
     return {
       provider: "direct",
@@ -83,7 +84,7 @@ export function providerAvailability(): {
   return {
     provider: "direct",
     configured: false,
-    requiresSetup: "No social provider configured. Set AYRSHARE_API_KEY (managed) or X_CLIENT_ID/X_CLIENT_SECRET and META_APP_ID/META_APP_SECRET (direct OAuth).",
+    requiresSetup: "The X and Meta apps are not set up yet. Run the installer in Studio, Settings, Social.",
   };
 }
 
@@ -94,10 +95,11 @@ export type StartConnectionSessionInput = {
   userId: string | null;
   siteId: string | null;
   platform: SocialPlatform;
-  redirectUri: string;
+  redirectUri?: string | null;
 };
 
 export async function startConnectionSession(input: StartConnectionSessionInput) {
+  const redirectUri = input.redirectUri || socialCallbackUrl(input.platform);
   const providerName = resolveProviderForPlatform(input.platform);
   const provider = getSocialIntegrationProvider(providerName);
   if (!provider.isConfigured()) {
@@ -114,7 +116,7 @@ export async function startConnectionSession(input: StartConnectionSessionInput)
 
   const session = await provider.createSession({
     platform: input.platform,
-    redirectUri: input.redirectUri,
+    redirectUri,
     state,
     pkceVerifier,
   });
@@ -127,7 +129,7 @@ export async function startConnectionSession(input: StartConnectionSessionInput)
       platform: input.platform,
       provider: providerName,
       stateHash: sha256Hex(state),
-      redirectUri: input.redirectUri,
+      redirectUri,
       providerLink: session.providerUrl,
       providerToken: session.providerLinkToken,
       expiresAt: new Date(Date.now() + SESSION_TTL_MS),
@@ -158,14 +160,14 @@ export async function startConnectionSession(input: StartConnectionSessionInput)
     url: session.providerUrl,
     provider: providerName,
     expiresAt: created.expiresAt,
-    callbackUrl: input.redirectUri,
+    callbackUrl: redirectUri,
   };
 }
 
 // ────────────────────────────────────────────────────────────── Callback
 
+/** The networks return only `code` and `state`, so the platform comes from the session that `state` identifies. */
 export async function completeConnectionCallback(
-  platform: SocialPlatform,
   query: Record<string, string | undefined>,
 ): Promise<{ accountId: string; username: string | null; platform: SocialPlatform; state: SocialConnectionState }> {
   if (query.error) {
@@ -176,11 +178,12 @@ export async function completeConnectionCallback(
     throw new Error("social_connection_missing_state");
   }
   const session = await prisma.socialConnectionSession.findFirst({
-    where: { stateHash: sha256Hex(state), platform },
+    where: { stateHash: sha256Hex(state) },
   });
   if (!session) {
     throw new Error("social_connection_unknown_state");
   }
+  const platform = session.platform as SocialPlatform;
   if (session.consumedAt) {
     throw new Error("social_connection_state_already_used");
   }
@@ -193,6 +196,7 @@ export async function completeConnectionCallback(
     data: { consumedAt: new Date() },
   });
 
+  await loadProviderKeys();
   const provider = getSocialIntegrationProvider(session.provider);
   const metadata = (session.metadata ?? {}) as Record<string, unknown>;
 
@@ -351,6 +355,40 @@ export function resolveAccountCredentials(account: PublishingAccount): Record<st
   return null;
 }
 
+const REFRESH_MARGIN_MS = 5 * 60_000;
+
+function needsRefresh(credentials: Record<string, unknown>): boolean {
+  return Boolean(credentials.refreshToken) && typeof credentials.expiresAt === "number" && credentials.expiresAt - REFRESH_MARGIN_MS < Date.now();
+}
+
+/** Credentials ready to call the network: X access tokens last two hours, so they are renewed here when due. */
+export async function freshAccountCredentials(account: PublishingAccount): Promise<Record<string, unknown> | null> {
+  const credentials = resolveAccountCredentials(account);
+  if (!credentials || !needsRefresh(credentials)) {
+    return credentials;
+  }
+  await loadProviderKeys();
+  const provider = getSocialIntegrationProvider(account.provider);
+  // X replaces the refresh token on every use: the row lock keeps two processes from spending the same one.
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM publishing_accounts WHERE id = ${account.id}::uuid FOR UPDATE`;
+    const current = await tx.publishingAccount.findUnique({ where: { id: account.id } });
+    const latest = current ? resolveAccountCredentials(current) : null;
+    if (!latest || !needsRefresh(latest)) {
+      return latest;
+    }
+    const renewed = await provider.refreshConnection?.(latest);
+    if (!renewed) {
+      return latest;
+    }
+    await tx.publishingAccount.update({
+      where: { id: account.id },
+      data: { credentialsCiphertext: encryptSecret(JSON.stringify(renewed)) },
+    });
+    return renewed;
+  }, { maxWait: 10_000, timeout: 60_000 });
+}
+
 // ────────────────────────────────────────────────────────────── Views & states
 
 export function computeConnectionState(account: PublishingAccount): SocialConnectionState {
@@ -428,7 +466,14 @@ export async function verifySocialConnection(tenantId: string, accountId: string
     return verifyLegacyAccount(account);
   }
   const provider = getSocialIntegrationProvider(account.provider);
-  const credentials = resolveAccountCredentials(account);
+  let credentials: Record<string, unknown> | null;
+  let refreshError: string | null = null;
+  try {
+    credentials = await freshAccountCredentials(account);
+  } catch (error) {
+    credentials = resolveAccountCredentials(account);
+    refreshError = error instanceof Error ? error.message : String(error);
+  }
   if (!credentials) {
     await prisma.publishingAccount.update({
       where: { id: account.id },
@@ -436,7 +481,11 @@ export async function verifySocialConnection(tenantId: string, accountId: string
     });
     return { ok: false, state: "expired", message: "The connection needs to be re-authorized." };
   }
-  const result = await provider.getConnectionStatus(credentials, account);
+  const result: Awaited<ReturnType<typeof provider.getConnectionStatus>> = refreshError
+    ? /status=40[013]/.test(refreshError)
+      ? { state: "expired", message: "The connection needs to be re-authorized.", profile: null }
+      : { state: "provider_error", message: "The platform could not be reached.", profile: null }
+    : await provider.getConnectionStatus(credentials, account);
   await prisma.publishingAccount.update({
     where: { id: account.id },
     data: {
@@ -566,8 +615,10 @@ export async function runConnectionHealthCheck(): Promise<ConnectionHealthReport
   return report;
 }
 
-export function connectionCallbackBaseUrl(): string {
-  return `${getEnv("PUBLIC_BASE_URL", "http://localhost:3000")}/v2/social-connections/callback`;
+/** Callback to register in each network's app. X rejects `localhost` and asks for the loopback IP; Meta allows plain HTTP only on `localhost`. */
+export function socialCallbackUrl(platform?: SocialPlatform): string {
+  const url = `${getEnv("PUBLIC_BASE_URL", "http://localhost:3000").replace(/\/+$/, "")}/v2/social-connections/callback`;
+  return platform === "x" ? url.replace(/^(https?:\/\/)localhost(?=[:/])/, "$1127.0.0.1") : url;
 }
 
 export function studioConnectionsUrl(status: "connected" | "error" | "cancelled"): string {

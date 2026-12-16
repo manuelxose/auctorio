@@ -803,6 +803,10 @@ export class StudioApiService {
     return this.http.post<StudioPublication>(`${this.apiBase}/backend/v2/social/${id}/schedule`, { scheduledFor, ...(accountId ? { accountId } : {}) });
   }
 
+  markSocialPublished(id: string): Observable<void> {
+    return this.http.post<void>(`${this.apiBase}/backend/v2/social/${id}/published`, {});
+  }
+
   updateSocialMedia(id: string, payload: { slides?: Array<{ headline: string; body: string }>; imageAssetId?: string | null }): Observable<void> {
     return this.http.put<void>(`${this.apiBase}/backend/v2/social/${id}/media`, payload);
   }
@@ -872,6 +876,10 @@ export class StudioApiService {
 
   getSocialSetup(): Observable<SocialSetupInfo> {
     return this.http.get<SocialSetupInfo>(`${this.apiBase}/backend/v2/social-connections/setup`);
+  }
+
+  saveSocialApp(platform: 'x' | 'instagram', clientId: string, clientSecret: string): Observable<{ ok: boolean }> {
+    return this.http.put<{ ok: boolean }>(`${this.apiBase}/backend/v2/social-connections/app`, { platform, clientId, clientSecret });
   }
 
   startSocialConnectionSession(platform: 'x' | 'instagram' | 'facebook'): Observable<SocialConnectionSession> {

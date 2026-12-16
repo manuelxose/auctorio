@@ -14,7 +14,7 @@ import { StudioApiService } from '../services/studio-api.service';
 import { ToastService } from '../services/toast.service';
 
 /** The state a post shows in the queue, from its review and its delivery record. */
-export function socialPostState(post: Pick<SiteSocialPost, 'generationStatus' | 'editorialStatus' | 'publication'>): string {
+export function socialPostState(post: Pick<SiteSocialPost, 'generationStatus' | 'editorialStatus' | 'publication' | 'manualPosts'>): string {
   if (post.generationStatus === 'failed') return 'Error';
   if (post.generationStatus !== 'done') return 'Generando';
   if (post.editorialStatus === 'rejected') return 'Rechazado';
@@ -28,7 +28,7 @@ export function socialPostState(post: Pick<SiteSocialPost, 'generationStatus' | 
     case 'failed': return 'Falló la publicación';
     case 'queued':
     case 'publishing': return 'Publicando';
-    default: return 'Aprobado · conecta una cuenta para programarlo';
+    default: return post.manualPosts ? 'Listo para publicar a mano' : 'Aprobado · conecta una cuenta para programarlo';
   }
 }
 
@@ -431,6 +431,24 @@ export class SocialPageComponent implements OnInit {
       return;
     }
     this.save(this.api.scheduleSocial(post.id, date.toISOString(), this.accountId() || undefined), 'Publicación programada.');
+  }
+
+  /** X's own composer with the text already written: free, no API. */
+  xComposeUrl(text: string): string {
+    return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+  }
+
+  async copyText(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast.success('Texto copiado.');
+    } catch {
+      this.toast.error('Selecciona el texto y cópialo.');
+    }
+  }
+
+  markPublished(post: SiteSocialPost): void {
+    this.save(this.api.markSocialPublished(post.id), 'Marcada como publicada.');
   }
 
   publishNow(id: string): void {

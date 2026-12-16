@@ -961,8 +961,10 @@ export type SiteSocialSettings = {
 export type SiteSocialPost = StudioSocialContent & {
   projectTitle: string;
   coverUrl?: string | null;
+  /** X only: the final texts to post by hand, one per post of a thread. */
+  manualPosts?: string[] | null;
   publication: {
-    id: string; status: string; scheduledFor: string | null; publishedAt?: string | null; externalUrl?: string | null;
+    id: string; status: string; scheduledFor: string | null; publishedAt?: string | null; externalId?: string | null; externalUrl?: string | null;
     accountId?: string | null; lastError?: string | null; failureReason?: string | null;
     account?: { id?: string; displayName: string } | null;
   } | null;
@@ -1149,6 +1151,9 @@ export type SocialConnectionSession = {
 export type SocialSetupInfo = {
   provider: { provider: string; configured: boolean; requiresSetup: string | null };
   callbackUrl: string;
+  callbackUrls: { x: string; instagram: string; facebook: string };
+  /** Platform admins can install the network's app from Studio. */
+  canConfigure: boolean;
   platforms: {
     instagram: { ready: boolean; requirement: string };
     x: { ready: boolean; requirement: string };

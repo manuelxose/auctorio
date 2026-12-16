@@ -14,7 +14,7 @@ import { structuredEvent } from "../../shared/utils/logger";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
 import { bullWorkerOptions, registerBullWorkerShutdown } from "./worker-runtime";
 import { getSocialIntegrationProvider, validateXPayload, type SocialPublishInput } from "../../studio/social-provider";
-import { resolveAccountCredentials, runConnectionHealthCheck } from "../../studio/social-connections";
+import { freshAccountCredentials, runConnectionHealthCheck } from "../../studio/social-connections";
 import { assertRedisConfigured } from "../queue/redis";
 
 const prisma = getPrismaClient();
@@ -132,7 +132,7 @@ async function processPublish(data: SocialPublishJobData) {
   let result;
   if (account.provider && account.provider !== "legacy") {
     const provider = getSocialIntegrationProvider(account.provider);
-    const credentials = resolveAccountCredentials(account as never);
+    const credentials = await freshAccountCredentials(account as never);
     const dryRun = dryRunGate(Boolean(credentials));
     if (dryRun.enabled || !credentials) {
       result = buildDryRunResult(account.platform, dryRunSeed);
@@ -198,7 +198,7 @@ async function processUnpublish(data: SocialUnpublishJobData) {
   let result;
   if (account.provider && account.provider !== "legacy") {
     const provider = getSocialIntegrationProvider(account.provider);
-    const credentials = resolveAccountCredentials(account as never);
+    const credentials = await freshAccountCredentials(account as never);
     const dryRun = dryRunGate(Boolean(credentials));
     if (dryRun.enabled || !credentials) {
       result = buildDryRunResult(account.platform, `delete:${publication.externalId}`);

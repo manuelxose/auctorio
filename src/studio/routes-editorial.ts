@@ -80,6 +80,7 @@ import {
   duplicateSocialContent,
   listSocialContent,
   listSiteSocialContent,
+  markSocialPublished,
   scheduleApprovedSocial,
   regenerateSocial,
   updateSocialContent,
@@ -1214,6 +1215,15 @@ export function registerEditorialRoutes(fastify: FastifyInstance) {
     } catch (error) {
       return conflict(reply, error instanceof Error ? error.message : String(error));
     }
+  });
+
+  fastify.post("/v2/social/:id/published", async (request, reply) => {
+    const context = await requireStudioPermission(request, reply, "publishing.manage");
+    if (!context) return;
+    const id = (request.params as { id: string }).id;
+    if (!isUuid(id)) return badRequest(reply, "invalid social content id");
+    if (!await markSocialPublished(context.tenantId, id)) return conflict(reply, "Esta publicación ya está publicada o se está enviando.");
+    return reply.code(204).send();
   });
 
   fastify.post("/v2/social/:id/regenerate", async (request, reply) => {

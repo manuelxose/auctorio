@@ -65,9 +65,9 @@ type ConnectionRow = {
       <div class="au-banner" *ngIf="setup && !setup.provider.configured">
         <app-icon name="info"></app-icon>
         <span class="au-banner__text">
-          {{ 'Las conexiones sociales con un clic necesitan un proveedor configurado en el servidor (API gestionada de Ayrshare o tus propias apps de desarrollador de X/Meta).
-          Mientras tanto, siguen disponibles los destinos de sitio web y las referencias avanzadas de credenciales.' | t }}
+          {{ 'Instagram y X aún no están activados. El instalador te guía paso a paso.' | t }}
         </span>
+        <a class="au-banner__action" routerLink="/studio/settings/social">{{ 'Abrir instalador' | t }}</a>
       </div>
 
       <h2 class="au-panel__title" *ngIf="diagnostics">{{ 'Verificación y credenciales' | t }}</h2>
@@ -226,13 +226,21 @@ export class ConnectionsPageComponent implements OnInit {
     this.readCallbackStatus();
   }
 
+  private callbackErrorText(reason: string): string {
+    if (reason.includes('instagram_professional_account_required')) return 'Esa cuenta de Facebook no tiene ninguna página con un Instagram profesional vinculado. Vincúlalo y vuelve a conectar.';
+    if (reason.includes('state_expired') || reason.includes('unknown_state') || reason.includes('already_used')) return 'La autorización ha caducado. Vuelve a pulsar conectar.';
+    if (reason.includes('status=402')) return 'Tu app de X no tiene saldo. Añádelo en la consola de X y vuelve a conectar.';
+    if (reason.includes('token_exchange_failed')) return 'La red social ha rechazado las claves de la app. Revisa el identificador, el secreto y la URL de redirección.';
+    return 'La conexión ha fallado. Inténtalo de nuevo.';
+  }
+
   private readCallbackStatus(): void {
     const status = this.route.snapshot.queryParamMap.get('social');
     const reason = this.route.snapshot.queryParamMap.get('reason') || '';
     if (status === 'success') {
       this.toast.success('Cuenta social conectada.');
     } else if (status === 'error') {
-      this.toast.error(reason ? `Conexión fallida: ${reason}` : 'La conexión ha fallado. Inténtalo de nuevo.');
+      this.toast.error(tr(this.callbackErrorText(reason)));
     } else if (status === 'cancelled') {
       this.toast.info('Conexión cancelada.');
     }

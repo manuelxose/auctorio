@@ -439,7 +439,7 @@ export function registerConnectorRoutes(fastify: FastifyInstance) {
         userId: context.userId,
         siteId: parseOptionalString(body.siteId) ?? installation.siteId,
         platform: installation.kind,
-        redirectUri: parseOptionalString(body.redirectUri) ?? "",
+        redirectUri: parseOptionalString(body.redirectUri),
       });
       await prisma.connectorInstallation.update({
         where: { id: installation.id },

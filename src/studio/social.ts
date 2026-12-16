@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
-import type { SocialChannel, SocialContentType, SocialEditorialStatus } from "@prisma/client";
+import type { SocialChannel, SocialContent, SocialContentType, SocialEditorialStatus } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { getTextProvider } from "../infrastructure/ai/text";
 import { writeAudit } from "./audit";
@@ -562,7 +562,8 @@ export async function updateSocialMedia(tenantId: string, id: string, input: { s
 
 /**
  * An approved post gets a delivery record at the site's next slot: `scheduled`
- * (the publication scheduler fires it), or `ready` in manual mode (a human posts it).
+ * (the publication scheduler fires it), or `ready` when a human posts it: in manual
+ * mode, and on X without a connected account (its API is paid, posting by hand is free).
  * Thread replies ride on their head post, so only position 0 is scheduled.
  */
 export async function scheduleApprovedSocial(tenantId: string, socialContentId: string, now: Date = new Date(), scheduledFor?: Date, accountId?: string) {
@@ -579,8 +580,9 @@ export async function scheduleApprovedSocial(tenantId: string, socialContentId: 
     select: { id: true },
   });
   if (accountId && !account) throw new Error("La cuenta elegida no está disponible para este canal.");
+  const manual = !scheduledFor && (settings.workflow === "manual" || (!account && social.channel === "x"));
   // Without an account the scheduler could only fail; manual posting needs none.
-  if (!account && (scheduledFor || settings.workflow !== "manual")) return null;
+  if (!account && !manual) return null;
   const { createPublication, updatePublicationSchedule } = await import("./publication");
   const publication = await createPublication({
     tenantId,
@@ -591,7 +593,7 @@ export async function scheduleApprovedSocial(tenantId: string, socialContentId: 
     siteId,
     socialContentId: social.id,
     scheduledFor: scheduledFor ?? nextSocialSlot(settings, now),
-    ...(!scheduledFor && settings.workflow === "manual" ? { status: "ready" as const } : {}),
+    ...(manual ? { status: "ready" as const } : {}),
   });
   if (!scheduledFor) return publication;
   if (!["draft", "ready", "scheduled", "failed", "canceled"].includes(publication.status)) {
@@ -603,6 +605,18 @@ export async function scheduleApprovedSocial(tenantId: string, socialContentId: 
   return updatePublicationSchedule(tenantId, publication.id, { scheduledFor, accountId: accountId ?? publication.accountId ?? account?.id });
 }
 
+/** The user posted it on the network themselves: close the delivery so nothing sends it again. */
+export async function markSocialPublished(tenantId: string, socialContentId: string) {
+  const publication = await scheduleApprovedSocial(tenantId, socialContentId);
+  if (!publication) return false;
+  const { count } = await prisma.publication.updateMany({
+    where: { id: publication.id, tenantId, status: { in: ["draft", "ready", "scheduled", "failed", "canceled"] } },
+    data: { status: "published", publishedAt: new Date(), lastError: null, failureReason: null, failureClass: null, nextRetryAt: null },
+  });
+  if (count) await writeAudit({ tenantId, action: "publication.published_by_hand", entityType: "publication", entityId: publication.id, actorType: "user" });
+  return count > 0;
+}
+
 export async function listSiteSocialContent(tenantId: string, siteId: string, channel?: SocialChannel, postId?: string | null) {
   const items = await prisma.socialContent.findMany({
     where: { tenantId, project: { siteId }, OR: [{ threadPosition: null }, { threadPosition: 0 }], ...(channel ? { channel } : {}), ...(postId ? { id: postId } : {}) },
@@ -610,7 +624,7 @@ export async function listSiteSocialContent(tenantId: string, siteId: string, ch
       project: { select: { title: true } },
       version: { select: { contentImage: { select: { storagePath: true, assetVariants: { select: { kind: true, storagePath: true } } } } } },
       publications: { orderBy: { createdAt: "desc" }, take: 1, select: {
-        id: true, status: true, scheduledFor: true, publishedAt: true, externalUrl: true, accountId: true, lastError: true, failureReason: true,
+        id: true, status: true, scheduledFor: true, publishedAt: true, externalId: true, externalUrl: true, accountId: true, lastError: true, failureReason: true,
         account: { select: { id: true, displayName: true } },
       } },
     },
@@ -623,7 +637,19 @@ export async function listSiteSocialContent(tenantId: string, siteId: string, ch
     projectTitle: project.title,
     coverUrl: version.contentImage ? await contentImageSocialUrl(version.contentImage) : null,
     publication: publications[0] ?? null,
+    manualPosts: await manualXPosts(item, publications[0]?.status),
   })));
+}
+
+/** The exact posts to paste on X by hand, with the article link; null when there is nothing to post. */
+async function manualXPosts(social: SocialContent, status?: string): Promise<string[] | null> {
+  // Replies of old threads live in their own rows; those only go out through the API.
+  if (social.channel !== "x" || social.editorialStatus !== "approved" || social.threadPosition !== null
+    || ["queued", "publishing", "published", "unpublished"].includes(status ?? "")) return null;
+  const text = xArticleText(social.body, await findPublishedArticleUrl(social.tenantId, social.projectId));
+  if (social.contentType === "x_thread") return formatXThread(text).map(({ body }) => body);
+  // X blocks a post over the limit: drop the link rather than cut the approved text.
+  return [xWeightedLength(text) <= X_POST_LIMIT ? text : social.body];
 }
 
 export async function listSocialContent(tenantId: string, input: { projectId?: string; versionId?: string; channel?: SocialChannel }) {

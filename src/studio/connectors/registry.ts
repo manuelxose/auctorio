@@ -1,5 +1,5 @@
+import { secretOf } from "../../infrastructure/ai/ai-settings";
 import { getEnv } from "../../shared/utils/env";
-import { isSocialIntegrationConfigured } from "../social-provider";
 
 // ────────────────────────────────────────────────────────────── Types
 
@@ -72,19 +72,15 @@ export type ConnectorDescriptor = {
 
 // ────────────────────────────────────────────────────────────── Descriptors
 
-function socialOAuthAvailable(platform: "x" | "instagram"): boolean {
+export function socialOAuthAvailable(platform: "x" | "instagram"): boolean {
   const configured = getEnv("SOCIAL_PROVIDER", "").trim().toLowerCase();
-  if (configured === "ayrshare" || configured === "direct") {
-    return isSocialIntegrationConfigured(configured);
-  }
-  const anyProvider = isSocialIntegrationConfigured("ayrshare") || isSocialIntegrationConfigured("direct");
-  if (!anyProvider) {
-    return false;
-  }
-  if (platform === "instagram") {
-    return getEnv("AYRSHARE_API_KEY", "") !== "" || Boolean(getEnv("META_APP_ID", "") && getEnv("META_APP_SECRET", ""));
-  }
-  return getEnv("AYRSHARE_API_KEY", "") !== "" || Boolean(getEnv("X_CLIENT_ID", "") && getEnv("X_CLIENT_SECRET", ""));
+  const managed = getEnv("AYRSHARE_API_KEY", "").trim() !== "";
+  const ownApp = platform === "instagram"
+    ? Boolean(secretOf("META_APP_ID") && secretOf("META_APP_SECRET"))
+    : Boolean(secretOf("X_CLIENT_ID") && secretOf("X_CLIENT_SECRET"));
+  if (configured === "ayrshare") return managed;
+  if (configured === "direct") return ownApp;
+  return managed || ownApp;
 }
 
 const SOCIAL_OAUTH_FIELDS: ConfigSchemaField[] = [];
@@ -101,7 +97,8 @@ function socialDescriptor(platform: "x" | "instagram"): ConnectorDescriptor {
         id: "oauth",
         label: "OAuth authorization",
         description: "Authorize Auctorio to publish to your account. Tokens are encrypted at rest and never shown again.",
-        available: socialOAuthAvailable(platform),
+        // Read on each use: the keys can be saved from Studio while the server runs.
+        get available() { return socialOAuthAvailable(platform); },
         requiredFields: SOCIAL_OAUTH_FIELDS,
       },
     ],

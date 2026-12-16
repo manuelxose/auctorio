@@ -229,6 +229,8 @@
 
               @if (post.generationStatus === 'failed') {
                 <p class="social-note social-note--danger">{{ 'La generación falló. Regenera la publicación, si quieres con una indicación para el modelo.' | t }}</p>
+              } @else if (isDraft(post) && channel() === 'x' && !channelAccounts().length) {
+                <p class="social-note">{{ 'Al aprobarla podrás publicarla gratis en X: se abre con el texto ya escrito y tú pulsas «Postear».' | t }}</p>
               } @else if (isDraft(post) && !channelAccounts().length) {
                 <p class="social-note">
                   No hay ninguna cuenta de {{ channelLabel() | t }} conectada para este sitio. Puedes aprobar, pero no se programará hasta que
@@ -389,7 +391,28 @@
                         <p class="social-note social-note--danger">{{ reason }}</p>
                       }
                     }
-                    @if (canSchedule(post)) {
+                    @if (post.manualPosts; as texts) {
+                      <p class="au-hint">{{ 'Publícala gratis desde tu cuenta: se abre X con el texto escrito y tú pulsas «Postear». Si quieres imagen, adjúntala allí.' | t }}</p>
+                      @if (texts.length > 1) {
+                        <p class="au-hint">{{ 'X abre solo el primer post del hilo. Añade los demás con «+» y pega cada texto.' | t }}</p>
+                        <ol class="soc-parts">
+                          @for (text of texts.slice(1); track $index) {
+                            <li>
+                              <span>{{ text }}</span>
+                              <div><button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="copyText(text)"><app-icon name="copy"></app-icon>{{ 'Copiar post {n}' | t: { n: $index + 2 } }}</button></div>
+                            </li>
+                          }
+                        </ol>
+                      }
+                      <div class="soc-inline">
+                        <a class="au-btn au-btn--primary au-btn--sm" [href]="xComposeUrl(texts[0])" target="_blank" rel="noopener"><app-icon name="external"></app-icon>{{ 'Abrir en X' | t }}</a>
+                        @if (imageUrl(post); as image) {
+                          <a class="au-btn au-btn--ghost au-btn--sm" [href]="image" target="_blank" rel="noopener"><app-icon name="media"></app-icon>{{ 'Abrir imagen' | t }}</a>
+                        }
+                        <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy()" (click)="markPublished(post)"><app-icon name="check"></app-icon>{{ 'Ya la he publicado' | t }}</button>
+                      </div>
+                    }
+                    @if (canSchedule(post) && (channel() !== 'x' || channelAccounts().length)) {
                       <div class="au-field">
                         <label class="au-field__label" for="social-account">Cuenta de {{ channelLabel() | t }}</label>
                         @if (channelAccounts().length) {
@@ -422,7 +445,7 @@
                           }
                         }
                       </div>
-                    } @else if (post.editorialStatus === 'draft') {
+                    } @else if (post.editorialStatus === 'draft' && (channel() !== 'x' || channelAccounts().length)) {
                       <p class="au-hint">{{ 'Aprueba la publicación para elegir cuenta y fecha.' | t }}</p>
                     }
                     @if (post.publication?.status === 'published') {
@@ -430,7 +453,9 @@
                         @if (post.publication?.externalUrl; as url) {
                           <a class="au-btn au-btn--secondary au-btn--sm" [href]="url" target="_blank" rel="noopener"><app-icon name="external"></app-icon>{{ 'Ver en la red' | t }}</a>
                         }
-                        <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="showDialog('unpublish', dialogElement)">{{ 'Retirar de la red' | t }}</button>
+                        @if (post.publication?.externalId) {
+                          <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="showDialog('unpublish', dialogElement)">{{ 'Retirar de la red' | t }}</button>
+                        }
                       </div>
                     }
                   </section>
