@@ -46,6 +46,7 @@ import type {
   UpdatePromptVersionInput,
 } from '../models/social-engine.models';
 import type { StudioSocialContent } from '../models/studio.models';
+import type { LibraryPreset } from '../pages/social/prompts/prompts-model';
 
 /** Query values that are undefined are left out. */
 function query(values: Record<string, string | undefined>): HttpParams {
@@ -141,6 +142,10 @@ export class SocialEngineApiService {
   updatePlanItem(id: string, patch: PlanItemPatch): Observable<unknown> {
     return this.http.patch<unknown>(`${this.base}/social/plan-items/${id}`, patch);
   }
+  /** projects.manage. "Escribir ahora": makes the post of an approved item and queues its writing, which spends AI. A repeat answers the same id. */
+  startPlanItem(id: string): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.base}/social/plan-items/${id}/start`, {});
+  }
   /** Answers the updated SocialContent row. */
   setPostOverrides(socialId: string, overrides: SocialPostOverrides): Observable<StudioSocialContent> {
     return this.http.patch<StudioSocialContent>(`${this.base}/social/${socialId}/overrides`, overrides);
@@ -186,6 +191,10 @@ export class SocialEngineApiService {
 
   listSocialSurfaces(): Observable<{ items: SocialSurface[] }> {
     return this.http.get<{ items: SocialSurface[] }>(`${this.base}/social/prompts/surfaces`);
+  }
+  /** Every social preset with its versions, templates and assignments, in one call. */
+  listSocialPrompts(): Observable<{ items: LibraryPreset[] }> {
+    return this.http.get<{ items: LibraryPreset[] }>(`${this.base}/social/prompts`);
   }
   /** `run: true` makes one paid AI call and saves nothing. */
   previewPrompt(input: PromptPreviewInput): Observable<PromptPreview> {

@@ -10,7 +10,7 @@
 .social-filter.is-active { color: var(--au-text); border-bottom-color: var(--au-text); }
 .social-filter:focus-visible { outline: 2px solid var(--au-brand); outline-offset: 2px; }
 .social-filter__label { font-size: var(--au-fs-body-sm); }
-.social-filter__value, .social-figures dd { margin: 0; font-family: var(--au-font-display, inherit); font-size: 26px; font-weight: 500; line-height: 1.1; color: var(--au-text); font-variant-numeric: tabular-nums; }
+.social-filter__value { margin: 0; font-family: var(--au-font-display, inherit); font-size: 26px; font-weight: 500; line-height: 1.1; color: var(--au-text); font-variant-numeric: tabular-nums; }
 
 /* List | editor */
 .social-workspace { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 32px; align-items: start; }

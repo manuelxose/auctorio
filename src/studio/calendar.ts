@@ -4,7 +4,7 @@ import { getPrismaClient } from "../infrastructure/db/prisma";
 import { buildAssetPublicUrl } from "./orchestration";
 import { articleChip, articleState } from "./article-lifecycle";
 import { nextSocialSlot, SOCIAL_SETTINGS_DEFAULTS } from "./social-settings";
-import { SOCIAL_CHANNELS, type DecisionReason, type SocialDimensions, type SocialPlanMeta } from "./social-types";
+import { SOCIAL_CHANNELS, type DecisionReason, type SocialDimensions, type SocialPlanMeta, type SocialPostOverrides } from "./social-types";
 
 const prisma = getPrismaClient();
 
@@ -255,7 +255,14 @@ export type SocialCalendarItem = {
   dimensions: SocialDimensions | null;
   postId: string | null;
   reasons: DecisionReason[];
+  /** What a person fixed for this entry only; null when nothing. */
+  overrides: SocialPostOverrides | null;
+  /** The post went out as a dry run: nothing reached the network. */
+  simulated: boolean;
 };
+
+const isSimulated = (publication: { externalId: string | null; metadata: unknown } | undefined): boolean =>
+  Boolean(publication && (publication.externalId?.startsWith("dryrun-") || (publication.metadata as { simulated?: unknown } | null)?.simulated === true));
 
 /**
  * The social calendar of a site: plan items that have no post yet, and posts (planned or made by hand) with the
@@ -271,8 +278,8 @@ export async function listSocialCalendar(tenantId: string, siteId: string, filte
       include: {
         socialContent: {
           select: {
-            id: true, generationStatus: true, editorialStatus: true, body: true, dimensions: true,
-            publications: { where: { status: { not: "deleted" } }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true, scheduledFor: true } },
+            id: true, generationStatus: true, editorialStatus: true, body: true, dimensions: true, overrides: true,
+            publications: { where: { status: { not: "deleted" } }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true, scheduledFor: true, externalId: true, metadata: true } },
           },
         },
       },
@@ -281,7 +288,7 @@ export async function listSocialCalendar(tenantId: string, siteId: string, filte
       where: { tenantId, siteId, channel: { in: channels }, status: { not: "deleted" }, socialContentId: { not: null }, socialContent: { planItemId: null }, scheduledFor: { gte: filters.from, lte: filters.to } },
       orderBy: { scheduledFor: "asc" },
       take: 500,
-      select: { channel: true, status: true, scheduledFor: true, socialContent: { select: { id: true, body: true, dimensions: true } } },
+      select: { channel: true, status: true, scheduledFor: true, externalId: true, metadata: true, socialContent: { select: { id: true, body: true, dimensions: true, overrides: true } } },
     }),
   ]);
   const fromItems = items.map((item): SocialCalendarItem => {
@@ -298,11 +305,14 @@ export async function listSocialCalendar(tenantId: string, siteId: string, filte
       dimensions: (post?.dimensions as SocialDimensions | null) ?? meta?.dimensions ?? null,
       postId: post?.id ?? null,
       reasons: meta?.reasons ?? [],
+      overrides: (post?.overrides ?? meta?.overrides ?? null) as SocialPostOverrides | null,
+      simulated: isSimulated(publication),
     };
   });
   const fromPosts = manual.flatMap((row): SocialCalendarItem[] => row.socialContent ? [{
     kind: "post", id: row.socialContent.id, channel: row.channel as SocialChannel, scheduledFor: row.scheduledFor, title: row.socialContent.body.slice(0, 80),
     status: row.status, dimensions: row.socialContent.dimensions as SocialDimensions | null, postId: row.socialContent.id, reasons: [],
+    overrides: row.socialContent.overrides as SocialPostOverrides | null, simulated: isSimulated(row),
   }] : []);
   return [...fromItems, ...fromPosts].sort((a, b) => (a.scheduledFor?.getTime() ?? 0) - (b.scheduledFor?.getTime() ?? 0));
 }

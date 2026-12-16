@@ -4,6 +4,8 @@ import Fastify from "fastify";
 import { getPrismaClient } from "../src/infrastructure/db/prisma";
 import { encryptSecret } from "../src/shared/utils/crypto";
 import { registerSocialInsightRoutes } from "../src/studio/routes-social-insights";
+import { listSocialCalendar } from "../src/studio/calendar";
+import { ensureSocialPlan } from "../src/studio/social-autopilot";
 import { getSocialAnalytics } from "../src/studio/social-analytics";
 import { getSiteSocialMetrics, METRICS_MAX_FAILURES, metricsRetryDelay, socialMetricsInterval, syncSocialMetrics } from "../src/studio/social-metrics";
 import { addAccount, addPost, withSite } from "./social-insights-fixture";
@@ -173,5 +175,80 @@ test("the insight routes answer for their own site and refuse another tenant's",
       assert.deepEqual(Object.keys(overview.spend).sort(), ["dailyLimitUsd", "monthUsd", "monthlyLimitUsd", "todayUsd"]);
       assert.ok(Array.isArray(overview.next) && Array.isArray(overview.attention));
     });
+  });
+});
+
+async function asTenant(tenantId: string, method: "GET" | "POST", url: string, payload?: object) {
+  const server = Fastify();
+  server.decorateRequest("tenantId", "");
+  server.addHook("preHandler", async (request) => { request.tenantId = tenantId; });
+  registerSocialInsightRoutes(server);
+  try { return await server.inject({ method, url, payload }); } finally { await server.close(); }
+}
+
+test("the overview lists the posts waiting for a person once each, with true counts, and leaves out thread parts and archived projects", async () => {
+  await withSite(async (fixture) => {
+    const base = { tenantId: fixture.tenantId, projectId: fixture.projectId, versionId: fixture.versionId, channel: "x" as const, contentType: "x_post" as const, body: "Texto por aprobar" };
+    const draft = await prisma.socialContent.create({ data: { ...base, generationStatus: "done", editorialStatus: "draft" } });
+    await prisma.socialContent.create({ data: { ...base, generationStatus: "done", editorialStatus: "draft", threadPosition: 1 } });
+    await prisma.socialContent.create({ data: { ...base, generationStatus: "done", editorialStatus: "approved" } });
+    const failed = await prisma.socialContent.create({ data: { ...base, channel: "facebook", contentType: "facebook_post", generationStatus: "failed", editorialStatus: "draft" } });
+    // A draft whose publication already failed is listed by the publication only.
+    const both = await prisma.socialContent.create({ data: { ...base, generationStatus: "done", editorialStatus: "draft" } });
+    await prisma.publication.create({ data: { tenantId: fixture.tenantId, projectId: fixture.projectId, versionId: fixture.versionId, channel: "x", status: "failed", socialContentId: both.id, siteId: fixture.siteId } });
+    const archived = await prisma.contentProject.create({ data: { tenantId: fixture.tenantId, siteId: fixture.siteId, title: "A", brief: "B", deletedAt: new Date() } });
+    await prisma.socialContent.create({ data: { ...base, projectId: archived.id, generationStatus: "done", editorialStatus: "draft" } });
+
+    const overview = (await asTenant(fixture.tenantId, "GET", `/v2/sites/${fixture.siteId}/social/overview`)).json() as {
+      attention: Array<{ kind: string; socialContentId: string | null; reason: string }>; pendingPosts: { drafts: number; failed: number };
+    };
+    const posts = overview.attention.filter((entry) => entry.socialContentId);
+    assert.deepEqual(posts.map((entry) => [entry.kind, entry.socialContentId, entry.reason]).sort(), [
+      ["post", draft.id, "draft_review"], ["post", failed.id, "generation_failed"], ["publication", both.id, "failed"],
+    ].sort());
+    assert.deepEqual(overview.pendingPosts, { drafts: 2, failed: 1 });
+  });
+});
+
+test("analysis answers 502 with a message when the model cannot be reached, not a bare 500", async () => {
+  await withSite(async (fixture) => {
+    const saved = process.env.TEXT_PROVIDER;
+    process.env.TEXT_PROVIDER = "unreachable";
+    try {
+      const answer = await asTenant(fixture.tenantId, "POST", `/v2/sites/${fixture.siteId}/social/analytics/analyze`, {});
+      assert.equal(answer.statusCode, 502);
+      assert.match((answer.json() as { error: { message: string } }).error.message, /No se pudo analizar/);
+    } finally {
+      process.env.TEXT_PROVIDER = saved;
+    }
+  });
+});
+
+test("the calendar says whether a published post was simulated and returns the stored overrides of a plan item and a post", async () => {
+  await withSite(async (fixture) => {
+    const at = new Date(Date.now() + 3_600_000);
+    const range = { from: new Date(Date.now() - 60_000), to: new Date(Date.now() + 86_400_000) };
+    const make = async (externalId: string | null, metadata?: object) => {
+      const post = await prisma.socialContent.create({
+        data: { tenantId: fixture.tenantId, projectId: fixture.projectId, versionId: fixture.versionId, channel: "x", contentType: "x_post", body: externalId ?? "meta", generationStatus: "done", editorialStatus: "approved", overrides: { cta: "x" } },
+      });
+      await prisma.publication.create({ data: { tenantId: fixture.tenantId, projectId: fixture.projectId, versionId: fixture.versionId, channel: "x", status: "published", socialContentId: post.id, siteId: fixture.siteId, scheduledFor: at, externalId, metadata } });
+      return post.id;
+    };
+    const dry = await make("dryrun-abc");
+    const flagged = await make("real-1", { simulated: true });
+    const real = await make("real-2");
+    const plan = await ensureSocialPlan(fixture.tenantId, fixture.siteId, at);
+    const item = await prisma.editorialPlanItem.create({
+      data: { tenantId: fixture.tenantId, planId: plan.id, siteId: fixture.siteId, channel: "x", scheduledFor: at, title: "Hueco", topic: "Hueco", contentType: "x_post", status: "approved", metadata: { social: { dimensions: { topic: "Hueco" }, evidence: [], reasons: [], overrides: { instructions: "Más breve", promptVersionId: null } } } },
+    });
+    const calendar = await listSocialCalendar(fixture.tenantId, fixture.siteId, range);
+    const by = (id: string) => calendar.find((entry) => entry.id === id)!;
+    assert.deepEqual([dry, flagged, real].map((id) => by(id).simulated), [true, true, false]);
+    assert.deepEqual(by(real).overrides, { cta: "x" });
+    assert.equal(by(item.id).simulated, false);
+    assert.deepEqual(by(item.id).overrides, { instructions: "Más breve", promptVersionId: null });
+    await prisma.editorialPlanItem.deleteMany({ where: { tenantId: fixture.tenantId } });
+    await prisma.editorialPlan.deleteMany({ where: { tenantId: fixture.tenantId } });
   });
 });

@@ -4,7 +4,7 @@ import { badRequest, conflict, isUuid, notFound, parseBody, requireStudioContext
 import { listSocialCalendar } from "./calendar";
 import { hasStudioPermission } from "./security";
 import { getPrismaClient } from "../infrastructure/db/prisma";
-import { createStandalonePost, planSiteChannel, previewSocialPlan, updateSocialPlanItem, validateOverrides, type PlanItemPatch } from "./social-autopilot";
+import { createStandalonePost, planSiteChannel, previewSocialPlan, startSocialPlanItemNow, updateSocialPlanItem, validateOverrides, type PlanItemPatch } from "./social-autopilot";
 import { listDecisions } from "./social-decisions";
 import {
   STRATEGY_TEMPLATES, assertSite, createCampaign, deleteCampaign, getStrategyLevel, listCampaigns, listStrategyVersions, resolveSocialStrategy, restoreStrategyVersion,
@@ -287,6 +287,24 @@ export function registerSocialStrategyRoutes(fastify: FastifyInstance) {
     try {
       return reply.send(await updateSocialPlanItem(context.tenantId, id, patch, context.userId));
     } catch (error) {
+      return failure(reply, error);
+    }
+  });
+
+  // "Escribir ahora": the post is made and its writing queued, which spends AI.
+  fastify.post("/v2/social/plan-items/:id/start", async (request, reply) => {
+    const context = await requireStudioPermission(request, reply, "projects.manage");
+    if (!context) return;
+    const id = siteIdOf(request);
+    if (!isUuid(id)) return badRequest(reply, "invalid plan item id");
+    try {
+      return reply.send({ id: await startSocialPlanItemNow(context.tenantId, id) });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "plan_item_not_found") return notFound(reply, "No se encontró ese hueco del plan.");
+      if (message === "plan_item_not_startable") return conflict(reply, "Este hueco no se puede escribir ahora: tiene que estar aprobado y tener fecha.");
+      if (message === "channel_disabled") return conflict(reply, "Esta red está desactivada. Actívala en Automatización para escribir publicaciones.");
+      if (message === "emergency_stop") return conflict(reply, "La parada de emergencia está activada. Desactívala para escribir publicaciones.");
       return failure(reply, error);
     }
   });

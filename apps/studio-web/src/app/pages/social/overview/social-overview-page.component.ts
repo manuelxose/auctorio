@@ -16,6 +16,8 @@ import { channelState, httpMessage } from '../automation/social-automation-share
 /** `reason` of an attention item is a raw code: this is what to tell the person instead. */
 const ATTENTION_LABELS: Record<string, string> = {
   review_required: 'Necesita tu revisión.',
+  draft_review: 'Está escrita y espera tu aprobación.',
+  generation_failed: 'No se pudo escribir el texto.',
   release_blocked: 'Se detuvo antes de publicarse. Volverá al calendario cuando se resuelva la causa.',
   delivery_uncertain: 'No se sabe si la red la recibió. Compruébalo antes de reintentar.',
   x_post_delivery_uncertain: 'No se sabe si la red la recibió. Compruébalo antes de reintentar.',
@@ -88,6 +90,13 @@ export const attentionLabel = (reason: string): string => ATTENTION_LABELS[reaso
         <section class="ov__sec" [attr.aria-label]="'Necesita tu atención' | t">
           <h3 class="ov__h">{{ 'Necesita tu atención' | t }}</h3>
           @if (o.attention.length || proposals() > 0) {
+            @if (o.pendingPosts.drafts > 0) {
+              <p>
+                {{ (o.pendingPosts.drafts === 1 ? 'Hay una publicación escrita que espera tu aprobación.' : 'Hay publicaciones escritas que esperan tu aprobación:') | t }}
+                @if (o.pendingPosts.drafts > 1) { <strong>{{ o.pendingPosts.drafts }}</strong> }
+                <a routerLink="/studio/social" [queryParams]="{ tab: pendingTab(), view: 'drafts' }">{{ 'Verlas' | t }}</a>
+              </p>
+            }
             <ul class="ov__list">
               @for (item of o.attention; track item.id) {
                 <li>
@@ -173,6 +182,8 @@ export class SocialOverviewPageComponent {
   readonly statuses = STATUS_LABELS;
   readonly stateOf = channelState;
   readonly reason = attentionLabel;
+  /** The posts page tab of the first post waiting for approval. */
+  readonly pendingTab = computed(() => this.overview()?.attention.find((item) => item.kind === 'post' && item.reason === 'draft_review')?.channel ?? 'instagram');
 
   readonly steps = computed(() => {
     const policy = this.overview()?.policy;

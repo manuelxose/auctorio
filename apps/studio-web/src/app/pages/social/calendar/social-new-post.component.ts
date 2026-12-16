@@ -5,12 +5,12 @@ import { zonedToUtc } from '../../../components/planning/planning-utils';
 import { PostDialogComponent } from '../../../components/social/post-dialog.component';
 import { socialErrorMessage } from '../../../components/social/post-errors';
 import { CHANNEL_LABELS, FORMAT_LABELS } from '../../../components/social/social-labels';
+import { SOCIAL_CHANNELS } from '../../../components/social/social-channel';
 import type { SocialChannel, SocialContentType, StandalonePostInput } from '../../../models/social-engine.models';
 import { SocialEngineApiService } from '../../../services/social-engine-api.service';
 import { TPipe } from '../../../services/studio-i18n.service';
 import { ToastService } from '../../../services/toast.service';
 
-const CHANNELS: readonly SocialChannel[] = ['instagram', 'x'];
 const FORMATS: Record<SocialChannel, readonly SocialContentType[]> = {
   x: ['x_post', 'x_thread'],
   instagram: ['instagram_carousel', 'instagram_story', 'instagram_caption'],
@@ -110,10 +110,10 @@ export class SocialNewPostComponent {
   readonly initialChannel = input<SocialChannel | null>(null);
   readonly closed = output<void>();
 
-  readonly channels = CHANNELS;
+  readonly channels = SOCIAL_CHANNELS;
   readonly labels = CHANNEL_LABELS;
   readonly formatLabels = FORMAT_LABELS;
-  readonly channel = linkedSignal<SocialChannel>(() => { const channel = this.initialChannel(); return channel && CHANNELS.includes(channel) ? channel : 'instagram'; });
+  readonly channel = linkedSignal<SocialChannel>(() => { const channel = this.initialChannel(); return channel && SOCIAL_CHANNELS.includes(channel) ? channel : 'instagram'; });
   readonly topic = signal('');
   readonly brief = signal('');
   readonly url = signal('');

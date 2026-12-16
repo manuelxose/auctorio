@@ -1,16 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import type { Observable } from 'rxjs';
 import { localDate, localTime, zonedToUtc } from '../../../components/planning/planning-utils';
 import { PostDialogComponent } from '../../../components/social/post-dialog.component';
 import { socialErrorMessage } from '../../../components/social/post-errors';
 import { PostOverridesComponent, mergeOverrides, type OverrideKey } from '../../../components/social/post-overrides.component';
 import { CHANNEL_LABELS, FORMAT_LABELS, INTENT_LABELS, OBJECTIVE_LABELS, ORIGIN_LABELS, labelOf } from '../../../components/social/social-labels';
-import type { PlanItemPatch, SocialCalendarItem } from '../../../models/social-engine.models';
+import type { PlanItemPatch, SocialCalendarItem, SocialPostOverrides } from '../../../models/social-engine.models';
 import { SocialEngineApiService } from '../../../services/social-engine-api.service';
 import { TPipe } from '../../../services/studio-i18n.service';
 import { ToastService } from '../../../services/toast.service';
 import { CALENDAR_STATE_LABELS, CALENDAR_STATE_TONES, calendarState } from './social-calendar';
+
+/** The keys of `value` that hold something, so a stored `null` does not hide the dimension under it. */
+const definedOnly = (value: SocialPostOverrides | null): Record<string, unknown> => Object.fromEntries(Object.entries(value ?? {}).filter(([, v]) => v !== null && v !== undefined));
 
 /** One calendar entry: why it was chosen and its choices; a plan item that has not started can be edited or skipped. */
 @Component({
@@ -22,6 +26,7 @@ import { CALENDAR_STATE_LABELS, CALENDAR_STATE_TONES, calendarState } from './so
     <app-post-dialog #dialog heading="Detalle de la publicación" [wide]="true" [dirty]="dirty()" (closed)="closed.emit()">
       <p class="ci__meta">
         <span [class]="'au-badge au-badge--' + tone()">{{ stateLabel() | t }}</span>
+        @if (item().simulated) { <span class="au-badge au-badge--neutral">{{ 'Simulado' | t }}</span> }
         {{ channelLabel() | t }}
       </p>
       @if (editable()) {
@@ -80,11 +85,17 @@ import { CALENDAR_STATE_LABELS, CALENDAR_STATE_TONES, calendarState } from './so
           </div>
         </div>
       }
+      @if (startable()) {
+        <p class="au-hint">{{ 'Escribir ahora usa IA y tiene coste: el texto se escribe ya, sin esperar a su hora.' | t }}</p>
+      }
       <div class="au-dialog__actions">
         @if (editable()) {
           <button class="au-btn au-btn--danger-ghost au-btn--sm ci__skip" type="button" [disabled]="busy()" (click)="asking.set(true)">{{ 'Omitir esta publicación' | t }}</button>
         }
         <button class="au-btn au-btn--ghost au-btn--sm" type="button" [disabled]="busy()" (click)="dialog.requestClose()">{{ 'Cerrar' | t }}</button>
+        @if (startable()) {
+          <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy() || dirty()" (click)="start(dialog)">{{ 'Escribir ahora' | t }}</button>
+        }
         @if (editable()) {
           <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="busy() || !dirty() || !valid()" (click)="save(dialog)">{{ 'Guardar cambios' | t }}</button>
         }
@@ -134,6 +145,8 @@ export class SocialCalendarItemComponent {
   readonly channelLabel = computed(() => CHANNEL_LABELS[this.item().channel]);
   /** Only a plan item that has no post yet can be edited, and only by someone who manages projects. */
   readonly editable = computed(() => this.canManage() && this.item().kind === 'plan_item' && this.state() === 'planned');
+  /** An approved plan item that has no post yet can be written now. */
+  readonly startable = computed(() => this.editable() && this.item().status === 'approved' && !!this.item().scheduledFor);
   readonly whenText = computed(() => {
     const at = this.item().scheduledFor;
     return at ? `${localDate(at, this.timeZone())} ${localTime(at, this.timeZone())}` : '';
@@ -142,10 +155,10 @@ export class SocialCalendarItemComponent {
   readonly topic = linkedSignal(() => this.item().title);
   readonly date = linkedSignal(() => (this.item().scheduledFor ? localDate(this.item().scheduledFor!, this.timeZone()) : ''));
   readonly time = linkedSignal(() => (this.item().scheduledFor ? localTime(this.item().scheduledFor!, this.timeZone()) : ''));
-  /** What the entry will use now, as the choices form's starting point (the stored overrides are not in the calendar). */
+  /** What the entry will use now (its stored choices over its dimensions), as the choices form's starting point. */
   readonly overrides = computed(() => {
     const d = this.item().dimensions;
-    return d ? { objective: d.objective, intent: d.intent, audience: d.audience, pillar: d.pillar, cta: d.cta } : null;
+    return d ? { objective: d.objective, intent: d.intent, audience: d.audience, pillar: d.pillar, cta: d.cta, ...definedOnly(this.item().overrides) } : null;
   });
   readonly choices = signal<Record<OverrideKey, string> | null>(null);
   readonly choicesDirty = signal(false);
@@ -161,19 +174,35 @@ export class SocialCalendarItemComponent {
     const patch: PlanItemPatch = {};
     if (this.topic().trim() !== this.item().title) patch.topic = this.topic().trim();
     if (this.date() !== this.savedDate() || this.time() !== this.savedTime()) patch.scheduledFor = zonedToUtc(this.date(), this.time(), this.timeZone()).toISOString();
-    if (this.choicesDirty() && this.choices()) patch.overrides = mergeOverrides({}, this.choices()!);
+    if (this.choicesDirty() && this.choices()) patch.overrides = this.mergedOverrides();
     return patch;
+  }
+
+  /**
+   * The stored overrides (prompt, instructions...) with only the choices the person changed on top: a choice left
+   * as the form showed it keeps its stored value, or stays unpinned when there was none.
+   */
+  private mergedOverrides(): SocialPostOverrides {
+    const stored = this.item().overrides ?? {};
+    const shown = (this.overrides() ?? {}) as Record<string, string | null | undefined>;
+    const draft = this.choices()!;
+    const keys = Object.keys(draft) as OverrideKey[];
+    return mergeOverrides(stored, Object.fromEntries(keys.map((key) => [key, (draft[key] || '') === (shown[key] ?? '') ? ((stored[key] as string | null | undefined) ?? '') : draft[key]])) as Record<OverrideKey, string>);
   }
 
   save(dialog: PostDialogComponent): void {
     this.run(this.api.updatePlanItem(this.item().id, this.patch()), 'Cambios guardados.', dialog);
   }
 
+  start(dialog: PostDialogComponent): void {
+    this.run(this.api.startPlanItem(this.item().id), 'Se está escribiendo la publicación.', dialog);
+  }
+
   skip(dialog: PostDialogComponent): void {
     this.run(this.api.updatePlanItem(this.item().id, { status: 'rejected' }), 'Publicación omitida.', dialog);
   }
 
-  private run(request: ReturnType<SocialEngineApiService['updatePlanItem']>, done: string, dialog: PostDialogComponent): void {
+  private run(request: Observable<unknown>, done: string, dialog: PostDialogComponent): void {
     if (this.busy()) return;
     this.busy.set(true);
     request.subscribe({

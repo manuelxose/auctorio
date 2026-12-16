@@ -73,4 +73,23 @@ describe('SocialPageComponent', () => {
     settings.toggleDay(3);
     expect(settings.settings()!.postDays).toEqual([1, 3]);
   });
+
+  it('opens the Facebook tab, loads its posts and offers its format', () => {
+    const api = { listSiteSocial: jasmine.createSpy().and.returnValue(of({ items: [] })), listPublishingAccounts: jasmine.createSpy().and.returnValue(of({ items: [] })) };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ tab: 'facebook' })) } },
+        { provide: StudioApiService, useValue: api },
+        { provide: AppContextService, useValue: { activeSite: () => ({ id: 'site-1' }) } },
+        { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success', 'error', 'info']) },
+      ],
+    });
+    const page = TestBed.runInInjectionContext(() => new SocialPageComponent());
+    page.ngOnInit();
+    expect(page.channels.map(({ id }) => id)).toEqual(['instagram', 'x', 'facebook']);
+    expect(page.channel()).toBe('facebook');
+    expect(page.channelLabel()).toBe('Facebook');
+    expect(api.listSiteSocial).toHaveBeenCalledWith('site-1', 'facebook', null);
+    expect(page.templates().map(({ format }) => format)).toEqual(['facebook_post']);
+  });
 });

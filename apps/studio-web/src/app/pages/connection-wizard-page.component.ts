@@ -26,6 +26,7 @@ import type {
   WebsiteDiscoveryResult,
   SocialConnectionSession,
 } from '../models/studio.models';
+import { apiErrorMessage } from '../services/api-error';
 
 type Step = { id: number; label: string; state: 'done' | 'current' | 'todo' };
 
@@ -830,7 +831,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
     } as StrategyConfig;
     const fail = (err: { error?: { message?: string } }) => {
       this.profileSaving = false;
-      this.profileError = err?.error?.message || 'The profile could not be saved.';
+      this.profileError = apiErrorMessage(err, 'The profile could not be saved.');
     };
     const saveStrategy = () =>
       this.intelligence.saveStrategy(site.id, config, 'Confirmed in the connection wizard').subscribe({

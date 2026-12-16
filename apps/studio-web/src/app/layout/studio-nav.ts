@@ -23,7 +23,8 @@ export type StudioNavSection = { id: string; label: string; queryParam?: 'view';
 export const SOCIAL_SECTIONS = [
   { id: 'instagram', label: 'Instagram' },
   { id: 'x', label: 'X' },
-] satisfies Array<{ id: 'instagram' | 'x'; label: string }>;
+  { id: 'facebook', label: 'Facebook' },
+] satisfies Array<{ id: 'instagram' | 'x' | 'facebook'; label: string }>;
 
 /** Tabs of the social area, in order. Each page of the area shows them through <app-social-nav>. */
 export const SOCIAL_TABS = [

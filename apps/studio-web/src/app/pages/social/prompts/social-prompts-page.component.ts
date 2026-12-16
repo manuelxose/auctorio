@@ -11,7 +11,6 @@ import { ConfirmService } from '../../../services/confirm.service';
 import { SocialEngineApiService } from '../../../services/social-engine-api.service';
 import { TPipe, tr } from '../../../services/studio-i18n.service';
 import { PromptSurfacePanelComponent } from './prompt-surface-panel.component';
-import { PromptsLibraryService } from './prompts-library.service';
 import { SURFACE_GROUPS, surfaceState, type LibraryPreset } from './prompts-model';
 
 const NONE: LibraryPreset[] = [];
@@ -82,7 +81,6 @@ const STATE_TONES = { unavailable: 'neutral', custom: 'success', default: 'outli
 export class SocialPromptsPageComponent {
   readonly context = inject(AppContextService);
   private readonly api = inject(SocialEngineApiService);
-  private readonly library = inject(PromptsLibraryService);
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -128,7 +126,7 @@ export class SocialPromptsPageComponent {
     if (!siteId) return;
     this.loading.set(true);
     this.error.set('');
-    forkJoin([this.api.listSocialSurfaces(), this.library.list(), this.api.listCampaigns(siteId)]).subscribe({
+    forkJoin([this.api.listSocialSurfaces(), this.api.listSocialPrompts(), this.api.listCampaigns(siteId)]).subscribe({
       next: ([surfaces, library, campaigns]) => {
         this.surfaces.set(surfaces.items); this.presets.set(library.items); this.campaigns.set(campaigns.items); this.loading.set(false);
       },
@@ -138,7 +136,7 @@ export class SocialPromptsPageComponent {
 
   /** After a change on the server: refresh the library without the loading state, so the open editor stays. */
   reload(): void {
-    this.library.list().subscribe({ next: (library) => this.presets.set(library.items) });
+    this.api.listSocialPrompts().subscribe({ next: (library) => this.presets.set(library.items) });
   }
 
   async select(id: SocialSurfaceId): Promise<void> {

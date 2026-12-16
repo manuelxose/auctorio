@@ -89,6 +89,7 @@ import {
                         <span class="cal__meta">{{ timeOf(item) }} · {{ channelLabels[item.channel] | t }}</span>
                         <span class="cal__title">{{ item.title }}</span>
                         <span [class]="'au-badge au-badge--' + toneOf(item)">{{ stateLabelOf(item) | t }}</span>
+                        @if (item.simulated) { <span class="au-badge au-badge--neutral">{{ 'Simulado' | t }}</span> }
                       </button>
                     </li>
                   }

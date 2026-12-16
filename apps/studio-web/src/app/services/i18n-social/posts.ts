@@ -140,6 +140,14 @@ export const SOCIAL_POSTS_EN: Record<string, string> = {
   'El hueco queda descartado y no se escribirá nada para él.': 'The slot is dropped and nothing will be written for it.',
   'Cambios guardados.': 'Changes saved.',
   'Publicación omitida.': 'Post skipped.',
+  'Escribir ahora': 'Write now',
+  'Escribir ahora usa IA y tiene coste: el texto se escribe ya, sin esperar a su hora.': 'Write now uses AI and has a cost: the text is written right away, without waiting for its time.',
+  'Se está escribiendo la publicación.': 'The post is being written.',
+  'No se encontró ese hueco del plan.': 'That plan slot was not found.',
+  'Este hueco no se puede escribir ahora: tiene que estar aprobado y tener fecha.': 'This slot cannot be written now: it must be approved and have a date.',
+  'Esta red está desactivada. Actívala en Automatización para escribir publicaciones.': 'This network is off. Turn it on in Automation to write posts.',
+  'La parada de emergencia está activada. Desactívala para escribir publicaciones.': 'The emergency stop is on. Turn it off to write posts.',
+  'Un texto a partir del artículo, con su enlace.': 'A text based on the article, with its link.',
 
   // New post
   'Una publicación que no sale de un artículo. En cuanto la crees empieza a escribirse, y eso usa IA.': 'A post that does not come from an article. As soon as you create it, it starts being written, and that uses AI.',

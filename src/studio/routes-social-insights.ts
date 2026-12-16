@@ -1,8 +1,10 @@
 import type { SocialChannel } from "@prisma/client";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getPrismaClient } from "../infrastructure/db/prisma";
-import { badRequest, conflict, isOneOf, isUuid, notFound, parseOptionalString, requireStudioContext, requireStudioPermission } from "./http-utils";
+import { badRequest, conflict, errorBody, isOneOf, isUuid, notFound, parseOptionalString, requireStudioContext, requireStudioPermission } from "./http-utils";
 import { analyzeSocialPerformance } from "./social-generation";
+import { PromptRuleError } from "./social-prompts";
+import { replyPromptError } from "./routes-social-prompts";
 import { ANALYTICS_GROUPS, getSocialAnalytics, type AnalyticsGroup } from "./social-analytics";
 import { checkSocialBudget } from "./social-budget";
 import { listPlatformCapabilities } from "./social-capabilities";
@@ -73,7 +75,13 @@ export function registerSocialInsightRoutes(fastify: FastifyInstance) {
     const groupBy = body.groupBy ?? "channel";
     if (!isOneOf(groupBy, ANALYTICS_GROUPS)) return badRequest(reply, `groupBy must be one of: ${ANALYTICS_GROUPS.join(", ")}`);
     const analytics = await getSocialAnalytics(context.tenantId, siteId, { ...range, groupBy: groupBy as AnalyticsGroup });
-    return reply.send({ analytics, analysis: await analyzeSocialPerformance(context.tenantId, siteId, analytics) });
+    try {
+      return reply.send({ analytics, analysis: await analyzeSocialPerformance(context.tenantId, siteId, analytics) });
+    } catch (error) {
+      if (error instanceof PromptRuleError) return replyPromptError(reply, error);
+      request.log.error({ err: error }, "social analytics analysis failed");
+      return reply.code(502).send(errorBody(reply, "analysis_failed", "No se pudo analizar el rendimiento: el modelo no respondió bien. Inténtalo de nuevo en unos minutos."));
+    }
   });
 
   fastify.get("/v2/sites/:id/social/optimizations", async (request, reply) => {
@@ -109,7 +117,12 @@ export function registerSocialInsightRoutes(fastify: FastifyInstance) {
     const { tenantId } = context;
     const now = new Date();
     const ofSite = { tenantId, socialContent: { is: { tenantId, project: { siteId } } } };
-    const [policy, strategy, posts, items, blocked, review] = await Promise.all([
+    // Only the first part of a thread counts, and posts of an archived project stay out.
+    const waiting = { tenantId, project: { siteId, deletedAt: null }, OR: [{ threadPosition: null }, { threadPosition: 0 }] };
+    const drafts = { ...waiting, generationStatus: "done" as const, editorialStatus: "draft" as const };
+    const failedPosts = { ...waiting, generationStatus: "failed" as const };
+    const postSelect = { id: true, channel: true, updatedAt: true, title: true, body: true } as const;
+    const [policy, strategy, posts, items, blocked, review, draftPosts, failedWrites, draftCount, failedCount] = await Promise.all([
       getSitePolicies(tenantId, siteId),
       resolveSocialStrategy(tenantId, siteId),
       prisma.publication.findMany({
@@ -130,8 +143,12 @@ export function registerSocialInsightRoutes(fastify: FastifyInstance) {
       prisma.editorialPlanItem.findMany({
         where: { tenantId, siteId, channel: { in: [...SOCIAL_CHANNELS] }, status: "review_required" },
         orderBy: { updatedAt: "desc" }, take: 20,
-        select: { id: true, channel: true, scheduledFor: true, title: true },
+        select: { id: true, channel: true, scheduledFor: true, title: true, socialContent: { select: { id: true } } },
       }),
+      prisma.socialContent.findMany({ where: drafts, orderBy: { updatedAt: "desc" }, take: 20, select: postSelect }),
+      prisma.socialContent.findMany({ where: failedPosts, orderBy: { updatedAt: "desc" }, take: 20, select: postSelect }),
+      prisma.socialContent.count({ where: drafts }),
+      prisma.socialContent.count({ where: failedPosts }),
     ]);
     const budget = strategy.config.budget;
     const spend = await checkSocialBudget(tenantId, siteId, budget, 0);
@@ -139,14 +156,21 @@ export function registerSocialInsightRoutes(fastify: FastifyInstance) {
       ...posts.map((post) => ({ kind: "post" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, scheduledFor: post.scheduledFor, title: post.socialContent?.title || post.socialContent?.body.slice(0, 80) || "", status: post.status })),
       ...items.map((item) => ({ kind: "plan_item" as const, id: item.id, socialContentId: null, channel: item.channel, scheduledFor: item.scheduledFor, title: item.title, status: item.status })),
     ].sort((a, b) => (a.scheduledFor?.getTime() ?? 0) - (b.scheduledFor?.getTime() ?? 0)).slice(0, 10);
-    const attention = [
+    const attention: Array<{ kind: "publication" | "post" | "plan_item"; id: string; socialContentId: string | null; channel: string; reason: string; detail: string | null; at: Date | null }> = [
       ...blocked.map((post) => ({ kind: "publication" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, reason: post.failureReason ?? post.status, detail: post.lastError, at: post.updatedAt })),
-      ...review.map((item) => ({ kind: "plan_item" as const, id: item.id, socialContentId: null, channel: item.channel, reason: "review_required", detail: item.title, at: item.scheduledFor })),
     ];
+    // A post is listed once: by its failed publication first, then as a draft or failed writing, and its plan item last.
+    const seen = new Set(attention.map((entry) => entry.socialContentId));
+    const writing = (reason: string) => (row: (typeof draftPosts)[number]) => seen.has(row.id) ? [] : (seen.add(row.id), [{ kind: "post" as const, id: row.id, socialContentId: row.id, channel: row.channel, reason, detail: row.title || row.body.slice(0, 80), at: row.updatedAt }]);
+    attention.push(...draftPosts.flatMap(writing("draft_review")), ...failedWrites.flatMap(writing("generation_failed")));
+    attention.push(...review.filter((item) => !item.socialContent || !seen.has(item.socialContent.id))
+      .map((item) => ({ kind: "plan_item" as const, id: item.id, socialContentId: null, channel: item.channel, reason: "review_required", detail: item.title, at: item.scheduledFor })));
     return reply.send({
       policy,
       next,
       attention,
+      // True totals: `attention` is cut at 20 per kind.
+      pendingPosts: { drafts: draftCount, failed: failedCount },
       spend: { todayUsd: spend.todayUsd, monthUsd: spend.monthUsd, dailyLimitUsd: budget.dailyUsd, monthlyLimitUsd: budget.monthlyUsd },
     });
   });

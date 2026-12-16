@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { catchError, forkJoin, of } from 'rxjs';
 import { SocialChannelPickerComponent } from '../../../components/social/social-channel-picker.component';
-import { socialChannelFromRoute } from '../../../components/social/social-channel';
+import { SOCIAL_CHANNELS, socialChannelFromRoute } from '../../../components/social/social-channel';
 import { SocialNavComponent } from '../../../components/social/social-nav.component';
 import { AppEmptyStateComponent } from '../../../components/ui/app-empty-state.component';
 import type { AnalyticsGroupBy, OptimizationMode, SocialAnalytics, SocialOptimization } from '../../../models/social-engine.models';
@@ -232,7 +232,7 @@ export class SocialAnalyticsPageComponent {
   loadReads(): void {
     const siteId = this.siteId();
     if (!siteId) return;
-    forkJoin(['instagram', 'x'].map((c) => this.studio.getSocialMetrics(siteId, c as 'instagram' | 'x').pipe(catchError(() => of(null))))).subscribe((reads) => {
+    forkJoin(SOCIAL_CHANNELS.map((channel) => this.studio.getSocialMetrics(siteId, channel).pipe(catchError(() => of(null))))).subscribe((reads) => {
       const synced = reads.flatMap((r) => (r?.syncedAt ? [r.syncedAt] : [])).sort();
       this.lastRead.set(synced.at(-1) ?? null);
       const interval = reads.find((r) => r)?.intervalMs;

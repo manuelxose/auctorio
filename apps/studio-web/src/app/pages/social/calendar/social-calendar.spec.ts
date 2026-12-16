@@ -1,11 +1,15 @@
+import { TestBed } from '@angular/core/testing';
 import type { PlannedPost, SocialCalendarItem } from '../../../models/social-engine.models';
+import { SocialEngineApiService } from '../../../services/social-engine-api.service';
+import { ToastService } from '../../../services/toast.service';
+import { SocialCalendarItemComponent } from './social-calendar-item.component';
 import { mergeOverrides } from '../../../components/social/post-overrides.component';
 import { socialErrorMessage } from '../../../components/social/post-errors';
 import { calendarDays, calendarRange, calendarState, emptySlots, groupByDay, shiftAnchor } from './social-calendar';
 import { standalonePostInput } from './social-new-post.component';
 
 const item = (over: Partial<SocialCalendarItem>): SocialCalendarItem => ({
-  kind: 'plan_item', id: 'i1', channel: 'x', scheduledFor: '2026-12-16T09:00:00.000Z', title: 'Tema', status: 'approved', dimensions: null, postId: null, reasons: [], ...over,
+  kind: 'plan_item', id: 'i1', channel: 'x', scheduledFor: '2026-12-16T09:00:00.000Z', title: 'Tema', status: 'approved', dimensions: null, postId: null, reasons: [], overrides: null, simulated: false, ...over,
 });
 
 describe('social calendar', () => {
@@ -72,5 +76,20 @@ describe('new publication and overrides', () => {
     expect(socialErrorMessage({ error: { message: 'invalid_overrides: cta' } }, 'x')).toContain('ajustes');
     expect(socialErrorMessage({ error: { message: 'Algo falló' } }, 'x')).toBe('Algo falló');
     expect(socialErrorMessage(null, 'x')).toBe('x');
+  });
+});
+
+describe('calendar item edit', () => {
+  it('keeps the stored prompt and instructions, and pins only the choice the person changed', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: SocialEngineApiService, useValue: {} }, { provide: ToastService, useValue: {} }] });
+    const fixture = TestBed.createComponent(SocialCalendarItemComponent);
+    const dimensions = { objective: 'traffic', intent: 'news', audience: null, pillar: 'estrenos', funnel: null, format: 'x_post', origin: 'original', topic: 'T', cta: null, campaignId: null, expectedMetric: 'clicks' };
+    fixture.componentRef.setInput('item', item({ dimensions: dimensions as never, overrides: { promptVersionId: 'v1', instructions: 'Más corto', intent: 'news' } }));
+    fixture.componentRef.setInput('timeZone', 'UTC');
+    fixture.componentRef.setInput('siteId', 'site');
+    const page = fixture.componentInstance;
+    page.choices.set({ objective: 'traffic', intent: 'news', audience: '', pillar: 'estrenos', cta: 'Suscríbete' });
+    page.choicesDirty.set(true);
+    expect(page.patch().overrides).toEqual({ promptVersionId: 'v1', instructions: 'Más corto', intent: 'news', objective: null, audience: null, pillar: null, cta: 'Suscríbete' } as never);
   });
 });

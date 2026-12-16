@@ -15,6 +15,7 @@ import { ToastService } from '../services/toast.service';
 import { SocialNavComponent } from '../components/social/social-nav.component';
 import { PostEngineComponent } from '../components/social/post-engine.component';
 import { ConfirmService } from '../services/confirm.service';
+import { apiErrorMessage } from '../services/api-error';
 
 /** Prefix the delivery layer gives the id of a publication it only pretended to make. */
 const DRY_RUN_PREFIX = 'dryrun-';
@@ -57,7 +58,7 @@ const FILTERS = [
 type Filter = typeof FILTERS[number]['id'];
 type View = 'posts' | typeof SOCIAL_VIEWS[number]['id'];
 type Dialog = 'rename' | 'delete' | 'unpublish' | 'media';
-type TemplateFormat = 'instagram_carousel' | 'instagram_story' | 'x_post' | 'x_thread';
+type TemplateFormat = 'instagram_carousel' | 'instagram_story' | 'x_post' | 'x_thread' | 'facebook_post';
 type SlideDraft = { headline: string; body: string };
 
 export function editSocialHashtags(body: string, tags: string[], tag: string, remove: boolean) {
@@ -142,10 +143,12 @@ export class SocialPageComponent implements OnInit {
         { format: 'instagram_carousel', label: 'Carrusel informativo', description: 'Una secuencia de imágenes y un texto.' },
         { format: 'instagram_story', label: 'Historia destacada', description: 'Contenido breve para Stories.' },
       ] as const
-    : [
-        { format: 'x_post', label: 'Post de X', description: 'Un texto breve a partir del artículo.' },
-        { format: 'x_thread', label: 'Hilo de X', description: 'Desarrolla el artículo en cinco posts.' },
-      ] as const);
+    : this.channel() === 'facebook'
+      ? [{ format: 'facebook_post', label: 'Post de Facebook', description: 'Un texto a partir del artículo, con su enlace.' }] as const
+      : [
+          { format: 'x_post', label: 'Post de X', description: 'Un texto breve a partir del artículo.' },
+          { format: 'x_thread', label: 'Hilo de X', description: 'Desarrolla el artículo en cinco posts.' },
+        ] as const);
   readonly channelLabel = computed(() => this.channels.find(({ id }) => id === this.channel())?.label ?? '');
   readonly visiblePosts = computed(() => this.posts()
     .filter((post) => matchesFilter(post, this.view() === 'drafts' ? 'review' : this.filter())));
@@ -309,7 +312,7 @@ export class SocialPageComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.toast.error(err?.error?.message ?? 'No se pudo aprobar el post.');
+        this.toast.error(apiErrorMessage(err, 'No se pudo aprobar el post.'));
       },
     });
   }
@@ -521,7 +524,7 @@ export class SocialPageComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.toast.error(err?.error?.message ?? 'No se pudo guardar el cambio.');
+        this.toast.error(apiErrorMessage(err, 'No se pudo guardar el cambio.'));
       },
     });
   }

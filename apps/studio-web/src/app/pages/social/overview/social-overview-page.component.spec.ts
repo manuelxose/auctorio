@@ -8,7 +8,7 @@ import { SocialOverviewPageComponent, attentionLabel } from './social-overview-p
 
 const channel = (over: Record<string, unknown> = {}) => ({ channel: 'x', configuredMode: 'inherit', accountConnected: false, blockers: [], ...over });
 const overview = (over: Partial<SocialOverview> = {}, channels: unknown[] = [channel()]): SocialOverview => ({
-  policy: { reviewPending: false, paused: false, channels } as never, next: [], attention: [],
+  policy: { reviewPending: false, paused: false, channels } as never, next: [], attention: [], pendingPosts: { drafts: 0, failed: 0 },
   spend: { todayUsd: 0, monthUsd: 0, dailyLimitUsd: null, monthlyLimitUsd: null }, ...over,
 });
 
@@ -27,6 +27,15 @@ describe('Social overview', () => {
   it('never prints a raw reason code', () => {
     expect(attentionLabel('release_blocked')).toContain('Volverá al calendario');
     expect(attentionLabel('something_new')).toBe('Necesita atención.');
+    expect(attentionLabel('draft_review')).toContain('aprobación');
+    expect(attentionLabel('generation_failed')).toContain('escribir');
+  });
+
+  it('sends the count of posts waiting for approval to the tab of the first one', () => {
+    const waiting = { kind: 'post' as const, id: 'p1', socialContentId: 'p1', channel: 'facebook' as const, reason: 'draft_review', at: null };
+    const page = setup(overview({ attention: [waiting], pendingPosts: { drafts: 3, failed: 0 } }), true);
+    expect(page.pendingTab()).toBe('facebook');
+    expect(page.overview()!.pendingPosts.drafts).toBe(3);
   });
 
   it('shows the first steps with their real state on an empty site', () => {

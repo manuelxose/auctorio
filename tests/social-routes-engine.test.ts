@@ -17,9 +17,10 @@ import {
 import { registerStudioRoutes } from "../src/studio/routes";
 import { STUDIO_PERMISSIONS, buildStudioProxySignature } from "../src/studio/security";
 import { regenerateSocial, runSocialGenerationJob } from "../src/studio/social";
-import { ensureSocialPlan, startDueSocialItems } from "../src/studio/social-autopilot";
+import { ensureSocialPlan, startDueSocialItems, startSocialPlanItemNow } from "../src/studio/social-autopilot";
 import { discoverSocialTopics, generateSocialPost, previewSocialPrompt } from "../src/studio/social-generation";
 import { planSocialPosts, type PlanInput } from "../src/studio/social-planner";
+import { setChannelModes } from "../src/studio/social-policy";
 import { createCampaign, SOCIAL_STRATEGY_DEFAULTS, saveStrategyLevel } from "../src/studio/social-strategy";
 
 const prisma = getPrismaClient();
@@ -437,6 +438,12 @@ const ROUTES: Route[] = [
   { name: "POST plan", method: "POST", url: (w) => `${XPOLICY}/${w.siteId}/social/plan`, body: () => ({ channel: "x" }), needs: "projects.manage", ok: 200, invalid: { body: { channel: "tiktok" } } },
   { name: "POST post", method: "POST", url: (w) => `${XPOLICY}/${w.siteId}/social/posts`, body: () => ({ channel: "x", topic: "Un tema pedido" }), needs: "projects.manage", ok: 201, invalid: { body: { channel: "x" } }, after: async (w, r) => assert.ok(await prisma.socialContent.findFirst({ where: { id: r.body.id, tenantId: w.tenantId } })) },
   { name: "PATCH plan item", method: "PATCH", url: (w) => `/v2/social/plan-items/${w.planItemId}`, body: () => ({ topic: "Tema nuevo" }), needs: "projects.manage", ok: 200, invalid: { body: { status: "bogus" } } },
+  { name: "POST plan item start", method: "POST", url: (w) => `/v2/social/plan-items/${w.planItemId}/start`, needs: "projects.manage", ok: 200,
+    prepare: async (w) => { await prisma.editorialPlanItem.update({ where: { id: w.planItemId }, data: { status: "approved", approvalStatus: "approved" } }); },
+    after: async (w, r) => {
+      assert.equal((await row(r.body.id)).planItemId, w.planItemId);
+      assert.equal(await startSocialPlanItemNow(w.tenantId, w.planItemId), r.body.id, "a second call returns the same post");
+    } },
   { name: "PATCH overrides", method: "PATCH", url: (w) => `/v2/social/${w.postId}/overrides`, body: () => ({ instructions: "Más cercano" }), needs: "projects.manage", ok: 200, invalid: { body: { nope: 1 } } },
   { name: "GET decisions", method: "GET", url: (w) => `/v2/social/${w.postId}/decisions`, needs: null, ok: 200, invalid: { url: () => "/v2/social/not-a-uuid/decisions" } },
   // revisions and regeneration
@@ -510,6 +517,25 @@ test("social routes: happy path, viewer gets 403 on writes, another workspace ge
         await route.after?.(a, ok);
       });
     }
+    await t.test("Escribir ahora refuses an item that is not approved, a stopped workspace and a disabled channel, and writes nothing", async () => {
+      const item = await planItem(a.tenantId, a.siteId, new Date(Date.now() + 86_400_000), "Otro tema");
+      const start = () => owner("POST", `/v2/social/plan-items/${item.id}/start`);
+      await prisma.editorialPlanItem.update({ where: { id: item.id }, data: { status: "proposed" } });
+      let refused = await start();
+      assert.equal(refused.status, 409);
+      assert.match(refused.body.error.message, /aprobado/);
+      await prisma.editorialPlanItem.update({ where: { id: item.id }, data: { status: "approved" } });
+      await prisma.automationPolicy.create({ data: { tenantId: a.tenantId, siteId: a.siteId, emergencyStopAt: new Date() } });
+      refused = await start();
+      assert.equal(refused.status, 409);
+      assert.match(refused.body.error.message, /emergencia/);
+      await prisma.automationPolicy.deleteMany({ where: { tenantId: a.tenantId } });
+      await setChannelModes(a.tenantId, a.siteId, { x: "disabled" }, a.userId);
+      refused = await start();
+      assert.equal(refused.status, 409);
+      assert.match(refused.body.error.message, /desactivada/);
+      assert.equal(await prisma.socialContent.count({ where: { tenantId: a.tenantId, planItemId: item.id } }), 0);
+    });
     await t.test("another workspace's prompt version cannot be picked for a post", async () => {
       const before = await fingerprint(a);
       const foreign = await owner("PATCH", `/v2/social/${a.postId}/overrides`, { promptVersionId: b.versionId1 });

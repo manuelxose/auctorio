@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
+import { SOCIAL_CHANNELS } from '../../../components/social/social-channel';
 import type { PromptPreview, SocialSurface } from '../../../models/social-engine.models';
 import type { SiteSocialPost } from '../../../models/studio.models';
 import { SocialEngineApiService } from '../../../services/social-engine-api.service';
@@ -162,8 +163,8 @@ export class PromptVersionEditorComponent {
   loadPosts(): void {
     if (this.postsLoaded) return;
     this.postsLoaded = true;
-    forkJoin([this.studio.listSiteSocial(this.siteId(), 'instagram'), this.studio.listSiteSocial(this.siteId(), 'x')]).subscribe({
-      next: ([a, b]) => this.posts.set([...a.items, ...b.items]),
+    forkJoin(SOCIAL_CHANNELS.map((channel) => this.studio.listSiteSocial(this.siteId(), channel))).subscribe({
+      next: (lists) => this.posts.set(lists.flatMap((list) => list.items)),
       error: () => { this.postsLoaded = false; },
     });
   }

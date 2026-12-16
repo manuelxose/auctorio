@@ -169,7 +169,7 @@
                     } @else if (post.contentType !== 'instagram_story') {
                       <p class="social-mock__text">{{ caption() || ('Sin texto' | t) }}</p>
                     }
-                    @if (channel() === 'x' && imageUrl(post); as cover) {
+                    @if (channel() !== 'instagram' && imageUrl(post); as cover) {
                       <img class="social-mock__image" [src]="cover" alt="Imagen de la publicación" />
                     }
                     @if (!caption() && post.generationStatus !== 'done') {
@@ -202,7 +202,7 @@
                     } @else {
                       <textarea class="au-textarea" rows="7" [attr.aria-label]="'Texto de la publicación' | t" [ngModel]="caption()"
                         (ngModelChange)="caption.set($event)" [attr.maxlength]="channel() === 'instagram' ? 2200 : null" [readOnly]="!isDraft(post)"></textarea>
-                      <p class="soc-count"><span [class.au-hint--over]="channel() === 'x' && caption().length > 280">{{ caption().length }} / {{ channel() === 'instagram' ? '2.200' : '280' }}</span></p>
+                      <p class="soc-count"><span [class.au-hint--over]="channel() === 'x' && caption().length > 280">{{ caption().length }} / {{ channel() === 'instagram' ? '2.200' : channel() === 'facebook' ? '63.206' : '280' }}</span></p>
                     }
                     @if (isDraft(post)) {
                       <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy() || draftBody(post) === post.body" (click)="saveCaption(post)">{{ 'Guardar texto' | t }}</button>

@@ -5,10 +5,10 @@ import { apiErrorMessage } from '../../../services/api-error';
 import { SocialEngineApiService } from '../../../services/social-engine-api.service';
 import { TPipe, tr } from '../../../services/studio-i18n.service';
 import { ToastService } from '../../../services/toast.service';
+import { SOCIAL_CHANNELS } from '../../../components/social/social-channel';
 import { CHANNEL_LABELS, FORMAT_LABELS, INTENT_LABELS, labelOf } from '../../../components/social/social-labels';
 import { LEVEL_LABELS, winningAssignment, type AssignmentLevel, type LibraryAssignment, type LibraryPreset } from './prompts-model';
 
-const CHANNELS: readonly SocialChannel[] = ['instagram', 'x'];
 
 /** Where each published version is used, a form to add one, and a check of which one wins for a combination. */
 @Component({
@@ -152,7 +152,7 @@ export class PromptAssignmentsComponent {
 
   readonly levels: readonly AssignmentLevel[] = ['tenant', 'site', 'channel', 'campaign'];
   readonly levelLabels = LEVEL_LABELS;
-  readonly channels = CHANNELS;
+  readonly channels = SOCIAL_CHANNELS;
   readonly channelLabels = CHANNEL_LABELS;
   readonly formats = Object.entries(FORMAT_LABELS).map(([id, label]) => ({ id, label }));
   readonly intents = Object.entries(INTENT_LABELS).map(([id, label]) => ({ id, label }));

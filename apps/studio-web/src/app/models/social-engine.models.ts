@@ -173,6 +173,10 @@ export type SocialCalendarItem = {
   dimensions: SocialDimensions | null;
   postId: string | null;
   reasons: DecisionReason[];
+  /** What a person fixed for this entry only; null when nothing. */
+  overrides: SocialPostOverrides | null;
+  /** The published post went out as a dry run: nothing reached the network. */
+  simulated: boolean;
 };
 export type SocialCalendarQuery = { from?: string; to?: string; channel?: SocialChannel };
 
@@ -290,10 +294,7 @@ export type PromptAssignment = {
   version: { id: string; versionNumber: number; status: PromptVersionStatus };
 };
 
-/**
- * GET /v2/prompts items. `versions` and `assignments` are what the library needs beyond the summary; the backend
- * is being extended to send them, so they are optional until it does: fall back to GET /v2/prompts/:id.
- */
+/** GET /v2/prompts items. */
 export type PromptPresetSummary = {
   id: string;
   key: string;
@@ -307,8 +308,6 @@ export type PromptPresetSummary = {
   site: { id: string; name: string; key: string } | null;
   latestVersion: PromptVersionSummary | null;
   activeAssignment: PromptAssignment | null;
-  versions?: PromptVersionSummary[];
-  assignments?: PromptAssignment[];
 };
 
 /** GET /v2/prompts/:id, POST /prompts/:id/duplicate and .../versions/:versionId/restore */
@@ -374,9 +373,9 @@ export type OverviewNext = {
   kind: 'post' | 'plan_item'; id: string; socialContentId: string | null; channel: SocialChannel;
   scheduledFor: string | null; title: string; status: string;
 };
-/** `reason` is a raw code (failure reason, "ready", "review_required"): map it, do not print it. */
+/** `reason` is a raw code (failure reason, "ready", "review_required", "draft_review", "generation_failed"): map it, do not print it. */
 export type OverviewAttention = {
-  kind: 'publication' | 'plan_item'; id: string; socialContentId: string | null; channel: SocialChannel;
+  kind: 'publication' | 'post' | 'plan_item'; id: string; socialContentId: string | null; channel: SocialChannel;
   reason: string; detail?: string | null; at: string | null;
 };
 /** GET /sites/:id/social/overview. A null limit means no limit of its own. */
@@ -384,5 +383,7 @@ export type SocialOverview = {
   policy: SitePolicy;
   next: OverviewNext[];
   attention: OverviewAttention[];
+  /** True totals of the posts waiting for a person (`attention` is cut at 20 of each). */
+  pendingPosts: { drafts: number; failed: number };
   spend: { todayUsd: number; monthUsd: number; dailyLimitUsd: number | null; monthlyLimitUsd: number | null };
 };

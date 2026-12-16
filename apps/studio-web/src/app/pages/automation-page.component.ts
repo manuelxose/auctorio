@@ -15,6 +15,7 @@ import { ArticleSettingsCardComponent } from '../components/planning/article-set
 import { MonthPlanComponent } from '../components/planning/month-plan.component';
 import { MODE_FLAGS, type AutomationMode } from '../utils/automation-mode';
 import type { AutomationHealth, AutomationPolicy, AutomationRecoveryReport, AutomationStatus, PublishingAccount, PublishingWindow, StudioSite } from '../models/studio.models';
+import { apiErrorMessage } from '../services/api-error';
 
 @Component({
   selector: 'app-automation-page',
@@ -485,7 +486,7 @@ export class AutomationPageComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           this.saving = false;
-          this.feedback = String(error?.error?.message ?? 'No se pudo guardar la política.');
+          this.feedback = apiErrorMessage(error, 'No se pudo guardar la política.');
         },
       });
   }
@@ -523,7 +524,7 @@ export class AutomationPageComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         this.pausing = false;
-        this.feedback = String(error?.error?.message ?? 'La operación ha fallado.');
+        this.feedback = apiErrorMessage(error, 'La operación ha fallado.');
       },
     });
   }
@@ -561,7 +562,7 @@ export class AutomationPageComponent implements OnInit, OnDestroy {
         this.api.listPublishingAccounts().subscribe({ next: (response) => { this.accounts = response.items.filter((item) => item.platform !== 'website'); } });
       },
       error: (error) => {
-        this.feedback = String(error?.error?.message ?? 'La verificación ha fallado.');
+        this.feedback = apiErrorMessage(error, 'La verificación ha fallado.');
       },
     });
   }
@@ -596,7 +597,7 @@ export class AutomationPageComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           this.recovering = false;
-          this.feedback = String(error?.error?.message ?? 'La recuperación ha fallado.');
+          this.feedback = apiErrorMessage(error, 'La recuperación ha fallado.');
         },
       });
   }

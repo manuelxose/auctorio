@@ -676,6 +676,28 @@ export async function createStandalonePost(
 
 export type PlanItemPatch = { topic?: string; scheduledFor?: Date | null; status?: "proposed" | "approved" | "rejected" | "canceled"; overrides?: SocialPostOverrides };
 
+/**
+ * "Escribir ahora": starts one approved plan item at once, for a person. A repeat returns the same post.
+ * Throws plan_item_not_found, plan_item_not_startable, channel_disabled or emergency_stop.
+ */
+export async function startSocialPlanItemNow(tenantId: string, planItemId: string, opts: { enqueue?: StartEnqueue } = {}): Promise<string> {
+  const item = await prisma.editorialPlanItem.findFirst({
+    where: { id: planItemId, tenantId, plan: SOCIAL_PLAN, channel: { in: [...SOCIAL_CHANNELS] } },
+    select: { siteId: true, channel: true, status: true, socialContent: { select: { id: true } } },
+  });
+  if (!item || !item.siteId) throw new Error("plan_item_not_found");
+  if (item.socialContent) return item.socialContent.id;
+  if (item.status !== "approved") throw new Error("plan_item_not_startable");
+  const { blockers } = await getChannelPolicy(tenantId, item.siteId, item.channel as SocialChannel);
+  if (blockers.some((entry) => entry.code === "emergency_stop")) throw new Error("emergency_stop");
+  if (blockers.some((entry) => entry.code === "channel_disabled")) throw new Error("channel_disabled");
+  const id = await startSocialPlanItem(tenantId, planItemId, opts);
+  // null: nothing to start, or another request got there first and its post is the answer.
+  const post = id ?? (await prisma.socialContent.findFirst({ where: { tenantId, planItemId }, select: { id: true } }))?.id;
+  if (!post) throw new Error("plan_item_not_startable");
+  return post;
+}
+
 /** Edits a social plan item before its post exists. Once the post is written, it is edited as a post. */
 export async function updateSocialPlanItem(tenantId: string, planItemId: string, patch: PlanItemPatch, userId: string | null) {
   const item = await prisma.editorialPlanItem.findFirst({

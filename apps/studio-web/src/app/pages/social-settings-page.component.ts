@@ -8,6 +8,7 @@ import type { SiteSocialSettings, SocialChannel } from '../models/studio.models'
 import { AppContextService } from '../services/app-context.service';
 import { StudioApiService } from '../services/studio-api.service';
 import { ToastService } from '../services/toast.service';
+import { apiErrorMessage } from '../services/api-error';
 
 const DAYS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
@@ -39,6 +40,7 @@ const CATEGORIES = [
       <select class="au-input" [ngModel]="channel()" (ngModelChange)="channel.set($event)">
         <option value="instagram">{{ 'Instagram' | t }}</option>
         <option value="x">{{ 'X' | t }}</option>
+        <option value="facebook">{{ 'Facebook' | t }}</option>
       </select>
     </label>
     <app-social-setup-guide [platform]="channel()" />
@@ -154,7 +156,7 @@ export class SocialSettingsPageComponent implements OnInit {
     this.saving.set(true);
     this.api.putSocialSettings(siteId, patch).subscribe({
       next: (saved) => { this.settings.set(saved); this.saving.set(false); this.toast.success('Ajustes guardados. Se aplican a los posts nuevos.'); },
-      error: (err) => { this.saving.set(false); this.toast.error(err?.error?.message ?? 'No se pudieron guardar los ajustes.'); },
+      error: (err) => { this.saving.set(false); this.toast.error(apiErrorMessage(err, 'No se pudieron guardar los ajustes.')); },
     });
   }
 }

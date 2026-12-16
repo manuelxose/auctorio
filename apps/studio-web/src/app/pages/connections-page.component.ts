@@ -19,6 +19,7 @@ import type {
   SocialConnection,
   SocialSetupInfo,
 } from '../models/studio.models';
+import { apiErrorMessage } from '../services/api-error';
 
 type TabId = 'all' | 'websites' | 'social' | 'attention';
 
@@ -487,7 +488,7 @@ export class ConnectionsPageComponent implements OnInit {
     this.busyId = connection.id;
     this.api.reconnectSocialConnection(connection.id).subscribe({
       next: (session) => { this.busyId = ''; window.location.assign(session.url); },
-      error: (error) => { this.busyId = ''; this.toast.error(error?.error?.message || 'No se pudo reconectar.'); },
+      error: (error) => { this.busyId = ''; this.toast.error(apiErrorMessage(error, 'No se pudo reconectar.')); },
     });
   }
 
