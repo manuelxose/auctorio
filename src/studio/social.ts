@@ -12,6 +12,7 @@ import { SOCIAL_BLOCKERS, type DecisionReason, type SocialDimensions, type Socia
 import { renderSlideImages, type SlideText } from "./social-slides";
 import type { GenerateSocialOptions } from "./social-generation";
 import { formatXThread, X_POST_LIMIT, xArticleText, xWeightedLength } from "./social-x";
+import { utcMinute } from "../shared/utils/text";
 
 const prisma = getPrismaClient();
 
@@ -337,6 +338,8 @@ export async function regenerateSocial(tenantId: string, socialContentId: string
     return null;
   }
   assertSocialTextEditable(social);
+  const policy = await getChannelPolicy(tenantId, social.project.siteId, social.channel);
+  if (policy.blockers.some((entry) => entry.code === "emergency_stop")) throw new Error("La parada de emergencia está activada. Desactívala para escribir publicaciones.");
   const flipped = await prisma.socialContent.updateMany({
     where: {
       id: social.id, tenantId,
@@ -650,7 +653,7 @@ export async function scheduleApprovedSocial(
   });
   if (!scheduledFor) {
     if (!slot) await decide("blocked", "No hay hueco libre en las próximas dos semanas: queda listo, sin hora.", [{ factor: "no_slot", detail: "La cadencia y el mínimo entre publicaciones no dejan ningún hueco libre." }], null);
-    else await decide("scheduled", manual ? "Listo para publicar a mano." : `Programado para ${slot.toISOString()}.`, [{ factor: "slot", detail: manual ? `Modo ${policy.effectiveMode}: lo publica una persona. Hueco sugerido: ${why}` : why }], slot);
+    else await decide("scheduled", manual ? "Listo para publicar a mano." : `Programado para ${utcMinute(slot)}.`, [{ factor: "slot", detail: manual ? `Modo ${({ disabled: "desactivada", manual: "manual", assisted: "asistida", autopilot: "piloto automático" } as Record<string, string>)[policy.effectiveMode] ?? policy.effectiveMode}: lo publica una persona. Hueco sugerido: ${why}` : why }], slot);
     return publication;
   }
   if (!["draft", "ready", "scheduled", "failed", "canceled"].includes(publication.status)) {
@@ -660,7 +663,7 @@ export async function scheduleApprovedSocial(
       (!accountId || publication.accountId === accountId) &&
       publication.scheduledFor?.getTime() === scheduledFor.getTime()) return publication;
   const moved = await updatePublicationSchedule(tenantId, publication.id, { scheduledFor, accountId: accountId ?? publication.accountId ?? account?.id });
-  if (moved) await decide("scheduled", `Programado por una persona para ${scheduledFor.toISOString()}.`, [{ factor: "slot", detail: why }], scheduledFor);
+  if (moved) await decide("scheduled", `Programado por una persona para ${utcMinute(scheduledFor)}.`, [{ factor: "slot", detail: why }], scheduledFor);
   return moved;
 }
 
@@ -688,7 +691,7 @@ export async function listSiteSocialContent(tenantId: string, siteId: string, ch
   const items = await prisma.socialContent.findMany({
     where: { tenantId, project: { siteId }, OR: [{ threadPosition: null }, { threadPosition: 0 }], ...(channel ? { channel } : {}), ...(postId ? { id: postId } : {}) },
     include: {
-      project: { select: { title: true } },
+      project: { select: { title: true, origin: true } },
       version: { select: { contentImage: { select: { storagePath: true, assetVariants: { select: { kind: true, storagePath: true } } } } } },
       publications: { orderBy: { createdAt: "desc" }, take: 1, select: {
         id: true, status: true, scheduledFor: true, publishedAt: true, externalId: true, externalUrl: true, accountId: true, lastError: true, failureReason: true, metadata: true,
@@ -702,6 +705,7 @@ export async function listSiteSocialContent(tenantId: string, siteId: string, ch
   return Promise.all(items.map(async ({ project, publications, version, ...item }) => ({
     ...item,
     projectTitle: project.title,
+    fromArticle: project.origin !== "social",
     coverUrl: version.contentImage ? await contentImageSocialUrl(version.contentImage) : null,
     publication: publications[0] ?? null,
     manualPosts: await manualXPosts(item, publications[0]?.status),

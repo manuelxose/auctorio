@@ -12,6 +12,7 @@ import { decideOptimization } from "./social-optimizer";
 import { getSitePolicies } from "./social-policy";
 import { resolveSocialStrategy } from "./social-strategy";
 import { SOCIAL_CHANNELS } from "./social-types";
+import { snippet } from "../shared/utils/text";
 
 const prisma = getPrismaClient();
 const DAY_MS = 86_400_000;
@@ -153,15 +154,15 @@ export function registerSocialInsightRoutes(fastify: FastifyInstance) {
     const budget = strategy.config.budget;
     const spend = await checkSocialBudget(tenantId, siteId, budget, 0);
     const next = [
-      ...posts.map((post) => ({ kind: "post" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, scheduledFor: post.scheduledFor, title: post.socialContent?.title || post.socialContent?.body.slice(0, 80) || "", status: post.status })),
+      ...posts.map((post) => ({ kind: "post" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, scheduledFor: post.scheduledFor, title: post.socialContent?.title || snippet(post.socialContent?.body ?? "", 80) || "", status: post.status })),
       ...items.map((item) => ({ kind: "plan_item" as const, id: item.id, socialContentId: null, channel: item.channel, scheduledFor: item.scheduledFor, title: item.title, status: item.status })),
     ].sort((a, b) => (a.scheduledFor?.getTime() ?? 0) - (b.scheduledFor?.getTime() ?? 0)).slice(0, 10);
     const attention: Array<{ kind: "publication" | "post" | "plan_item"; id: string; socialContentId: string | null; channel: string; reason: string; detail: string | null; title: string; at: Date | null }> = [
-      ...blocked.map((post) => ({ kind: "publication" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, reason: post.failureReason ?? post.status, detail: post.lastError, title: post.socialContent?.title || post.socialContent?.body.slice(0, 80) || "", at: post.updatedAt })),
+      ...blocked.map((post) => ({ kind: "publication" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, reason: post.failureReason ?? post.status, detail: post.lastError, title: post.socialContent?.title || snippet(post.socialContent?.body ?? "", 80) || "", at: post.updatedAt })),
     ];
     // A post is listed once: by its failed publication first, then as a draft or failed writing, and its plan item last.
     const seen = new Set(attention.map((entry) => entry.socialContentId));
-    const writing = (reason: string) => (row: (typeof draftPosts)[number]) => seen.has(row.id) ? [] : (seen.add(row.id), [{ kind: "post" as const, id: row.id, socialContentId: row.id, channel: row.channel, reason, detail: row.title || row.body.slice(0, 80), title: row.title || row.body.slice(0, 80), at: row.updatedAt }]);
+    const writing = (reason: string) => (row: (typeof draftPosts)[number]) => seen.has(row.id) ? [] : (seen.add(row.id), [{ kind: "post" as const, id: row.id, socialContentId: row.id, channel: row.channel, reason, detail: row.title || snippet(row.body, 80), title: row.title || snippet(row.body, 80), at: row.updatedAt }]);
     attention.push(...draftPosts.flatMap(writing("draft_review")), ...failedWrites.flatMap(writing("generation_failed")));
     attention.push(...review.filter((item) => !item.socialContent || !seen.has(item.socialContent.id))
       .map((item) => ({ kind: "plan_item" as const, id: item.id, socialContentId: null, channel: item.channel, reason: "review_required", detail: item.title, title: item.title, at: item.scheduledFor })));

@@ -3,6 +3,7 @@ import { localDateInZone, nextLocalDate, zonedTimeToUtc } from "./plan-slots";
 import { requiresImage, textSimilarity } from "./social-quality";
 import { expectedMetricFor } from "./social-strategy";
 import type { DecisionReason, EvidenceRef, SocialCampaignMeta, SocialDimensions, SocialOrigin, SocialStrategyConfig, WeightedOption } from "./social-types";
+import { utcMinute } from "../shared/utils/text";
 
 /** Pure planner of the social engine: no database, no clock, no randomness. Same input, same output. */
 
@@ -259,6 +260,14 @@ const EXCLUSION_LABELS: Record<ExclusionReason, string> = {
   cross_post: "el mismo contenido sale en otra red demasiado cerca",
   duplicate: "demasiado parecido a una publicación reciente",
 };
+const OBJECTIVE_NAMES: Record<string, string> = {
+  traffic: "Tráfico", authority: "Autoridad", awareness: "Notoriedad", engagement: "Interacción", growth: "Crecimiento",
+  community: "Comunidad", leads: "Captación", conversion: "Conversión", retention: "Fidelización",
+};
+const FORMAT_NAMES: Record<string, string> = {
+  x_post: "Post de X", x_thread: "Hilo de X", instagram_caption: "Pie de foto de Instagram", instagram_story: "Historia de Instagram",
+  instagram_carousel: "Carrusel de Instagram", facebook_post: "Post de Facebook", social_post: "Post genérico",
+};
 const ORIGIN_LABELS: Record<SocialOrigin, string> = {
   article: "artículo", original: "idea original", evergreen: "tema permanente", news: "noticia", campaign: "campaña", series: "serie", promotion: "promoción", repurpose: "artículo ya publicado",
 };
@@ -293,7 +302,7 @@ export function planSocialPosts(input: PlanInput): PlannedPost[] {
   return slots.map((slot): PlannedPost => {
     const at = slot.getTime();
     const slotId = slot.toISOString();
-    const slotReason: DecisionReason = { factor: "slot", detail: `Hueco del calendario: ${slotId}.` };
+    const slotReason: DecisionReason = { factor: "slot", detail: `Hueco del calendario: ${utcMinute(slot)}.` };
     const all = [...input.history, ...planned];
     const window = all.filter((post) => post.channel === channel && Math.abs(post.at.getTime() - at) <= WINDOW_DAYS * DAY_MS);
     const empty = (...why: DecisionReason[]): PlannedPost => ({ slot, empty: true, dimensions: null, evidence: [], reasons: [slotReason, ...why], brief: "", url: null, source: NO_SOURCE });
@@ -337,7 +346,7 @@ export function planSocialPosts(input: PlanInput): PlannedPost[] {
       usable.set(origin, [...(usable.get(origin) ?? []), candidate]);
     }
 
-    const formatOptions = labelled(strategy.formats.map((entry) => ({ id: entry.id, label: entry.id, weight: entry.weight }))).filter((option) => supported.has(option.id as SocialContentType));
+    const formatOptions = labelled(strategy.formats.map((entry) => ({ id: entry.id, label: FORMAT_NAMES[entry.id] ?? entry.id, weight: entry.weight }))).filter((option) => supported.has(option.id as SocialContentType));
     if (!formatOptions.some((option) => option.weight > 0)) {
       return empty({ factor: "format", detail: "Ningún formato de la estrategia se puede publicar con la conexión actual de esta red." });
     }
@@ -360,7 +369,7 @@ export function planSocialPosts(input: PlanInput): PlannedPost[] {
     };
     const objectiveItems: WeightedOption[] = [strategy.objectives.primary, ...strategy.objectives.secondary].map((id, index) => ({
       id,
-      label: strategy.objectives.custom.find((entry) => entry.id === id)?.label ?? id,
+      label: strategy.objectives.custom.find((entry) => entry.id === id)?.label ?? OBJECTIVE_NAMES[id] ?? id,
       weight: index === 0 ? 3 : 1,
     }));
     const objective = pick(objectiveItems, (post) => post.dimensions.objective, perf.objectives, "objective");

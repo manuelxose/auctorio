@@ -165,7 +165,7 @@ async function buildPostContext(post: LoadedPost, strategy: ResolvedSocialStrate
   const stored = asDimensions(post.dimensions);
   const topic = stored?.topic ?? version.title ?? project.title;
   const dimensions = stored
-    ? { ...stored, ...Object.fromEntries(Object.entries(overrides).filter(([key, value]) => key in stored && value !== undefined)) } as SocialDimensions
+    ? { ...stored, ...Object.fromEntries(Object.entries(overrides).filter(([key, value]) => key in stored && value !== undefined && value !== null)) } as SocialDimensions
     : deriveDimensions(config, { contentType: post.contentType, topic, origin: project.origin === "social" ? "original" : "article", overrides });
 
   const plain = toPlainText(version.bodyHtml);

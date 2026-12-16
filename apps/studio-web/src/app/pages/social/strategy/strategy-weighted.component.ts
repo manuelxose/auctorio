@@ -21,7 +21,7 @@ export type WeightedItem = { id: string; label?: string; description?: string; w
             } @else {
               <span class="wl__name">{{ nameOf(item) | t }}</span>
             }
-            <input class="au-input wl__weight" type="number" min="0" step="0.5" [attr.aria-label]="'Peso' | t" [id]="uid() + 'w' + i" [value]="item.weight" [disabled]="readOnly()" (change)="patch(i, { weight: toWeight($any($event.target).value) })" />
+            <label class="wl__w" [for]="uid() + 'w' + i"><span class="au-muted">{{ 'Peso' | t }}</span><input class="au-input wl__weight" type="number" min="0" step="0.5" [id]="uid() + 'w' + i" [value]="item.weight" [disabled]="readOnly()" (change)="patch(i, { weight: toWeight($any($event.target).value) })" /></label>
             <span class="wl__share" [attr.aria-label]="'Parte del reparto' | t">{{ share()[i] }} %</span>
             @if (hasDetails()) {
               <button type="button" class="au-btn au-btn--ghost au-btn--sm" [attr.aria-expanded]="isOpen(item.id, i)" [attr.aria-controls]="uid() + 'x' + i" (click)="toggle(item.id)">{{ isOpen(item.id, i) ? ('Ocultar' | t) : ('Detalles' | t) }}</button>
@@ -66,6 +66,7 @@ export type WeightedItem = { id: string; label?: string; description?: string; w
     .wl__row.is-bad { border-bottom-color: var(--au-danger); }
     .wl__main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .wl__name { flex: 1 1 200px; min-width: 0; font-size: var(--au-fs-body); }
+    .wl__w { display: flex; align-items: center; gap: 6px; flex: none; }
     .wl__weight { width: 80px; flex: none; }
     .wl__share { min-width: 44px; text-align: right; color: var(--au-muted); font-variant-numeric: tabular-nums; }
     .wl__more { display: grid; gap: 10px; max-width: 560px; }

@@ -5,6 +5,7 @@ import { buildAssetPublicUrl } from "./orchestration";
 import { articleChip, articleState } from "./article-lifecycle";
 import { nextSocialSlot, SOCIAL_SETTINGS_DEFAULTS } from "./social-settings";
 import { SOCIAL_CHANNELS, type DecisionReason, type SocialDimensions, type SocialPlanMeta, type SocialPostOverrides } from "./social-types";
+import { snippet } from "../shared/utils/text";
 
 const prisma = getPrismaClient();
 
@@ -128,7 +129,7 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
         title:
           publication.channel === "website"
             ? publication.version.title || publication.project.title
-            : publication.socialContent?.body.slice(0, 80) || publication.project.title,
+            : snippet(publication.socialContent?.body ?? "", 80) || publication.project.title,
         projectTitle: publication.project.title,
         destination: publication.channel === "website"
           ? publication.site?.name ?? "Website"
@@ -180,7 +181,7 @@ export async function listCalendarEvents(tenantId: string, filters: CalendarFilt
       scheduledFor,
       publishedAt: null,
       externalUrl: null,
-      title: draft.body.slice(0, 80) || draft.project.title,
+      title: snippet(draft.body, 80) || draft.project.title,
       projectTitle: draft.project.title,
       destination: site.name,
       site,
@@ -300,7 +301,7 @@ export async function listSocialCalendar(tenantId: string, siteId: string, filte
       id: post?.id ?? item.id,
       channel: item.channel as SocialChannel,
       scheduledFor: publication?.scheduledFor ?? item.scheduledFor,
-      title: post?.body.slice(0, 80) || item.title,
+      title: snippet(post?.body ?? "", 80) || item.title,
       status: publication?.status ?? (post ? (post.generationStatus === "done" ? post.editorialStatus : post.generationStatus) : item.status),
       dimensions: (post?.dimensions as SocialDimensions | null) ?? meta?.dimensions ?? null,
       postId: post?.id ?? null,
@@ -310,7 +311,7 @@ export async function listSocialCalendar(tenantId: string, siteId: string, filte
     };
   });
   const fromPosts = manual.flatMap((row): SocialCalendarItem[] => row.socialContent ? [{
-    kind: "post", id: row.socialContent.id, channel: row.channel as SocialChannel, scheduledFor: row.scheduledFor, title: row.socialContent.body.slice(0, 80),
+    kind: "post", id: row.socialContent.id, channel: row.channel as SocialChannel, scheduledFor: row.scheduledFor, title: snippet(row.socialContent.body, 80),
     status: row.status, dimensions: row.socialContent.dimensions as SocialDimensions | null, postId: row.socialContent.id, reasons: [],
     overrides: row.socialContent.overrides as SocialPostOverrides | null, simulated: isSimulated(row),
   }] : []);

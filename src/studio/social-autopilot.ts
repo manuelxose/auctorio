@@ -30,6 +30,7 @@ import {
   type SocialPlanMeta,
   type SocialPostOverrides,
 } from "./social-types";
+import { utcMinute } from "../shared/utils/text";
 
 const prisma = getPrismaClient();
 
@@ -49,7 +50,7 @@ const BACKLOG_TYPE = "social_topic";
 const OPEN_BACKLOG = { in: ["proposed", "approved"] as Array<"proposed" | "approved"> };
 
 const FORMATS_OF: Record<SocialChannel, SocialContentType[]> = {
-  x: ["x_post", "x_thread", "social_post"],
+  x: ["x_post", "x_thread"],
   instagram: ["instagram_carousel", "instagram_story", "instagram_caption", "social_post"],
   facebook: ["facebook_post", "social_post"],
 };
@@ -332,7 +333,7 @@ export async function planSiteChannel(
       }
       await recordDecision({
         tenantId, siteId, channel, kind: "planned", planItemId,
-        summary: `Planificada para ${post.slot.toISOString()}: ${post.dimensions!.topic}`,
+        summary: `Planificada para ${utcMinute(post.slot)}: ${post.dimensions!.topic}`,
         snapshot: { strategy: strategy.versions, dimensions: post.dimensions!, evidence: post.evidence, scheduledFor: post.slot.toISOString(), reasons: post.reasons, automationMode: policy.effectiveMode },
       }, tx);
       return true;
@@ -491,7 +492,7 @@ export async function startDueSocialItems(
       await recordDecision({
         tenantId, siteId, channel, kind: "rejected", planItemId: item.id,
         summary: "Se canceló este hueco: su hora pasó hace más de 24 horas y no se escribe a destiempo.",
-        snapshot: { dimensions: readMeta(item.metadata).social?.dimensions, scheduledFor: item.scheduledFor?.toISOString() ?? null, reasons: [{ factor: "time_passed", detail: `Previsto para ${item.scheduledFor?.toISOString()}; el límite de retraso es de ${LATE_CLOSE_HOURS} horas.` }] },
+        snapshot: { dimensions: readMeta(item.metadata).social?.dimensions, scheduledFor: item.scheduledFor?.toISOString() ?? null, reasons: [{ factor: "time_passed", detail: `Previsto para ${item.scheduledFor ? utcMinute(item.scheduledFor) : "antes"}; el límite de retraso es de ${LATE_CLOSE_HOURS} horas.` }] },
       });
     }
     const due = await prisma.editorialPlanItem.findMany({

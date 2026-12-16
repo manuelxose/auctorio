@@ -12,12 +12,15 @@ test.beforeAll(() => {
 test('social studio: save settings, switch to X and approve an Instagram draft', async ({ browser }) => {
   const context = await browser.newContext({ baseURL: BASE, viewport: { width: 1440, height: 900 } });
   expect((await context.request.post('/studio/api/auth/login/password', { data: { email: EMAIL, password: PASSWORD } })).status()).toBe(200);
+  // Work on the first site of the workspace, whichever the session opened with.
+  const sites = (await (await context.request.get('/studio/api/backend/v2/sites')).json()) as { items: Array<{ id: string }> };
+  expect((await context.request.post('/studio/api/session/active-site', { data: { siteId: sites.items[0]?.id } })).status()).toBe(200);
   const page = await context.newPage();
   await page.goto('/studio/settings/social', { waitUntil: 'networkidle' });
   // The work mode moved to Redes > Automatización; this page keeps content and style (the schedule is in Estrategia).
   await expect(page.getByRole('heading', { name: 'Redes', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ajustes de redes', level: 2 })).toBeVisible();
-  await page.getByLabel('Estilo de imagen', { exact: true }).selectOption('sketch');
+  await page.getByRole('combobox', { name: 'Estilo de imagen', exact: true }).selectOption('sketch');
   const saved = page.waitForResponse((r) => r.url().includes('/social-settings') && r.request().method() === 'PUT');
   await page.getByRole('button', { name: 'Guardar ajustes' }).click();
   expect((await saved).status()).toBe(200);

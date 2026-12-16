@@ -424,3 +424,20 @@ test("preview renders against a real post, reports template problems, and a test
     await cleanup(s.tenantId);
   }
 });
+
+test("a null override means 'as the strategy' and never blanks a stored dimension; regenerating is refused under the emergency stop", async () => {
+  const s = await seed({ body: "Texto previo", status: "queued", editorial: "draft" });
+  try {
+    const dims = { objective: "traffic", intent: "educational", audience: "general", pillar: "casos", funnel: null, format: "x_post", origin: "original", topic: "Tema", cta: null, campaignId: null, expectedMetric: "clicks" };
+    await prisma.socialContent.update({ where: { id: s.postId }, data: { dimensions: dims, overrides: { intent: null, pillar: null, audience: null, objective: "authority" } } });
+    const provider = stub(GOOD_X);
+    assert.equal((await generateSocialPost(s.tenantId, s.postId, { reason: "regenerated", providerOverride: provider })).status, "draft");
+    const stored = (await row(s.postId)).dimensions as typeof dims;
+    assert.deepEqual([stored.intent, stored.pillar, stored.audience, stored.objective], ["educational", "casos", "general", "authority"]);
+
+    await prisma.automationPolicy.create({ data: { tenantId: s.tenantId, siteId: s.siteId, emergencyStopAt: new Date() } });
+    await assert.rejects(regenerateSocial(s.tenantId, s.postId), /parada de emergencia/);
+  } finally {
+    await cleanup(s.tenantId);
+  }
+});

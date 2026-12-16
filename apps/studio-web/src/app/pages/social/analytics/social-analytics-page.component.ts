@@ -14,7 +14,7 @@ import { SocialEngineApiService } from '../../../services/social-engine-api.serv
 import { StudioApiService } from '../../../services/studio-api.service';
 import { TPipe, tr } from '../../../services/studio-i18n.service';
 import { ToastService } from '../../../services/toast.service';
-import { METRIC_LABELS } from '../../../components/social/social-labels';
+import { CHANNEL_LABELS, FORMAT_LABELS, INTENT_LABELS, METRIC_LABELS, OBJECTIVE_LABELS, labelOf } from '../../../components/social/social-labels';
 import { barPercent, formatValue, GROUP_LABELS, metricColumns, metricLabel, PERIODS, statusTag } from './analytics-model';
 import { OptimizationsPanelComponent } from './optimizations-panel.component';
 
@@ -94,7 +94,7 @@ type Reading = { recommendations: string[]; blockedReason: string | null };
               <tbody>
                 @for (g of data()!.groups; track g.key; let i = $index) {
                   <tr>
-                    <th scope="row">{{ g.label }}</th>
+                    <th scope="row">{{ rowLabel(g) | t }}</th>
                     <td>{{ g.posts }}</td>
                     <td>{{ g.measured }}</td>
                     @for (m of columns(); track m) {
@@ -165,6 +165,12 @@ export class SocialAnalyticsPageComponent {
   readonly periods = PERIODS;
   readonly groupKeys = GROUP_KEYS;
   readonly groupLabels = GROUP_LABELS;
+  /** The server names a group by its id; the ones with Spanish names are named here. */
+  rowLabel(g: { key: string; label: string }): string {
+    const names: Partial<Record<AnalyticsGroupBy, Readonly<Record<string, string>>>> = { channel: CHANNEL_LABELS, intent: INTENT_LABELS, format: FORMAT_LABELS, objective: OBJECTIVE_LABELS, pillar: {}, audience: {}, cta: {} };
+    const map = names[this.groupBy()];
+    return map && g.label === g.key ? labelOf(map, g.key) : g.label;
+  }
   readonly metricKeys = Object.keys(METRIC_LABELS);
   readonly metricName = metricLabel;
   readonly tag = (cell: Parameters<typeof statusTag>[0]) => statusTag(cell) ?? '';

@@ -236,3 +236,11 @@ test("distributionStatus compares target weights with the actual counts", () => 
   assert.deepEqual(distributionStatus({ a: 1 }, {}).map((row) => [row.id, row.actual, row.status]), [["a", 0, "under"]]);
   assert.equal(distributionStatus({}, { z: 2 })[0].target, 0);
 });
+
+test("the reasons name the objective and the format in Spanish, never by their id", () => {
+  const [first] = planSocialPosts(input({}, 1));
+  const details = first.reasons.map((entry) => entry.detail).join("\n");
+  assert.match(details, /«Tráfico»/);
+  assert.match(details, /«Post de X»/);
+  assert.doesNotMatch(details, /«traffic»|«x_post»/);
+});

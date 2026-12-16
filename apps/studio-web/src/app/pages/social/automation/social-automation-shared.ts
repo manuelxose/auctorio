@@ -35,7 +35,7 @@ const SAID_ONCE: readonly BlockerCode[] = ['policy_review_pending', 'global_paus
 export function splitBlockers(channels: readonly EffectiveChannelPolicy[]): { shared: SocialBlocker[]; own: (channel: EffectiveChannelPolicy) => SocialBlocker[] } {
   const common = new Set((channels[0]?.blockers ?? []).map((item) => item.code).filter((code) => channels.every((c) => c.blockers.some((item) => item.code === code))));
   return {
-    shared: (channels[0]?.blockers ?? []).filter((item) => common.has(item.code) && !SAID_ONCE.includes(item.code)),
+    shared: (channels[0]?.blockers ?? []).filter((item) => common.has(item.code) && !SAID_ONCE.includes(item.code)).map((item) => (item.code === 'account_missing' ? { ...item, message: 'No hay ninguna cuenta conectada.' } : item)),
     own: (channel) => channel.blockers.filter((item) => !common.has(item.code) && !SAID_ONCE.includes(item.code)),
   };
 }

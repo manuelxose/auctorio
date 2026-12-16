@@ -33,6 +33,12 @@ test("X without an account is posted by hand: final text with link, then closed 
     await prisma.socialContent.update({ where: { id: post.id }, data: { body: long } });
     assert.deepEqual((await texts(post.id))?.manualPosts, [long], "the link is dropped when it does not fit");
 
+    assert.equal((await texts(post.id))?.fromArticle, true);
+    const own = await prisma.contentProject.create({ data: { tenantId, siteId: site.id, title: "Propio", brief: "Propio", origin: "social" } });
+    const ownVersion = await prisma.contentVersion.create({ data: { tenantId, projectId: own.id, versionNumber: 1, title: "Propio" } });
+    const ownPost = await prisma.socialContent.create({ data: { tenantId, projectId: own.id, versionId: ownVersion.id, generationStatus: "done", editorialStatus: "approved", channel: "x", contentType: "x_post", body: "Sin artículo" } });
+    assert.equal((await texts(ownPost.id))?.fromArticle, false);
+
     assert.equal(await markSocialPublished(tenantId, post.id), true);
     assert.equal(await markSocialPublished(tenantId, post.id), false);
     const done = await texts(post.id);

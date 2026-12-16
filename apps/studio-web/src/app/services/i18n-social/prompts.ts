@@ -64,7 +64,7 @@ export const SOCIAL_PROMPTS_EN: Record<string, string> = {
   'Deja de usarse donde estaba asignada y se aplica lo siguiente más concreto o el texto predeterminado.': 'It stops being used where it was assigned and the next most specific one, or the default text, applies.',
   'Versión retirada.': 'Version retired.',
   'No se pudo retirar.': 'It could not be retired.',
-  'Se creó un borrador nuevo con este texto.': 'A new draft was created with this text.',
+  'Se creó una versión nueva con este texto.': 'A new version was created with this text.',
   'No se pudo restaurar.': 'It could not be restored.',
   'Prompt duplicado.': 'Prompt duplicated.',
   'No se pudo duplicar.': 'It could not be duplicated.',

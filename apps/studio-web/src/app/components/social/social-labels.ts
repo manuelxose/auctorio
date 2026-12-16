@@ -9,11 +9,14 @@ import type {
   SocialContentType,
 } from '../../models/social-engine.models';
 
+/** An id nobody gave a name (a strategy pillar or audience slug) read as words: "casos-de-clientes" becomes "Casos de clientes". */
+const humanize = (id: string): string => (/^[a-z0-9]+([-_][a-z0-9]+)*$/.test(id) ? id.replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase()) : id);
+
 /**
  * Spanish labels of the social area. They are source text: show them with the `t` pipe or tr().
  * An id the table does not know (a custom objective or intent) comes back as written.
  */
-export const labelOf = (labels: Readonly<Record<string, string>>, id: string | null | undefined): string => (id ? labels[id] ?? id : '');
+export const labelOf = (labels: Readonly<Record<string, string>>, id: string | null | undefined): string => (id ? labels[id] ?? humanize(id) : '');
 
 export const CHANNEL_LABELS: Record<SocialChannel, string> = { x: 'X', instagram: 'Instagram', facebook: 'Facebook' };
 

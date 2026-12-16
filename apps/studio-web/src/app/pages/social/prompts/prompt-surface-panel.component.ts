@@ -21,6 +21,7 @@ type Editing = { presetId: string; versionId: string | null; start: VersionDraft
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
     :host { display: grid; gap: var(--au-s4, 16px); min-width: 0; }
+    :host > .au-btn { justify-self: start; }
     .sp__vars, .sp__rules { margin: 0; padding-left: 18px; font-size: var(--au-fs-body-sm); display: grid; gap: 2px; }
     .sp__ver { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--au-border); }
     .sp__ver > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -169,7 +170,7 @@ export class PromptSurfacePanelComponent {
   }
 
   restore(preset: LibraryPreset, v: LibraryVersion): void {
-    this.run(this.api.restorePromptVersion(preset.id, v.id), tr('Se creó un borrador nuevo con este texto.'), tr('No se pudo restaurar.'));
+    this.run(this.api.restorePromptVersion(preset.id, v.id), tr('Se creó una versión nueva con este texto.'), tr('No se pudo restaurar.'));
   }
 
   duplicate(preset: LibraryPreset): void {

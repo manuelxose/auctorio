@@ -8,9 +8,9 @@ import { SocialNavComponent } from './social-nav.component';
 const blocker = (code: SocialBlocker['code'], severity: SocialBlocker['severity']): SocialBlocker => ({ code, severity, message: code });
 
 describe('social labels', () => {
-  it('shows an unknown id as written', () => {
+  it('shows an unknown id as readable words', () => {
     expect(labelOf(OBJECTIVE_LABELS, 'traffic')).toBe('Tráfico');
-    expect(labelOf(OBJECTIVE_LABELS, 'mi_objetivo')).toBe('mi_objetivo');
+    expect(labelOf(OBJECTIVE_LABELS, 'mi_objetivo')).toBe('Mi objetivo');
     expect(labelOf(OBJECTIVE_LABELS, null)).toBe('');
   });
 

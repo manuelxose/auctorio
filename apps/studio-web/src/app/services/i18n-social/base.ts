@@ -49,6 +49,7 @@ export const SOCIAL_BASE_EN: Record<string, string> = {
   'Esta red está en modo manual: tú escribes, apruebas y publicas.': 'This network is in manual mode: you write, approve and publish.',
   'Revisa cómo quedan tus redes con la automatización unificada antes de que planifique por su cuenta.': 'Review how your networks work with the unified automation before it plans on its own.',
   'La publicación necesita que una persona la apruebe.': 'The post needs a person to approve it.',
+  'No hay ninguna cuenta conectada.': 'No account is connected.',
   'No hay ninguna cuenta conectada para esta red.': 'No account is connected for this network.',
   'La cuenta conectada está desactivada.': 'The connected account is disabled.',
   'El permiso de la cuenta ha caducado. Vuelve a conectarla.': 'The account permission has expired. Connect it again.',

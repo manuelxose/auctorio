@@ -960,6 +960,8 @@ export type SiteSocialSettings = {
 
 export type SiteSocialPost = StudioSocialContent & {
   projectTitle: string;
+  /** false: written on its own, so there is no article to open nor cover to use. */
+  fromArticle?: boolean;
   coverUrl?: string | null;
   /** X only: the final texts to post by hand, one per post of a thread. */
   manualPosts?: string[] | null;

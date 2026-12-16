@@ -5,7 +5,7 @@ const PASSWORD = process.env.E2E_PASSWORD || '';
 const BASE = process.env.E2E_BASE_URL || 'http://localhost:4420';
 const API = '/studio/api/backend/v2';
 
-type Policy = { emergencyStop: { active: boolean }; channels: Array<{ channel: string; configuredMode: string }> };
+type Policy = { reviewPending: boolean; emergencyStop: { active: boolean }; channels: Array<{ channel: string; configuredMode: string }> };
 type StrategyView = { level: { patch: Record<string, unknown>; version: number } | null };
 
 test.beforeAll(() => {
@@ -19,13 +19,18 @@ async function json<T>(request: APIRequestContext, url: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** Real login, then the first site of the workspace: every call below is scoped to it. */
+/** Real login, then a site of the workspace, one with its modes already reviewed if there is any: every call below is scoped to it. */
 async function start(browser: import('@playwright/test').Browser) {
   const context = await browser.newContext({ baseURL: BASE, viewport: { width: 1440, height: 900 } });
   expect((await context.request.post('/studio/api/auth/login/password', { data: { email: EMAIL, password: PASSWORD } })).status()).toBe(200);
   const sites = await json<{ items: Array<{ id: string }> }>(context.request, '/sites');
-  const siteId = sites.items[0]?.id;
+  let siteId = sites.items[0]?.id;
+  for (const site of sites.items.slice(0, 20)) {
+    if (!(await json<Policy>(context.request, `/sites/${site.id}/social/policy`)).reviewPending) { siteId = site.id; break; }
+  }
   expect(siteId, 'the test workspace needs a site').toBeTruthy();
+  // The screens work on the active site and the API calls below on this one: make them the same.
+  expect((await context.request.post('/studio/api/session/active-site', { data: { siteId } })).status()).toBe(200);
   const page = await context.newPage();
   return { context, page, siteId };
 }
@@ -57,6 +62,8 @@ test('the eight sections of Redes open', async ({ browser }) => {
 
 test('change the mode of a channel, see the result, and put it back', async ({ browser }) => {
   const { context, page, siteId } = await start(browser);
+  // Until the review is accepted the page shows the proposal instead of the selectors, and accepting it is the owner's call.
+  test.skip((await json<Policy>(context.request, `/sites/${siteId}/social/policy`)).reviewPending, 'every site is waiting for its mode review');
   const before = await json<Policy>(context.request, `/sites/${siteId}/social/policy`);
   const original = before.channels.find((entry) => entry.channel === 'x')!.configuredMode;
   const next = original === 'manual' ? 'assisted' : 'manual';
@@ -68,7 +75,7 @@ test('change the mode of a channel, see the result, and put it back', async ({ b
     const saved = page.waitForResponse((r) => r.url().includes('/social/policy') && r.request().method() === 'PUT');
     await page.getByRole('button', { name: 'Guardar cambios' }).click();
     expect((await saved).status()).toBe(200);
-    await expect(page.getByText(`Ahora: ${label}, por esta red`)).toBeVisible();
+    await expect(page.locator('article').filter({ has: page.locator('#mode-x') }).getByText(`Ahora: ${label}, por esta red`)).toBeVisible();
     expect((await json<Policy>(context.request, `/sites/${siteId}/social/policy`)).channels.find((entry) => entry.channel === 'x')!.configuredMode).toBe(next);
   } finally {
     const restore = await context.request.put(`${API}/sites/${siteId}/social/policy`, { data: { modes: { x: original } } });
@@ -84,8 +91,9 @@ test('preview a strategy, save a change, restore the earlier version and leave i
     await page.goto('/studio/social/strategy', { waitUntil: 'networkidle' });
 
     // The preview plans nothing and calls no AI.
+    await page.getByRole('button', { name: 'Ver cómo quedaría' }).click(); // the tab
     const preview = page.waitForResponse((r) => r.url().includes('/social/strategy/preview'));
-    await page.getByRole('button', { name: 'Ver cómo quedaría' }).click();
+    await page.locator('app-strategy-preview').getByRole('button', { name: 'Ver cómo quedaría' }).click(); // the button inside it
     expect((await preview).status()).toBe(200);
 
     const stamp = Date.now();
@@ -93,6 +101,7 @@ test('preview a strategy, save a change, restore the earlier version and leave i
     for (const tone of tones) {
       await page.getByRole('button', { name: 'Estrategia', exact: true }).click();
       await page.getByLabel('Tono', { exact: true }).fill(tone);
+      await page.getByLabel('Tono', { exact: true }).blur(); // the field commits when the person leaves it; the save bar appears then
       await page.getByLabel('Nota del cambio (opcional)').fill('prueba e2e');
       const saved = page.waitForResponse((r) => r.url().includes('/social/strategy') && r.request().method() === 'PUT');
       await page.getByRole('button', { name: 'Guardar estrategia' }).click();
@@ -103,6 +112,7 @@ test('preview a strategy, save a change, restore the earlier version and leave i
     await page.getByRole('button', { name: 'Versiones', exact: true }).click();
     const restored = page.waitForResponse((r) => r.url().includes('/strategy/restore') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Restaurar' }).first().click();
+    await page.getByRole('dialog', { name: /Restaurar la versión/ }).getByRole('button', { name: 'Restaurar' }).click(); // restoring asks first
     expect((await restored).status()).toBe(200);
     await page.getByRole('button', { name: 'Estrategia', exact: true }).click();
     await expect(page.getByLabel('Tono', { exact: true })).toHaveValue(tones[0]);
@@ -115,6 +125,7 @@ test('preview a strategy, save a change, restore the earlier version and leave i
 });
 
 test('create a post with no article and see why it is blocked', async ({ browser }) => {
+  test.skip(!process.env.E2E_ALLOW_AI, 'writes one real post with the text model of the site: set E2E_ALLOW_AI=1 to pay for it');
   const { context, page, siteId } = await start(browser);
   let postId: string | null = null;
   try {

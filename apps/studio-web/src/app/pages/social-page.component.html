@@ -83,7 +83,7 @@
         </nav>
       }
 
-      <section class="social-editor" [attr.aria-label]="'Publicaciones en ' + channelLabel()" [attr.aria-busy]="loading() || busy()">
+      <section class="social-editor" [attr.aria-label]="'Publicaciones en {channel}' | t: { channel: channelLabel() }" [attr.aria-busy]="loading() || busy()">
         @if (loadError()) {
           <div class="au-empty" role="status">
             <p>{{ 'No se pudieron cargar las publicaciones.' | t }}</p>
@@ -97,8 +97,8 @@
               <header class="soc-post__header">
                 <div class="soc-post__heading">
                   <p class="soc-post__meta">
-                    {{ formatLabels[post.contentType] }} · {{ post.createdAt | date: 'd MMM yyyy' }} ·
-                    <a [routerLink]="['/studio/content', post.projectId]" [title]="post.projectTitle">{{ 'Abrir artículo de origen' | t }}</a>
+                    {{ formatLabels[post.contentType] }} · {{ post.createdAt | date: 'd MMM yyyy' }}
+                    @if (post.fromArticle !== false) { · <a [routerLink]="['/studio/content', post.projectId]" [title]="post.projectTitle">{{ 'Abrir artículo de origen' | t }}</a> }
                   </p>
                   <div class="soc-post__title">
                     <h2>{{ post.title || post.projectTitle }}</h2>
@@ -226,7 +226,7 @@
                         <span class="soc-image__empty"><app-icon name="media"></app-icon></span>
                       }
                       <p class="au-hint">
-                        {{ hasCustomImage(post) ? ('Elegida en la biblioteca.' | t) : ('Portada del artículo.' | t) }}
+                        {{ hasCustomImage(post) ? ('Elegida en la biblioteca.' | t) : post.fromArticle === false ? ('Sin imagen.' | t) : ('Portada del artículo.' | t) }}
                         @if (post.contentType === 'instagram_carousel') { {{ 'Solo se ve si el estilo de imagen de los ajustes es Foto.' | t }} }
                       </p>
                     </div>

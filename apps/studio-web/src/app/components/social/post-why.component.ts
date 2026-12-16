@@ -19,8 +19,8 @@ export const writingDecision = (decisions: readonly SocialDecision[]): SocialDec
       <dl class="au-kv why__kv">
         <dt>{{ 'Objetivo' | t }}</dt><dd>{{ label(objectives, d.objective) | t }}</dd>
         <dt>{{ 'Intención' | t }}</dt><dd>{{ label(intents, d.intent) | t }}</dd>
-        @if (d.pillar) { <dt>{{ 'Pilar' | t }}</dt><dd>{{ d.pillar }}</dd> }
-        @if (d.audience) { <dt>{{ 'Público' | t }}</dt><dd>{{ d.audience }}</dd> }
+        @if (d.pillar) { <dt>{{ 'Pilar' | t }}</dt><dd>{{ label({}, d.pillar) }}</dd> }
+        @if (d.audience) { <dt>{{ 'Público' | t }}</dt><dd>{{ label({}, d.audience) }}</dd> }
         @if (d.cta) { <dt>{{ 'Llamada a la acción' | t }}</dt><dd>{{ d.cta }}</dd> }
         <dt>{{ 'Formato' | t }}</dt><dd>{{ label(formats, d.format) | t }}</dd>
         <dt>{{ 'Origen' | t }}</dt><dd>{{ label(origins, d.origin) | t }}</dd>
