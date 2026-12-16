@@ -19,7 +19,7 @@ export function readAcrossWorkspaceSites<T>(read: () => Promise<T>): Promise<T> 
 // Models whose null siteId means "workspace-wide default": still visible from every site.
 const SITE_OR_DEFAULT = new Set([
   "StudioPromptPreset", "StudioPromptAssignment", "AutomationPolicy", "EditorialPlanPreset",
-  "DiscoveryConfig", "CostBudget",
+  "DiscoveryConfig", "CostBudget", "Campaign", "SocialStrategy",
   // Wizard drafts (and their discovery/verification operations) get a site only on activation; until then
   // they must stay reachable from the active site.
   "ConnectorInstallation", "Operation",

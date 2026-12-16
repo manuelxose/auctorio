@@ -157,6 +157,21 @@ enum StudioPromptSurface {
   text_instagram
   image_contextual
   image_independent
+  social_topic_discovery
+  social_editorial_planning
+  social_content_selection
+  social_intent_selection
+  social_post
+  social_adaptation
+  social_thread
+  social_carousel
+  social_image
+  social_cta
+  social_quality_review
+  social_repair
+  social_scheduling
+  social_performance_analysis
+  social_strategy_optimization
 }
 
 enum StudioPromptScope {
@@ -356,6 +371,9 @@ model Tenant {
   qualityRepairAttempts          QualityRepairAttempt[]
   automationPolicies             AutomationPolicy[]
   campaigns                      Campaign[]
+  socialStrategies               SocialStrategy[]
+  socialDecisions                SocialDecision[]
+  socialOptimizations            SocialOptimization[]
   editorialBriefs                EditorialBrief[]
   auditLogs                      AuditLog[]
   editorialPlans                 EditorialPlan[]
@@ -614,6 +632,10 @@ model Site {
   editorialPlanPresets   EditorialPlanPreset[]
   planningSettings       SitePlanningSettings?
   socialSettings         SiteSocialSettings?
+  campaigns              Campaign[]
+  socialStrategies       SocialStrategy[]
+  socialDecisions        SocialDecision[]
+  socialOptimizations    SocialOptimization[]
   engagementOpportunities EngagementOpportunity[]
   engagementSettings      EngagementSettings[]
   // onboarding + strategy (agent B)
@@ -1682,6 +1704,16 @@ model SocialContent {
   threadPosition        Int?                   @map("thread_position")
   metadata              Json?
   promptPresetVersionId String?                @map("prompt_preset_version_id") @db.Uuid
+  // The plan item this post was written for; unique, so a planner retry cannot write it twice.
+  planItemId            String?                @unique @map("plan_item_id") @db.Uuid
+  revision              Int                    @default(1)
+  // SocialDimensions (social-types.ts): objective, intent, pillar, audience... Analytics group by it.
+  dimensions            Json?
+  // SocialPostOverrides (social-types.ts): what a person fixed for this post only.
+  overrides             Json?
+  // "user" or "auto". An automatic approval only holds while the channel is on autopilot.
+  approvalSource        String?                @map("approval_source")
+  approvedByUserId      String?                @map("approved_by_user_id") @db.Uuid
   createdAt             DateTime               @default(now()) @map("created_at")
   updatedAt             DateTime               @updatedAt @map("updated_at")
 
@@ -1689,7 +1721,9 @@ model SocialContent {
   project             ContentProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
   version             ContentVersion       @relation(fields: [versionId], references: [id], onDelete: Cascade)
   promptPresetVersion StudioPromptVersion? @relation("SocialContentPromptVersion", fields: [promptPresetVersionId], references: [id], onDelete: SetNull)
+  planItem            EditorialPlanItem?   @relation(fields: [planItemId], references: [id], onDelete: SetNull)
   publications        Publication[]
+  revisions           SocialContentRevision[]
 
   @@index([tenantId, projectId, channel])
   @@index([tenantId, versionId, channel])
@@ -1806,6 +1840,122 @@ model PublicationAttempt {
 
 /// One read of a published social post's engagement from its network. A failed
 /// read keeps its error and no figures, so the sync waits before trying again.
+// Text of a post before each change. Rows are never updated (trigger in the migration).
+model SocialContentRevision {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  socialContentId String   @map("social_content_id") @db.Uuid
+  revision        Int
+  body            String   @db.Text
+  title           String?
+  hashtags        Json?
+  metadata        Json?
+  reason          String
+  promptVersionId String?  @map("prompt_version_id") @db.Uuid
+  actorUserId     String?  @map("actor_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  socialContent SocialContent @relation(fields: [socialContentId], references: [id], onDelete: Cascade)
+
+  @@unique([socialContentId, revision])
+  @@index([tenantId])
+  @@map("social_content_revisions")
+}
+
+// Why a post was planned, written, scheduled, rejected or blocked. Append-only (trigger in the migration).
+// Post, plan item and publication ids have no foreign key on purpose: the record outlives them.
+model SocialDecision {
+  id              String   @id @default(uuid()) @db.Uuid
+  tenantId        String   @map("tenant_id") @db.Uuid
+  siteId          String   @map("site_id") @db.Uuid
+  channel         SocialChannel
+  kind            String
+  socialContentId String?  @map("social_content_id") @db.Uuid
+  planItemId      String?  @map("plan_item_id") @db.Uuid
+  publicationId   String?  @map("publication_id") @db.Uuid
+  summary         String   @db.Text
+  snapshot        Json
+  actorUserId     String?  @map("actor_user_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  site   Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, socialContentId, createdAt])
+  @@index([tenantId, planItemId])
+  @@index([tenantId, siteId, createdAt])
+  @@map("social_decisions")
+}
+
+// One row per level of the cascade: workspace, site, site + channel, campaign.
+model SocialStrategy {
+  id            String         @id @default(uuid()) @db.Uuid
+  tenantId      String         @map("tenant_id") @db.Uuid
+  siteId        String?        @map("site_id") @db.Uuid
+  channel       SocialChannel?
+  campaignId    String?        @map("campaign_id") @db.Uuid
+  // strategyScopeKey(): "tenant", "site:<id>", "site:<id>:<channel>", "campaign:<id>".
+  scopeKey      String         @map("scope_key")
+  activeVersion Int            @default(1) @map("active_version")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  tenant   Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  site     Site?                   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  campaign Campaign?               @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  versions SocialStrategyVersion[]
+
+  @@unique([tenantId, scopeKey])
+  @@index([tenantId, siteId])
+  @@map("social_strategies")
+}
+
+// Immutable (trigger in the migration): an edit or a restore adds a version.
+model SocialStrategyVersion {
+  id                  String   @id @default(uuid()) @db.Uuid
+  tenantId            String   @map("tenant_id") @db.Uuid
+  strategyId          String   @map("strategy_id") @db.Uuid
+  version             Int
+  config              Json
+  note                String?
+  // "user", "optimizer" or "restore".
+  source              String   @default("user")
+  restoredFromVersion Int?     @map("restored_from_version")
+  createdByUserId     String?  @map("created_by_user_id") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  strategy SocialStrategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@unique([strategyId, version])
+  @@index([tenantId])
+  @@map("social_strategy_versions")
+}
+
+// A measured suggestion to move strategy weights, and what happened to it.
+model SocialOptimization {
+  id                   String    @id @default(uuid()) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  siteId               String    @map("site_id") @db.Uuid
+  channel              SocialChannel?
+  // "intents", "pillars" or "formats": only weights can move.
+  dimension            String
+  // "recommended", "pending", "applied", "rejected" or "expired".
+  status               String
+  changes              Json
+  evidence             Json
+  strategyVersionFrom  Int?      @map("strategy_version_from")
+  strategyVersionTo    Int?      @map("strategy_version_to")
+  decidedByUserId      String?   @map("decided_by_user_id") @db.Uuid
+  decidedAt            DateTime? @map("decided_at")
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  site   Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, siteId, status, createdAt])
+  @@map("social_optimizations")
+}
+
 model SocialPostMetric {
   id            String   @id @default(uuid()) @db.Uuid
   tenantId      String   @map("tenant_id") @db.Uuid
@@ -1902,6 +2052,10 @@ model AutomationPolicy {
   socialTimingMinutesInstagram  Int             @default(60) @map("social_timing_minutes_instagram")
   sourceSelectionRules          Json?           @map("source_selection_rules")
   updatedByStudioUserId         String?         @map("updated_by_studio_user_id") @db.Uuid
+  // Set = every generation and publication of this scope stops, human ones included. Site null = whole workspace.
+  emergencyStopAt               DateTime?       @map("emergency_stop_at") @db.Timestamptz(6)
+  emergencyStopReason           String?         @map("emergency_stop_reason")
+  emergencyStopByUserId         String?         @map("emergency_stop_by_user_id") @db.Uuid
   createdAt                     DateTime        @default(now()) @map("created_at")
   updatedAt                     DateTime        @updatedAt @map("updated_at")
 
@@ -1915,6 +2069,7 @@ model AutomationPolicy {
 model Campaign {
   id          String    @id @default(uuid()) @db.Uuid
   tenantId    String    @map("tenant_id") @db.Uuid
+  siteId      String?   @map("site_id") @db.Uuid
   name        String
   description String?
   startAt     DateTime? @map("start_at")
@@ -1926,11 +2081,14 @@ model Campaign {
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
   tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  site               Site?               @relation(fields: [siteId], references: [id], onDelete: Cascade)
   projects           ContentProject[]
   publications       Publication[]
   editorialPlanItems EditorialPlanItem[]
+  socialStrategies   SocialStrategy[]
 
   @@index([tenantId, status])
+  @@index([tenantId, siteId, status])
   @@map("campaigns")
 }
 
@@ -2082,6 +2240,7 @@ model EditorialPlanItem {
   campaign     Campaign?          @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   sourceItem   SourceItem?        @relation(fields: [sourceItemId], references: [id], onDelete: SetNull)
   project      ContentProject?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  socialContent SocialContent?
   assignedUser StudioUser?        @relation("EditorialPlanItemAssignee", fields: [assignedUserId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, planId, status])
@@ -2158,7 +2317,12 @@ model SiteSocialSettings {
   id             String   @id @default(uuid()) @db.Uuid
   tenantId       String   @map("tenant_id") @db.Uuid
   siteId         String   @map("site_id") @db.Uuid
+  // Legacy. Replaced by channelModes; kept only so a rollback finds its data.
   workflow       String   @default("approve")
+  // { x?: ChannelMode, instagram?: ChannelMode, facebook?: ChannelMode }; a missing channel inherits the site mode.
+  channelModes   Json     @default("{}") @map("channel_modes")
+  // True on sites that existed before the unified policy, until someone accepts the migration preview.
+  policyReviewPending Boolean @default(false) @map("policy_review_pending")
   postDays       Int[]    @default([1, 3, 5]) @map("post_days")
   postTime       String   @default("10:00") @map("post_time")
   timezone       String   @default("UTC")

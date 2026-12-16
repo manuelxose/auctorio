@@ -149,6 +149,10 @@ import { registerAdminSeoRoutes } from "./routes-admin-seo";
 import { registerAdminSeoOperationsRoutes } from "./routes-admin-seo-ops";
 import { registerSeoIntelligenceRoutes } from "./routes-seo-intelligence";
 import { registerEventRoutes } from "./routes-events";
+import { registerSocialPolicyRoutes } from "./routes-social-policy";
+import { registerSocialStrategyRoutes } from "./routes-social-strategy";
+import { registerSocialPromptRoutes } from "./routes-social-prompts";
+import { registerSocialInsightRoutes } from "./routes-social-insights";
 import { registerDiscoveryRoutes } from "./routes-discovery";
 import { registerSiteIntelligenceRoutes } from "./routes-site-intelligence";
 import { registerSourceRegistryRoutes } from "./routes-source-registry";
@@ -421,6 +425,10 @@ export function registerStudioRoutes(fastify: FastifyInstance) {
   registerAdminSeoRoutes(fastify);
   registerAdminSeoOperationsRoutes(fastify);
   registerSeoIntelligenceRoutes(fastify);
+  registerSocialPolicyRoutes(fastify);
+  registerSocialStrategyRoutes(fastify);
+  registerSocialPromptRoutes(fastify);
+  registerSocialInsightRoutes(fastify);
   registerEventRoutes(fastify);
 
   fastify.get("/health/live", async () => ({ status: "ok" }));
