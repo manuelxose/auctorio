@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TPipe } from '../../../services/studio-i18n.service';
 import { parseLines, shares, slugId, type StrategyIssue } from './strategy-model';
 
@@ -17,38 +17,39 @@ export type WeightedItem = { id: string; label?: string; description?: string; w
         <li class="wl__row" [class.is-bad]="issue()?.index === i">
           <div class="wl__main">
             @if (editable()) {
-              <div class="au-field">
-                <label class="au-field__label" [for]="uid() + 'n' + i">{{ 'Nombre' | t }}</label>
-                <input class="au-input" [id]="uid() + 'n' + i" [value]="item.label ?? ''" [disabled]="readOnly()" maxlength="120" (change)="rename(i, $any($event.target).value)" />
-              </div>
+              <input class="au-input wl__name" [attr.aria-label]="'Nombre' | t" [id]="uid() + 'n' + i" [value]="item.label ?? ''" [placeholder]="'Nombre' | t" [disabled]="readOnly()" maxlength="120" (change)="rename(i, $any($event.target).value)" />
             } @else {
               <span class="wl__name">{{ nameOf(item) | t }}</span>
             }
-            <div class="au-field wl__weight">
-              <label class="au-field__label" [for]="uid() + 'w' + i">{{ 'Peso' | t }}</label>
-              <input class="au-input" type="number" min="0" step="0.5" [id]="uid() + 'w' + i" [value]="item.weight" [disabled]="readOnly()" (change)="patch(i, { weight: toWeight($any($event.target).value) })" />
-            </div>
+            <input class="au-input wl__weight" type="number" min="0" step="0.5" [attr.aria-label]="'Peso' | t" [id]="uid() + 'w' + i" [value]="item.weight" [disabled]="readOnly()" (change)="patch(i, { weight: toWeight($any($event.target).value) })" />
             <span class="wl__share" [attr.aria-label]="'Parte del reparto' | t">{{ share()[i] }} %</span>
+            @if (hasDetails()) {
+              <button type="button" class="au-btn au-btn--ghost au-btn--sm" [attr.aria-expanded]="isOpen(item.id, i)" [attr.aria-controls]="uid() + 'x' + i" (click)="toggle(item.id)">{{ isOpen(item.id, i) ? ('Ocultar' | t) : ('Detalles' | t) }}</button>
+            }
             @if (editable()) {
               <button type="button" class="au-btn au-btn--ghost au-btn--sm" [disabled]="readOnly() || items().length <= minItems()" (click)="remove(i)">{{ 'Quitar' | t }}</button>
             }
           </div>
-          @if (editable()) {
-            <div class="au-field">
-              <label class="au-field__label" [for]="uid() + 'd' + i">{{ 'Descripción (opcional)' | t }}</label>
-              <input class="au-input" [id]="uid() + 'd' + i" [value]="item.description ?? ''" [disabled]="readOnly()" maxlength="500" (change)="patch(i, { description: $any($event.target).value })" />
-            </div>
-          }
-          @if (awareness()) {
-            <div class="au-field">
-              <label class="au-field__label" [for]="uid() + 'a' + i">{{ 'Qué sabe de ti (opcional)' | t }}</label>
-              <input class="au-input" [id]="uid() + 'a' + i" [value]="item.awareness ?? ''" [disabled]="readOnly()" maxlength="200" (change)="patch(i, { awareness: $any($event.target).value })" />
-            </div>
-          }
-          @if (withTopics()) {
-            <div class="au-field">
-              <label class="au-field__label" [for]="uid() + 't' + i">{{ 'Asuntos que cubre (uno por línea)' | t }}</label>
-              <textarea class="au-textarea" rows="3" [id]="uid() + 't' + i" [value]="(item.topics ?? []).join('\\n')" [disabled]="readOnly()" (change)="patch(i, { topics: lines($any($event.target).value) })"></textarea>
+          @if (isOpen(item.id, i)) {
+            <div class="wl__more" [id]="uid() + 'x' + i">
+              @if (editable()) {
+                <div class="au-field">
+                  <label class="au-field__label" [for]="uid() + 'd' + i">{{ 'Descripción (opcional)' | t }}</label>
+                  <input class="au-input" [id]="uid() + 'd' + i" [value]="item.description ?? ''" [disabled]="readOnly()" maxlength="500" (change)="patch(i, { description: $any($event.target).value })" />
+                </div>
+              }
+              @if (awareness()) {
+                <div class="au-field">
+                  <label class="au-field__label" [for]="uid() + 'a' + i">{{ 'Qué sabe de ti (opcional)' | t }}</label>
+                  <input class="au-input" [id]="uid() + 'a' + i" [value]="item.awareness ?? ''" [disabled]="readOnly()" maxlength="200" (change)="patch(i, { awareness: $any($event.target).value })" />
+                </div>
+              }
+              @if (withTopics()) {
+                <div class="au-field">
+                  <label class="au-field__label" [for]="uid() + 't' + i">{{ 'Asuntos que cubre (uno por línea)' | t }}</label>
+                  <textarea class="au-textarea" rows="3" [id]="uid() + 't' + i" [value]="(item.topics ?? []).join('\\n')" [disabled]="readOnly()" (change)="patch(i, { topics: lines($any($event.target).value) })"></textarea>
+                </div>
+              }
             </div>
           }
           @if (issue()?.index === i) { <p class="au-field__hint wl__err" role="alert">{{ 'Revisa este valor: no es válido.' | t }}</p> }
@@ -60,14 +61,14 @@ export type WeightedItem = { id: string; label?: string; description?: string; w
     }
   `,
   styles: [`
-    .wl { list-style: none; margin: 0 0 var(--au-s3, 12px); padding: 0; display: grid; gap: var(--au-s3, 12px); }
-    .wl__row { display: grid; gap: 8px; padding-bottom: var(--au-s3, 12px); border-bottom: 1px solid var(--au-border); }
+    .wl { list-style: none; margin: 0 0 var(--au-s3, 12px); padding: 0; display: grid; }
+    .wl__row { display: grid; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--au-border); }
     .wl__row.is-bad { border-bottom-color: var(--au-danger); }
-    .wl__main { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
-    .wl__main > .au-field:first-child { flex: 1 1 200px; }
-    .wl__name { flex: 1 1 200px; font-size: var(--au-fs-body); }
-    .wl__weight { width: 96px; }
-    .wl__share { min-width: 48px; text-align: right; color: var(--au-muted); font-variant-numeric: tabular-nums; }
+    .wl__main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .wl__name { flex: 1 1 200px; min-width: 0; font-size: var(--au-fs-body); }
+    .wl__weight { width: 80px; flex: none; }
+    .wl__share { min-width: 44px; text-align: right; color: var(--au-muted); font-variant-numeric: tabular-nums; }
+    .wl__more { display: grid; gap: 10px; max-width: 560px; }
     .wl__err { color: var(--au-danger); margin: 0; }
   `],
 })
@@ -86,6 +87,16 @@ export class StrategyWeightedComponent {
 
   readonly share = computed(() => shares(this.items().map((item) => item.weight)));
   readonly lines = parseLines;
+  readonly hasDetails = computed(() => this.editable() || this.awareness() || this.withTopics());
+  private readonly opened = signal<ReadonlySet<string>>(new Set());
+
+  /** Open on demand; a row with an invalid value opens itself so the problem is seen. */
+  isOpen = (id: string, index: number) => this.opened().has(id) || (this.issue()?.index === index && this.hasDetails());
+  toggle(id: string) {
+    const next = new Set(this.opened());
+    if (!next.delete(id)) next.add(id);
+    this.opened.set(next);
+  }
 
   nameOf = (item: WeightedItem) => item.label || this.labels()[item.id] || item.id;
   toWeight = (value: string) => Math.max(0, Number(value) || 0);

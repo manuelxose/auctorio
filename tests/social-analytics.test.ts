@@ -200,13 +200,15 @@ test("the overview lists the posts waiting for a person once each, with true cou
     await prisma.socialContent.create({ data: { ...base, projectId: archived.id, generationStatus: "done", editorialStatus: "draft" } });
 
     const overview = (await asTenant(fixture.tenantId, "GET", `/v2/sites/${fixture.siteId}/social/overview`)).json() as {
-      attention: Array<{ kind: string; socialContentId: string | null; reason: string }>; pendingPosts: { drafts: number; failed: number };
+      attention: Array<{ kind: string; socialContentId: string | null; reason: string; title: string }>; pendingPosts: { drafts: number; failed: number };
     };
     const posts = overview.attention.filter((entry) => entry.socialContentId);
     assert.deepEqual(posts.map((entry) => [entry.kind, entry.socialContentId, entry.reason]).sort(), [
       ["post", draft.id, "draft_review"], ["post", failed.id, "generation_failed"], ["publication", both.id, "failed"],
     ].sort());
     assert.deepEqual(overview.pendingPosts, { drafts: 2, failed: 1 });
+    // Every item carries the first words of its post, also the one listed by its failed publication.
+    assert.ok(posts.every((entry) => entry.title === "Texto por aprobar"));
   });
 });
 

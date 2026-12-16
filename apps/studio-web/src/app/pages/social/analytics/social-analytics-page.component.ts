@@ -29,7 +29,8 @@ type Reading = { recommendations: string[]; blockedReason: string | null };
   imports: [DatePipe, FormsModule, SocialNavComponent, SocialChannelPickerComponent, AppEmptyStateComponent, OptimizationsPanelComponent, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [`
-    .an__filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 12px 0; }
+    .an__filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 12px 0 16px; }
+    .an__filters .au-select { min-width: 180px; padding-right: 36px; }
     .an__cell small { display: block; color: var(--au-muted); font-size: var(--au-fs-caption); }
     .an__bar { display: block; height: 6px; margin-top: 4px; min-width: 60px; background: var(--au-surface-2); border-radius: 3px; }
     .an__bar i { display: block; height: 100%; background: var(--au-brand); border-radius: 3px; }
@@ -39,14 +40,15 @@ type Reading = { recommendations: string[]; blockedReason: string | null };
   template: `
     <div class="au-page">
       <app-social-nav />
-      <h2 class="au-panel__title">{{ 'Resultados' | t }}</h2>
-      <p class="au-muted">{{ 'Cómo han funcionado las publicaciones. Cada cifra dice si está medida, estimada, no disponible o si hay pocos datos; nunca se rellena con un cero.' | t }}</p>
+      <h2 class="visually-hidden">{{ 'Resultados' | t }}</h2>
+      <p class="au-muted" style="margin-bottom: 12px">{{ 'Cómo han funcionado las publicaciones. Cada cifra dice si está medida, estimada, no disponible o si hay pocos datos; nunca se rellena con un cero.' | t }}</p>
 
       @if (!context.can('analytics.read')) {
         <app-empty-state icon="lock" title="No tienes permiso para ver los resultados" text="Pide a una persona administradora que te dé el permiso de analítica." />
       } @else if (!siteId()) {
         <app-empty-state title="Elige un sitio" text="Los resultados se miden por sitio." />
       } @else {
+        <app-social-channel-picker [channel]="channel()" [all]="true" />
         <div class="an__filters">
           <div class="au-field">
             <label class="au-field__label" for="an-period">{{ 'Periodo' | t }}</label>
@@ -60,13 +62,14 @@ type Reading = { recommendations: string[]; blockedReason: string | null };
               @for (g of groupKeys; track g) { <option [value]="g">{{ groupLabels[g] | t }}</option> }
             </select>
           </div>
-          <div class="au-field">
-            <label class="au-field__label" for="an-bar">{{ 'Barras de' | t }}</label>
-            <select id="an-bar" class="au-select" [ngModel]="barMetric()" (ngModelChange)="barMetric.set($event)">
-              @for (m of metricKeys; track m) { <option [value]="m">{{ metricName(m) | t }}</option> }
-            </select>
-          </div>
-          <app-social-channel-picker [channel]="channel()" [all]="true" />
+          @if (data()?.groups?.length) {
+            <div class="au-field">
+              <label class="au-field__label" for="an-bar">{{ 'Cifra que se dibuja en barras' | t }}</label>
+              <select id="an-bar" class="au-select" [ngModel]="barMetric()" (ngModelChange)="barMetric.set($event)">
+                @for (m of metricKeys; track m) { <option [value]="m">{{ metricName(m) | t }}</option> }
+              </select>
+            </div>
+          }
         </div>
 
         @if (loading()) {

@@ -70,8 +70,11 @@ describe('SocialPageComponent', () => {
 
     const settings = TestBed.runInInjectionContext(() => new SocialSettingsPageComponent());
     settings.ngOnInit();
-    settings.toggleDay(3);
-    expect(settings.settings()!.postDays).toEqual([1, 3]);
+    settings.save();
+    // The calendar and categories live in the strategy: saving must not send them.
+    expect(api.putSocialSettings).toHaveBeenCalledWith('site-1', jasmine.objectContaining({}));
+    const sent = api.putSocialSettings.calls.mostRecent().args[1] as Record<string, unknown>;
+    expect(['postDays', 'postTime', 'timezone', 'categories', 'workflow'].filter((key) => key in sent)).toEqual([]);
   });
 
   it('opens the Facebook tab, loads its posts and offers its format', () => {

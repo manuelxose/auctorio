@@ -161,4 +161,10 @@ export const SOCIAL_POSTS_EN: Record<string, string> = {
   'Crear y escribir': 'Create and write',
   'Publicación creada. Se está escribiendo.': 'Post created. It is being written.',
   'No se pudo crear la publicación.': 'The post could not be created.',
+  'Con IA, solo lo que elijas': 'With AI, only what you choose',
+  '{n} guardadas': '{n} saved',
+  'No se pudieron cargar.': 'Could not be loaded.',
+  'Con ajustes propios': 'With its own settings',
+  'No hay publicaciones en estas fechas.': 'There are no posts in these dates.',
+  '«Planificar ahora» reparte los huecos de los próximos días sin usar IA.': '"Plan now" fills the slots of the coming days without using AI.',
 };

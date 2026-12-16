@@ -138,7 +138,7 @@ export function registerSocialInsightRoutes(fastify: FastifyInstance) {
       prisma.publication.findMany({
         where: { ...ofSite, OR: [{ status: "failed" }, { status: "ready", failureReason: "release_blocked" }] },
         orderBy: { updatedAt: "desc" }, take: 20,
-        select: { id: true, channel: true, status: true, failureReason: true, lastError: true, updatedAt: true, socialContentId: true },
+        select: { id: true, channel: true, status: true, failureReason: true, lastError: true, updatedAt: true, socialContentId: true, socialContent: { select: { title: true, body: true } } },
       }),
       prisma.editorialPlanItem.findMany({
         where: { tenantId, siteId, channel: { in: [...SOCIAL_CHANNELS] }, status: "review_required" },
@@ -156,15 +156,15 @@ export function registerSocialInsightRoutes(fastify: FastifyInstance) {
       ...posts.map((post) => ({ kind: "post" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, scheduledFor: post.scheduledFor, title: post.socialContent?.title || post.socialContent?.body.slice(0, 80) || "", status: post.status })),
       ...items.map((item) => ({ kind: "plan_item" as const, id: item.id, socialContentId: null, channel: item.channel, scheduledFor: item.scheduledFor, title: item.title, status: item.status })),
     ].sort((a, b) => (a.scheduledFor?.getTime() ?? 0) - (b.scheduledFor?.getTime() ?? 0)).slice(0, 10);
-    const attention: Array<{ kind: "publication" | "post" | "plan_item"; id: string; socialContentId: string | null; channel: string; reason: string; detail: string | null; at: Date | null }> = [
-      ...blocked.map((post) => ({ kind: "publication" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, reason: post.failureReason ?? post.status, detail: post.lastError, at: post.updatedAt })),
+    const attention: Array<{ kind: "publication" | "post" | "plan_item"; id: string; socialContentId: string | null; channel: string; reason: string; detail: string | null; title: string; at: Date | null }> = [
+      ...blocked.map((post) => ({ kind: "publication" as const, id: post.id, socialContentId: post.socialContentId, channel: post.channel, reason: post.failureReason ?? post.status, detail: post.lastError, title: post.socialContent?.title || post.socialContent?.body.slice(0, 80) || "", at: post.updatedAt })),
     ];
     // A post is listed once: by its failed publication first, then as a draft or failed writing, and its plan item last.
     const seen = new Set(attention.map((entry) => entry.socialContentId));
-    const writing = (reason: string) => (row: (typeof draftPosts)[number]) => seen.has(row.id) ? [] : (seen.add(row.id), [{ kind: "post" as const, id: row.id, socialContentId: row.id, channel: row.channel, reason, detail: row.title || row.body.slice(0, 80), at: row.updatedAt }]);
+    const writing = (reason: string) => (row: (typeof draftPosts)[number]) => seen.has(row.id) ? [] : (seen.add(row.id), [{ kind: "post" as const, id: row.id, socialContentId: row.id, channel: row.channel, reason, detail: row.title || row.body.slice(0, 80), title: row.title || row.body.slice(0, 80), at: row.updatedAt }]);
     attention.push(...draftPosts.flatMap(writing("draft_review")), ...failedWrites.flatMap(writing("generation_failed")));
     attention.push(...review.filter((item) => !item.socialContent || !seen.has(item.socialContent.id))
-      .map((item) => ({ kind: "plan_item" as const, id: item.id, socialContentId: null, channel: item.channel, reason: "review_required", detail: item.title, at: item.scheduledFor })));
+      .map((item) => ({ kind: "plan_item" as const, id: item.id, socialContentId: null, channel: item.channel, reason: "review_required", detail: item.title, title: item.title, at: item.scheduledFor })));
     return reply.send({
       policy,
       next,

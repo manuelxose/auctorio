@@ -130,10 +130,16 @@ test('create a post with no article and see why it is blocked', async ({ browser
 
     // Whatever the writer does next, a new post is not approved yet, so something always stops it.
     await expect(page).toHaveURL(new RegExp(`post=${postId}`));
-    await expect(page.getByRole('heading', { name: 'Qué la frena' })).toBeVisible();
     const { blockers } = await json<{ blockers: Array<{ code: string; message: string }> }>(context.request, `/social/${postId}/blockers`);
     expect(blockers.length).toBeGreaterThan(0);
-    await expect(page.getByText(blockers[0].message).first()).toBeVisible();
+    // Approval is shown next to the Aprobar button, so the list under the actions leaves it out.
+    const shown = blockers.filter((item) => item.code !== 'awaiting_approval');
+    if (shown.length) {
+      await expect(page.getByRole('heading', { name: 'Qué la frena' })).toBeVisible();
+      await expect(page.getByText(shown[0].message).first()).toBeVisible();
+    } else {
+      await expect(page.getByRole('button', { name: 'Aprobar' })).toBeVisible();
+    }
   } finally {
     if (postId) await context.request.delete(`${API}/social/${postId}`);
   }

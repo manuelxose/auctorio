@@ -30,18 +30,8 @@ import {
   template: `
     <div class="au-page">
       <app-social-nav />
-      <header class="cal__head">
-        <h2 class="au-panel__title">{{ 'Calendario' | t }}</h2>
-        @if (canManage()) {
-          <div class="cal__actions">
-            <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy() || !siteId()" (click)="plan()">{{ 'Planificar ahora' | t }}</button>
-            <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!siteId()" (click)="creating.set(true)">{{ 'Nueva publicación' | t }}</button>
-          </div>
-        }
-      </header>
-      @if (canManage()) {
-        <p class="au-hint">{{ 'Planificar ahora reparte los huecos de los próximos días. No usa IA ni tiene coste: el texto se escribe después.' | t }}</p>
-      } @else {
+      <h2 class="visually-hidden">{{ 'Calendario' | t }}</h2>
+      @if (!canManage()) {
         <p class="au-hint">{{ 'Puedes ver el calendario. Para planificar o crear publicaciones necesitas permiso para gestionar proyectos.' | t }}</p>
       }
 
@@ -50,21 +40,29 @@ import {
       } @else {
         <div class="cal__bar">
           <app-social-channel-picker [channel]="channel()" [all]="true" />
+          @if (canManage()) {
+            <div class="cal__actions">
+              <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy() || !siteId()" (click)="plan()">{{ 'Planificar ahora' | t }}</button>
+              <button class="au-btn au-btn--primary au-btn--sm" type="button" [disabled]="!siteId()" (click)="creating.set(true)">{{ 'Nueva publicación' | t }}</button>
+            </div>
+          }
+        </div>
+        <div class="cal__bar">
           <div class="cal__nav">
-            <div role="group" [attr.aria-label]="'Vista del calendario' | t" class="cal__views">
-              <button class="au-btn au-btn--sm" type="button" [class.au-btn--secondary]="view() === 'week'" [class.au-btn--ghost]="view() !== 'week'" [attr.aria-pressed]="view() === 'week'" (click)="view.set('week')">{{ 'Semana' | t }}</button>
-              <button class="au-btn au-btn--sm" type="button" [class.au-btn--secondary]="view() === 'month'" [class.au-btn--ghost]="view() !== 'month'" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">{{ 'Mes' | t }}</button>
+            <div role="group" [attr.aria-label]="'Vista del calendario' | t" class="au-tabs au-tabs--sub">
+              <button class="au-tab" type="button" [class.is-active]="view() === 'week'" [attr.aria-pressed]="view() === 'week'" (click)="view.set('week')">{{ 'Semana' | t }}</button>
+              <button class="au-tab" type="button" [class.is-active]="view() === 'month'" [attr.aria-pressed]="view() === 'month'" (click)="view.set('month')">{{ 'Mes' | t }}</button>
             </div>
             <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="move(-1)">{{ 'Anterior' | t }}</button>
             <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="today()">{{ 'Hoy' | t }}</button>
             <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="move(1)">{{ 'Siguiente' | t }}</button>
             <strong class="cal__range" aria-live="polite">{{ rangeLabel() }}</strong>
           </div>
+          <p class="au-hint cal__zone">
+            {{ 'Horas de tu sitio:' | t }} {{ timeZone() }} ·
+            <a routerLink="/studio/calendar">{{ 'Ver el calendario general' | t }}</a>
+          </p>
         </div>
-        <p class="au-hint">
-          {{ 'Horas de tu sitio:' | t }} {{ timeZone() }} ·
-          <a routerLink="/studio/calendar">{{ 'Ver el calendario general' | t }}</a>
-        </p>
 
         @if (error()) {
           <div class="au-banner au-banner--error" role="alert">
@@ -75,7 +73,7 @@ import {
           <p class="au-hint" role="status">{{ 'Cargando el calendario…' | t }}</p>
         } @else {
           @if (!hasEntries()) {
-            <app-empty-state icon="calendar" title="No hay publicaciones en estas fechas" text="Cuando haya huecos planificados o publicaciones, aparecerán aquí." />
+            <p class="au-hint cal__empty">{{ 'No hay publicaciones en estas fechas.' | t }} {{ canManage() ? ('«Planificar ahora» reparte los huecos de los próximos días sin usar IA.' | t) : '' }}</p>
           }
           <div class="cal" [class.cal--month]="view() === 'month'" [attr.aria-label]="'Calendario de redes' | t" role="list">
             @for (day of days(); track day.date) {
@@ -117,9 +115,10 @@ import {
     }
   `,
   styles: [`
-    .cal__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
     .cal__actions, .cal__nav, .cal__views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .cal__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+    .cal__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+    .cal__zone { margin: 0; }
+    .cal__nav { row-gap: 4px; }
     .cal__range { font-weight: 500; }
     .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--au-border); border-left: 1px solid var(--au-border); }
     .cal__day { min-width: 0; min-height: 96px; padding: 8px; border-right: 1px solid var(--au-border); border-bottom: 1px solid var(--au-border); }
@@ -137,6 +136,8 @@ import {
     .cal__slot { color: var(--au-muted); font-size: var(--au-fs-caption); }
     .cal__slot summary { cursor: pointer; }
     .cal__slot p { margin: 4px 0 0; }
+    .cal__empty { margin: 0 0 8px; }
+    @media (max-width: 600px) { .cal__nav > .au-tabs { flex: 1 0 100%; } }
     @media (max-width: 900px) {
       .cal { grid-template-columns: minmax(0, 1fr); }
       .cal__day--empty { display: none; }

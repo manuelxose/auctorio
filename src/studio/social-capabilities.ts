@@ -106,6 +106,10 @@ export function supportsFormat(platform: SocialChannel, provider: string | null,
   return operation !== null && getPlatformCapabilities(platform, provider).operations[operation] === "supported";
 }
 
+/** Without an account there is no provider to ask: the format is only unsupported when no provider could publish it. */
+export const supportsFormatWithAnyProvider = (platform: SocialChannel, contentType: SocialContentType): boolean =>
+  (["direct", "ayrshare", "legacy"] as const).some((provider) => supportsFormat(platform, provider, contentType));
+
 /** What a publish payload asks the network to do. */
 export function publishOperation(input: { mediaType: "text" | "photo" | "carousel" | "story"; mediaUrls?: string[]; imageUrls?: string[]; thread?: unknown[] }): PlatformOperation {
   if (input.mediaType === "story" || input.mediaType === "carousel") return input.mediaType;

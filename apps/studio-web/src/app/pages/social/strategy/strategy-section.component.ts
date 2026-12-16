@@ -93,7 +93,8 @@ export class StrategySectionComponent {
                     (change)="write(field, $any($event.target).value === '' ? null : +$any($event.target).value)" />
                 }
                 @case ('text') {
-                  <input class="au-input" [id]="uid() + field.key" [value]="read(field) ?? ''" [disabled]="readOnly()" (change)="write(field, $any($event.target).value)" />
+                  <input class="au-input" [id]="uid() + field.key" [value]="read(field) ?? ''" [disabled]="readOnly()" [attr.list]="field.key === 'timezone' ? uid() + 'zones' : null" (change)="write(field, $any($event.target).value)" />
+                  @if (field.key === 'timezone') { <datalist [id]="uid() + 'zones'">@for (zone of zones; track zone) { <option [value]="zone"></option> }</datalist> }
                 }
                 @default {
                   <input class="au-input" type="number" [attr.min]="field.min" [attr.max]="field.max" [attr.step]="field.step ?? 1" [id]="uid() + field.key" [value]="read(field) ?? ''" [disabled]="readOnly()"
@@ -108,8 +109,8 @@ export class StrategySectionComponent {
     </div>
   `,
   styles: [`
-    .sf { display: grid; gap: var(--au-s3, 12px); max-width: 560px; }
-    .sf__days { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    .sf { display: grid; gap: var(--au-s3, 12px); max-width: 720px; }
+    .sf__days { display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .sf__err { color: var(--au-danger); margin: 0; }
     .is-bad .au-input, .is-bad .au-textarea, .is-bad .au-select { border-color: var(--au-danger); }
   `],
@@ -123,6 +124,8 @@ export class StrategyFieldsComponent {
   readonly issue = input<StrategyIssue | null>(null);
   readonly valueChange = output<unknown>();
   readonly days = WEEK_DAYS;
+  /** Valid IANA zones for the browser; an empty list just means no suggestions. */
+  readonly zones: readonly string[] = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.('timeZone') ?? [];
   readonly lines = parseLines;
 
   read = (field: Field): unknown => (field.key ? (this.value() as Record<string, unknown>)[field.key] : this.value());

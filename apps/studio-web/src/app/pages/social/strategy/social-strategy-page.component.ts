@@ -36,8 +36,8 @@ const LEVELS: readonly StrategyLevelName[] = ['site', 'channel', 'campaign', 'te
   template: `
     <div class="au-page">
       <app-social-nav />
-      <h2 class="au-panel__title">{{ 'Estrategia' | t }}</h2>
-      <p class="au-muted">{{ 'Qué publicar, para quién, con qué tono y cada cuánto. La automatización de cada red usa esto para planificar y escribir.' | t }}</p>
+      <h2 class="visually-hidden">{{ 'Estrategia' | t }}</h2>
+      <p class="au-muted" style="margin-bottom: 12px">{{ 'Qué publicar, para quién, con qué tono y cada cuánto. La automatización de cada red usa esto para planificar y escribir.' | t }}</p>
 
       @if (!siteId()) {
         <app-empty-state icon="inbox" [title]="'Elige un sitio para ver su estrategia' | t" />
@@ -45,7 +45,7 @@ const LEVELS: readonly StrategyLevelName[] = ['site', 'channel', 'campaign', 'te
         @if (!canManage()) {
           <div class="au-banner au-banner--info" role="status">{{ 'Puedes ver la estrategia, pero para cambiarla necesitas el permiso de gestión de proyectos.' | t }}</div>
         }
-        <nav class="au-tabs" [attr.aria-label]="'Vistas de la estrategia' | t">
+        <nav class="au-tabs au-tabs--sub" [attr.aria-label]="'Vistas de la estrategia' | t">
           @for (item of tabs; track item[0]) {
             <button type="button" class="au-tab" [class.is-active]="tab() === item[0]" [attr.aria-current]="tab() === item[0] ? 'page' : null" (click)="setTab(item[0])">{{ item[1] | t }}</button>
           }
@@ -109,14 +109,14 @@ const LEVELS: readonly StrategyLevelName[] = ['site', 'channel', 'campaign', 'te
               <app-strategy-editor [config]="merged()" [provenance]="current.effective.provenance" [draft]="draft()" [issue]="issue()" [resets]="resets()" [readOnly]="!canEdit()"
                 (edit)="onEdit($event)" (resetSection)="onReset($event)" (undoReset)="onUndo($event)" />
 
-              @if (canEdit()) {
+              @if (canEdit() && (dirty() || saving())) {
                 <div class="ss-save">
                   <div class="au-field">
                     <label class="au-field__label" for="st-note">{{ 'Nota del cambio (opcional)' | t }}</label>
                     <input id="st-note" class="au-input" maxlength="500" [value]="note()" (input)="note.set($any($event.target).value)" />
                   </div>
-                  <button type="button" class="au-btn au-btn--primary" [disabled]="!dirty() || saving()" (click)="save()">{{ (saving() ? 'Guardando…' : 'Guardar estrategia') | t }}</button>
-                  <button type="button" class="au-btn au-btn--ghost" [disabled]="!dirty() || saving()" (click)="discard()">{{ 'Descartar cambios' | t }}</button>
+                  <button type="button" class="au-btn au-btn--primary" [disabled]="saving()" (click)="save()">{{ (saving() ? 'Guardando…' : 'Guardar estrategia') | t }}</button>
+                  <button type="button" class="au-btn au-btn--ghost" [disabled]="saving()" (click)="discard()">{{ 'Descartar cambios' | t }}</button>
                 </div>
               }
             }
@@ -154,6 +154,8 @@ const LEVELS: readonly StrategyLevelName[] = ['site', 'channel', 'campaign', 'te
     .ss-template > .au-field { flex: 1 1 240px; max-width: 360px; }
     .ss-save { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: var(--au-s4, 20px); padding: var(--au-s3, 12px) 0; background: var(--au-surface); border-top: 1px solid var(--au-border); }
     .ss-save > .au-field { flex: 1 1 240px; max-width: 420px; }
+    /* The bar floats over the end of the page: fields scrolled into view stop above it. */
+    :host ::ng-deep :is(input, select, textarea, button, summary) { scroll-margin-bottom: 180px; }
   `],
 })
 export class SocialStrategyPageComponent {

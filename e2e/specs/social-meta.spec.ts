@@ -14,10 +14,10 @@ test('social studio: save settings, switch to X and approve an Instagram draft',
   expect((await context.request.post('/studio/api/auth/login/password', { data: { email: EMAIL, password: PASSWORD } })).status()).toBe(200);
   const page = await context.newPage();
   await page.goto('/studio/settings/social', { waitUntil: 'networkidle' });
-  // The work mode moved to Redes > Automatización; this page keeps schedule, content and style.
+  // The work mode moved to Redes > Automatización; this page keeps content and style (the schedule is in Estrategia).
   await expect(page.getByRole('heading', { name: 'Redes', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ajustes de redes', level: 2 })).toBeVisible();
-  await page.getByLabel('Hora', { exact: true }).selectOption('18:30');
+  await page.getByLabel('Estilo de imagen', { exact: true }).selectOption('sketch');
   const saved = page.waitForResponse((r) => r.url().includes('/social-settings') && r.request().method() === 'PUT');
   await page.getByRole('button', { name: 'Guardar ajustes' }).click();
   expect((await saved).status()).toBe(200);

@@ -376,7 +376,7 @@ export type OverviewNext = {
 /** `reason` is a raw code (failure reason, "ready", "review_required", "draft_review", "generation_failed"): map it, do not print it. */
 export type OverviewAttention = {
   kind: 'publication' | 'post' | 'plan_item'; id: string; socialContentId: string | null; channel: SocialChannel;
-  reason: string; detail?: string | null; at: string | null;
+  reason: string; detail?: string | null; /** Title or first words of the post (empty for none). */ title?: string; at: string | null;
 };
 /** GET /sites/:id/social/overview. A null limit means no limit of its own. */
 export type SocialOverview = {

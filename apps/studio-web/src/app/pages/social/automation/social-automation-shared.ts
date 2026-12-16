@@ -1,6 +1,6 @@
 import type { ConfirmService } from '../../../services/confirm.service';
 import { apiErrorMessage } from '../../../services/api-error';
-import type { ChannelMode, EffectiveChannelPolicy } from '../../../models/social-engine.models';
+import type { BlockerCode, ChannelMode, EffectiveChannelPolicy, SocialBlocker } from '../../../models/social-engine.models';
 
 /** Every mode a channel can be set to, in the order shown. */
 export const MODE_OPTIONS: readonly ChannelMode[] = ['inherit', 'disabled', 'manual', 'assisted', 'autopilot'];
@@ -26,4 +26,16 @@ export function channelState(channel: EffectiveChannelPolicy): string {
   if (channel.publicationAuthorized && channel.effectiveMode === 'autopilot') return 'Publica sola, sin revisión.';
   if (channel.publicationAuthorized && channel.effectiveMode === 'assisted') return 'Publica lo que tú apruebes.';
   return 'No publica por su cuenta.';
+}
+
+/** The page already says these two once (review banner, pause line), so no channel repeats them. */
+const SAID_ONCE: readonly BlockerCode[] = ['policy_review_pending', 'global_paused'];
+
+/** Causes every network has, to show once above the networks; `own` is what is left for one network. */
+export function splitBlockers(channels: readonly EffectiveChannelPolicy[]): { shared: SocialBlocker[]; own: (channel: EffectiveChannelPolicy) => SocialBlocker[] } {
+  const common = new Set((channels[0]?.blockers ?? []).map((item) => item.code).filter((code) => channels.every((c) => c.blockers.some((item) => item.code === code))));
+  return {
+    shared: (channels[0]?.blockers ?? []).filter((item) => common.has(item.code) && !SAID_ONCE.includes(item.code)),
+    own: (channel) => channel.blockers.filter((item) => !common.has(item.code) && !SAID_ONCE.includes(item.code)),
+  };
 }

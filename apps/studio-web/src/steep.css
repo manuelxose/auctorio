@@ -547,10 +547,18 @@ html[data-theme='dark'] .au-channel--x { background: var(--au-text); color: var(
 .au-app .au-panel .au-table:not(.au-table-wrap .au-table) { border: 1px solid var(--au-border); border-collapse: separate; border-spacing: 0; border-radius: var(--au-r-md); overflow: hidden; background: var(--au-surface-solid); }
 /* Tabs and segmented controls: pills; the selected one in ink, like the filter strips */
 .au-app .au-tabs { gap: 4px; border: 0; }
-.au-app .au-tab { height: 32px; margin: 0; padding: 0 14px; border: 1px solid transparent; border-radius: var(--au-r-full); background: none; color: var(--au-muted); font-weight: 400; }
+.au-app .au-tab { display: inline-flex; align-items: center; height: 32px; margin: 0; padding: 0 14px; border: 1px solid transparent; border-radius: var(--au-r-full); background: none; color: var(--au-muted); font-weight: 400; }
 .au-app .au-tab:hover { background: var(--au-surface-2); color: var(--au-text); }
 .au-app .au-tab.is-active { background: var(--au-text); border-color: var(--au-text); color: var(--au-bg); }
 .au-app .au-tab.is-active .au-tab__count { background: rgba(255, 255, 255, 0.18); color: inherit; }
+/* Second-level tabs (channel picker, strategy sub-tabs, week or month): plain text, underline on the active one */
+.au-app .au-tabs.au-tabs--sub { gap: 20px; border-bottom: 1px solid var(--au-border); }
+.au-app .au-tabs--sub .au-tab { height: 30px; padding: 0 2px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
+.au-app .au-tabs--sub .au-tab:hover { background: none; color: var(--au-text); }
+.au-app .au-tabs--sub .au-tab.is-active { background: none; color: var(--au-text); border-bottom-color: var(--au-text); }
+/* A link inside a sentence looks like a link (the product's .au-link look) */
+.au-app :is(p, li, dd, summary, .au-hint, .au-muted) a:not([class]) { color: var(--au-brand); font-weight: 550; text-decoration: none; cursor: pointer; }
+.au-app :is(p, li, dd, summary, .au-hint, .au-muted) a:not([class]):hover { text-decoration: underline; }
 .au-app :is(.au-segmented, .au-segment) { padding: 3px; border: 1px solid var(--au-border); border-radius: var(--au-r-full); background: none; }
 .au-app :is(.au-segmented__item, .au-segment__item) { border-radius: var(--au-r-full); font-weight: 400; }
 .au-app :is(.au-segmented__item, .au-segment__item).is-active { background: var(--au-text); border-color: var(--au-text); color: var(--au-bg); box-shadow: none; }

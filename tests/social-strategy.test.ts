@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { getPrismaClient } from "../src/infrastructure/db/prisma";
 import { sha256 } from "../src/shared/utils/hash";
 import {
-  SOCIAL_STRATEGY_DEFAULTS, STRATEGY_TEMPLATES, cascadeStrategy, createCampaign, deleteCampaign, getCampaign, getStrategyLevel, listActiveCampaigns, listCampaigns,
+  SOCIAL_STRATEGY_DEFAULTS, STRATEGY_TEMPLATES, editorialPatch, cascadeStrategy, createCampaign, deleteCampaign, getCampaign, getStrategyLevel, listActiveCampaigns, listCampaigns,
   listStrategyVersions, resolveSocialStrategy, restoreStrategyVersion, saveStrategyLevel, updateCampaign, validateCampaignMeta, validateStrategyPatch, expectedMetricFor,
 } from "../src/studio/social-strategy";
 import type { SocialStrategyPatch } from "../src/studio/social-types";
@@ -76,6 +76,20 @@ test("a patch with a bad value is refused with the path of the problem", () => {
   for (const [patch, path] of cases) {
     assert.throws(() => validateStrategyPatch(patch), new RegExp(`^Error: invalid_strategy: ${path.replace(/[[\].]/g, "\\$&")}$`), path);
   }
+});
+
+test("inherited pillars and voice leave out the site analysis notes", () => {
+  const base = { primaryAudience: "", languages: [], markets: [], excludedTopics: [], editorialRestrictions: [] };
+  const patch = editorialPatch({
+    ...base, writingStyle: "Tone: informative; typical length ~800 words",
+    pillars: [
+      { name: "Cine", description: "15 indexed page(s) in this cluster.", subtopics: ["estrenos"], keywords: [], weight: 1, included: true },
+      { name: "Series", description: "Lo que ver esta semana.", subtopics: [], keywords: [], weight: 1, included: true },
+    ],
+  } as unknown as Parameters<typeof editorialPatch>[0]);
+  assert.equal(patch.pillars?.[0].description, undefined);
+  assert.equal(patch.pillars?.[1].description, "Lo que ver esta semana.");
+  assert.equal(patch.voice, undefined);
 });
 
 test("a section is completed from the defaults and users can add their own ids", () => {

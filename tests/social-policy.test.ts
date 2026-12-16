@@ -181,6 +181,21 @@ async function remove({ tenantId }: Fixture) {
   await prisma.tenant.deleteMany({ where: { id: tenantId } });
 }
 
+test("with no account, a post is only capability_unsupported when no provider could publish its format", async () => {
+  const fixture = await createFixture({ mode: "assisted" });
+  try {
+    await prisma.publication.update({ where: { id: fixture.publicationId }, data: { accountId: null } });
+    await prisma.publishingAccount.delete({ where: { id: fixture.accountId } });
+    const missing = (await getPostBlockers(fixture.publicationId)).map((item) => item.code);
+    assert.ok(missing.includes("account_missing"));
+    assert.ok(!missing.includes("capability_unsupported"), "an Instagram caption can be published by some provider");
+    await prisma.socialContent.update({ where: { id: fixture.socialId }, data: { contentType: "x_thread" } });
+    assert.ok((await getPostBlockers(fixture.publicationId)).some((item) => item.code === "capability_unsupported"), "no provider sends an X thread to Instagram");
+  } finally {
+    await remove(fixture);
+  }
+});
+
 test("a mode change while the post waits changes what the gate says", async () => {
   const fixture = await createFixture({ mode: "assisted" });
   try {

@@ -44,7 +44,7 @@ import { httpMessage } from './social-automation-shared';
             <button type="button" class="au-btn au-btn--ghost" (click)="open.set(false)">{{ 'Cancelar' | t }}</button>
           </div>
         } @else {
-          <button type="button" class="au-btn" [class.au-btn--danger-ghost]="!stop().active" (click)="open.set(true)">
+          <button type="button" class="au-btn au-btn--secondary" [class.au-btn--danger-ghost]="!stop().active" (click)="open.set(true)">
             {{ (stop().active ? 'Levantar la parada' : 'Activar la parada de emergencia') | t }}
           </button>
         }
@@ -52,8 +52,9 @@ import { httpMessage } from './social-automation-shared';
     </section>
   `,
   styles: [`
-    .stop { border-top: 1px solid var(--au-border); padding-top: var(--au-s3, 12px); margin-top: var(--au-s4, 16px); }
-    .stop__title { margin: 0 0 4px; font-size: var(--au-fs-card); font-weight: 600; }
+    .stop { border-top: 1px solid var(--au-border); padding-top: var(--au-s4, 16px); margin-top: var(--au-s5, 24px); }
+    .stop__title { margin: 0 0 var(--au-s3, 12px); font-size: var(--au-fs-card); font-weight: 600; }
+    .stop > button { margin-top: 8px; }
     .stop__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   `],
 })

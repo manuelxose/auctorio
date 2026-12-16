@@ -15,7 +15,7 @@ import { CHANNEL_LABELS } from './social-labels';
   imports: [RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="au-tabs" [attr.aria-label]="'Red social' | t">
+    <nav class="au-tabs au-tabs--sub" [attr.aria-label]="'Red social' | t">
       @if (all()) {
         <a class="au-tab" routerLink="." [queryParams]="params(null)" queryParamsHandling="merge"
           [class.is-active]="!channel()" [attr.aria-current]="!channel() ? 'page' : null">{{ 'Todas' | t }}</a>

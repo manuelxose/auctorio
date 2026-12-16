@@ -7,7 +7,7 @@ import { recordDecision } from "./social-decisions";
 import { normalizeAutomationMode } from "./automation-mode";
 import { localDateInZone, nextLocalDate, zonedTimeToUtc } from "./plan-slots";
 import { checkSocialBudget } from "./social-budget";
-import { supportsFormat } from "./social-capabilities";
+import { supportsFormat, supportsFormatWithAnyProvider } from "./social-capabilities";
 import { computeConnectionState } from "./social-connections";
 import type { SocialConnectionState } from "./social-provider";
 import { assertSite, resolveSocialStrategy } from "./social-strategy";
@@ -233,7 +233,7 @@ async function loadAndResolve(
     channelModes: parseChannelModes(settings?.channelModes),
     reviewPending: settings?.policyReviewPending ?? false,
     account: picked ? toPolicyAccount(picked) : null,
-    capabilityAvailable: opts.contentType ? supportsFormat(channel, provider, opts.contentType) : true,
+    capabilityAvailable: opts.contentType ? (picked ? supportsFormat(channel, provider, opts.contentType) : supportsFormatWithAnyProvider(channel, opts.contentType)) : true,
     workerHealthy: await workerIsHealthy(),
     counts: { channelToday, allToday, allLastHour },
     strategyMaxPerDay: strategy.config.cadence.maxPerDay,

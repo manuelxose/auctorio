@@ -3,15 +3,15 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { BlockerListComponent } from '../../../components/social/blocker-list.component';
 import { ChannelModeBadgeComponent } from '../../../components/social/channel-mode-badge.component';
-import { CHANNEL_LABELS } from '../../../components/social/social-labels';
+import { CHANNEL_LABELS, MODE_HINTS, blockerFix, groupBlockers, type BlockerFix } from '../../../components/social/social-labels';
 import { SocialNavComponent } from '../../../components/social/social-nav.component';
-import type { SocialOverview } from '../../../models/social-engine.models';
+import type { EffectiveChannelPolicy, SocialBlocker, SocialOverview } from '../../../models/social-engine.models';
 import { AppContextService } from '../../../services/app-context.service';
 import { SocialEngineApiService } from '../../../services/social-engine-api.service';
 import { TPipe } from '../../../services/studio-i18n.service';
 import { SocialEmergencyStopComponent } from '../automation/social-emergency-stop.component';
 import { SocialMigrationComponent } from '../automation/social-migration.component';
-import { channelState, httpMessage } from '../automation/social-automation-shared';
+import { channelState, httpMessage, splitBlockers } from '../automation/social-automation-shared';
 
 /** `reason` of an attention item is a raw code: this is what to tell the person instead. */
 const ATTENTION_LABELS: Record<string, string> = {
@@ -41,7 +41,7 @@ export const attentionLabel = (reason: string): string => ATTENTION_LABELS[reaso
   template: `
     <div class="au-page">
       <app-social-nav />
-      <h2 class="au-panel__title">{{ 'Resumen' | t }}</h2>
+      <h2 class="visually-hidden">{{ 'Resumen' | t }}</h2>
       @if (!siteId()) {
         <p class="au-empty-note">{{ 'Elige un sitio para ver el resumen de sus redes.' | t }}</p>
       } @else if (error()) {
@@ -74,15 +74,20 @@ export const attentionLabel = (reason: string): string => ATTENTION_LABELS[reaso
 
         <section class="ov__sec" [attr.aria-label]="'Tus redes' | t">
           <h3 class="ov__h">{{ 'Tus redes' | t }}</h3>
+          @if (split().shared.length) { <div class="ov__shared"><app-blocker-list [blockers]="split().shared" /></div> }
           @for (c of o.policy.channels; track c.channel) {
+            @let own = split().own(c);
             <article class="ov__ch">
               <header class="ov__chhead">
                 <h4 class="ov__chname">{{ labels[c.channel] | t }}</h4>
                 <app-channel-mode-badge [mode]="c.effectiveMode" [inherited]="c.source === 'global'" />
                 <span class="au-muted">{{ c.account ? c.account.displayName : ('Sin cuenta conectada' | t) }}</span>
               </header>
-              <p>{{ stateOf(c) | t }}</p>
-              @if (c.blockers.length) { <app-blocker-list [blockers]="c.blockers" /> }
+              <p class="ov__state">{{ sentence(c) | t }}</p>
+              <a class="au-btn au-btn--secondary au-btn--sm ov__next" [routerLink]="nextStep(own).path">{{ nextStep(own).label | t }}</a>
+              @if (own.length > 1) {
+                <details class="ov__more"><summary>{{ 'Ver todas las causas' | t }}</summary><app-blocker-list [blockers]="own" /></details>
+              }
             </article>
           }
         </section>
@@ -92,16 +97,16 @@ export const attentionLabel = (reason: string): string => ATTENTION_LABELS[reaso
           @if (o.attention.length || proposals() > 0) {
             @if (o.pendingPosts.drafts > 0) {
               <p>
-                {{ (o.pendingPosts.drafts === 1 ? 'Hay una publicación escrita que espera tu aprobación.' : 'Hay publicaciones escritas que esperan tu aprobación:') | t }}
-                @if (o.pendingPosts.drafts > 1) { <strong>{{ o.pendingPosts.drafts }}</strong> }
+                {{ (o.pendingPosts.drafts === 1 ? 'Hay una publicación escrita que espera tu aprobación.' : 'Hay {n} publicaciones escritas que esperan tu aprobación.') | t: { n: o.pendingPosts.drafts } }}
                 <a routerLink="/studio/social" [queryParams]="{ tab: pendingTab(), view: 'drafts' }">{{ 'Verlas' | t }}</a>
               </p>
             }
             <ul class="ov__list">
               @for (item of o.attention; track item.id) {
                 <li>
-                  <strong>{{ labels[item.channel] | t }}</strong> {{ reason(item.reason) | t }}
-                  @if (item.kind === 'plan_item' && item.detail) { <span class="au-muted">{{ item.detail }}</span> }
+                  <strong>{{ item.title || ('Sin título' | t) }}</strong>
+                  <span class="au-muted">{{ labels[item.channel] | t }}@if (item.reason !== 'draft_review') { · {{ reason(item.reason) | t }} }</span>
+                  @if (item.kind === 'plan_item' && item.detail && item.detail !== item.title) { <span class="au-muted">{{ item.detail }}</span> }
                   <a [routerLink]="item.socialContentId ? '/studio/social' : '/studio/social/calendar'" [queryParams]="item.socialContentId ? { tab: item.channel, post: item.socialContentId } : null">{{ 'Abrir' | t }}</a>
                 </li>
               }
@@ -157,13 +162,21 @@ export const attentionLabel = (reason: string): string => ATTENTION_LABELS[reaso
     </div>
   `,
   styles: [`
-    .ov__sec { border-top: 1px solid var(--au-border); padding-top: var(--au-s3, 12px); margin-top: var(--au-s4, 16px); }
-    .ov__h { margin: 0 0 6px; font-size: var(--au-fs-card); font-weight: 600; }
-    .ov__ch { padding: 8px 0; border-top: 1px solid var(--au-border); }
+    :host .au-banner { margin-bottom: var(--au-s4, 16px); }
+    .ov__sec { border-top: 1px solid var(--au-border); padding-top: var(--au-s4, 16px); margin-top: var(--au-s5, 24px); }
+    .ov__h { margin: 0 0 var(--au-s3, 12px); font-size: var(--au-fs-card); font-weight: 600; }
+    .ov__shared { margin-bottom: var(--au-s3, 12px); }
+    .ov__ch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--au-border); }
     .ov__ch:first-of-type { border-top: 0; }
     .ov__chhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .ov__chname { margin: 0; font-size: var(--au-fs-body); font-weight: 600; }
-    .ov__list, .ov__steps { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+    .ov__state { margin: 0; grid-column: 1; }
+    .ov__next { grid-column: 2; grid-row: 1 / span 2; }
+    .ov__more { grid-column: 1 / -1; }
+    .ov__more summary { cursor: pointer; color: var(--au-muted); font-size: var(--au-fs-body-sm); }
+    .ov__list, .ov__steps { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+    .ov__list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+    @media (max-width: 600px) { .ov__ch { grid-template-columns: minmax(0, 1fr); } .ov__next { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 6px; } }
   `],
 })
 export class SocialOverviewPageComponent {
@@ -180,7 +193,13 @@ export class SocialOverviewPageComponent {
 
   readonly labels = CHANNEL_LABELS;
   readonly statuses = STATUS_LABELS;
-  readonly stateOf = channelState;
+  /** Causes every network shares, shown once; each network keeps its own. */
+  readonly split = computed(() => splitBlockers(this.overview()?.policy.channels ?? []));
+  /** What the network does; when the only problem is shared (no account anywhere) say what its mode means instead of repeating it. */
+  readonly sentence = (c: EffectiveChannelPolicy): string =>
+    !c.accountConnected && this.split().shared.some((item) => item.code === 'account_missing') ? MODE_HINTS[c.effectiveMode] : channelState(c);
+  /** The one next step of a network: the fix of its most serious own cause, or its mode. */
+  readonly nextStep = (own: readonly SocialBlocker[]): BlockerFix => groupBlockers(own).flatMap((group) => group.items).map(blockerFix).find((fix) => fix) ?? { label: 'Cambiar el modo', path: '/studio/social/automation' };
   readonly reason = attentionLabel;
   /** The posts page tab of the first post waiting for approval. */
   readonly pendingTab = computed(() => this.overview()?.attention.find((item) => item.kind === 'post' && item.reason === 'draft_review')?.channel ?? 'instagram');

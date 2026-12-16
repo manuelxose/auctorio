@@ -365,6 +365,9 @@ export function cascadeStrategy(layers: StrategyLayer[]): ResolvedSocialStrategy
 
 const slug = (value: string) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
+/** Notes the site analysis writes in English for itself ("15 indexed page(s)...", "Tone: ..."); a person should not inherit them as text. */
+const INTERNAL_NOTE = /^tone:|typical length ~|indexed page\(s\)/i;
+
 /** The site's approved editorial strategy, as the sections of social strategy it answers. */
 export function editorialPatch(approved: StrategyConfig | null): SocialStrategyPatch {
   if (!approved) return {};
@@ -381,7 +384,7 @@ export function editorialPatch(approved: StrategyConfig | null): SocialStrategyP
     pillars.push({
       id: pillarId,
       label: clip(pillar.name, 120),
-      ...(pillar.description?.trim() ? { description: clip(pillar.description, 500) } : {}),
+      ...(pillar.description?.trim() && !INTERNAL_NOTE.test(pillar.description.trim()) ? { description: clip(pillar.description, 500) } : {}),
       weight: Number.isFinite(pillar.weight) && pillar.weight > 0 ? pillar.weight : 1,
       topics: pillar.subtopics.map((topic) => clip(topic, 200)).filter(Boolean).slice(0, 50),
     });
@@ -391,7 +394,7 @@ export function editorialPatch(approved: StrategyConfig | null): SocialStrategyP
   if (languages.length) patch.languages = [...new Set(languages)].slice(0, 10);
   if (approved.markets.length) patch.regions = [...new Set(approved.markets.map((entry) => clip(entry, 60)).filter(Boolean))].slice(0, 20);
   if (approved.excludedTopics.length) patch.prohibited = { topics: approved.excludedTopics.map((entry) => clip(entry, 200)).filter(Boolean).slice(0, 100), expressions: [] };
-  if (approved.writingStyle?.trim()) patch.voice = { ...SOCIAL_STRATEGY_DEFAULTS.voice, style: clip(approved.writingStyle, 500) };
+  if (approved.writingStyle?.trim() && !INTERNAL_NOTE.test(approved.writingStyle.trim())) patch.voice = { ...SOCIAL_STRATEGY_DEFAULTS.voice, style: clip(approved.writingStyle, 500) };
   if (approved.editorialRestrictions.length) patch.brandSafety = { rules: approved.editorialRestrictions.map((entry) => clip(entry, 500)).filter(Boolean).slice(0, 30) };
   return patch;
 }

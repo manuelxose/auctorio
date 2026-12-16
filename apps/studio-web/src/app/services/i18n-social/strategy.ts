@@ -273,4 +273,6 @@ export const SOCIAL_STRATEGY_EN: Record<string, string> = {
   'Quién': 'Who',
   'Nota': 'Note',
   'Acciones': 'Actions',
+  'Detalles': 'Details',
+  'Ocultar': 'Hide',
 };

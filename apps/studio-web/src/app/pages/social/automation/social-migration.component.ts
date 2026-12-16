@@ -20,7 +20,7 @@ const WORKFLOW_LABELS: Record<string, string | undefined> = { auto: 'Automático
   imports: [RouterLink, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="au-banner au-banner--warning" role="status">
+    <div class="au-banner au-banner--warning mig__banner" role="status">
       <p class="mig__text">{{ 'Hasta que revises y aceptes cómo quedan tus redes, no se planifica ni se publica nada automáticamente. Lo que pidas tú a mano sigue funcionando.' | t }}</p>
       @if (!preview()) { <a class="au-btn au-btn--secondary au-btn--sm" routerLink="/studio/social/automation">{{ 'Revisar ahora' | t }}</a> }
     </div>
@@ -63,8 +63,10 @@ const WORKFLOW_LABELS: Record<string, string | undefined> = { auto: 'Automático
     }
   `,
   styles: [`
+    :host { display: block; margin-bottom: var(--au-s4, 16px); }
+    .mig__banner { margin-bottom: var(--au-s3, 12px); }
     .mig__text { margin: 0 0 6px; }
-    .mig__caption { text-align: left; font-weight: 600; padding-bottom: 6px; }
+    .mig__caption { text-align: left; font-weight: 600; padding: 14px 14px 8px; }
   `],
 })
 export class SocialMigrationComponent {

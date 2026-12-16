@@ -29,14 +29,13 @@ const STATE_TONES = { unavailable: 'neutral', custom: 'success', default: 'outli
     .pp__row { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; justify-content: space-between; width: 100%; text-align: left; padding: 8px; border: 0; border-top: 1px solid var(--au-border); background: transparent; color: inherit; font: inherit; cursor: pointer; }
     .pp__row:hover { background: var(--au-surface-hover); }
     .pp__row[aria-current='true'] { background: var(--au-surface-selected); }
-    .pp__row small { flex-basis: 100%; color: var(--au-muted); font-size: var(--au-fs-caption); }
     @media (max-width: 800px) { .pp { grid-template-columns: minmax(0, 1fr); } }
   `],
   template: `
     <div class="au-page">
       <app-social-nav />
-      <h2 class="au-panel__title">{{ 'Prompts' | t }}</h2>
-      <p class="au-muted">{{ 'Los textos con los que Auctorio pide cada tarea a la IA. Si no cambias nada, usa los suyos. Puedes escribir los tuyos, probarlos sin coste y publicarlos para que se usen.' | t }}</p>
+      <h2 class="visually-hidden">{{ 'Prompts' | t }}</h2>
+      <p class="au-muted" style="margin-bottom: 16px">{{ 'Los textos con los que Auctorio pide cada tarea a la IA. Las piezas sin etiqueta usan los de Auctorio. Puedes escribir los tuyos, probarlos sin coste y publicarlos para que se usen.' | t }}</p>
 
       @if (!context.can('prompts.manage')) {
         <app-empty-state icon="lock" title="No tienes permiso para ver los prompts" text="Pide a una persona administradora que te dé el permiso de prompts." />
@@ -56,10 +55,9 @@ const STATE_TONES = { unavailable: 'neutral', custom: 'success', default: 'outli
               <section class="pp__group">
                 <h3>{{ group.label | t }}</h3>
                 @for (item of group.items; track item.surface.id) {
-                  <button type="button" class="pp__row" [attr.aria-current]="item.surface.id === selectedId() ? 'true' : null" (click)="select(item.surface.id)">
+                  <button type="button" class="pp__row" [attr.aria-current]="item.surface.id === activeId() ? 'true' : null" (click)="select(item.surface.id)">
                     <span>{{ item.surface.label | t }}</span>
-                    <span class="au-badge au-badge--{{ tones[item.state] }}">{{ labels[item.state] | t }}</span>
-                    <small>{{ (item.surface.available ? item.surface.description : item.surface.unavailableReason) | t }}</small>
+                    @if (item.state !== 'default') { <span class="au-badge au-badge--{{ tones[item.state] }}">{{ labels[item.state] | t }}</span> }
                   </button>
                 }
               </section>
@@ -95,7 +93,10 @@ export class SocialPromptsPageComponent {
   private readonly presets = signal<LibraryPreset[]>([]);
   readonly campaigns = signal<SocialCampaign[]>([]);
   readonly selectedId = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('surface'))), { initialValue: this.route.snapshot.queryParamMap.get('surface') });
-  readonly selected = computed(() => this.surfaces().find((s) => s.id === this.selectedId()) ?? null);
+  /** On a wide screen the first piece opens by itself; on a narrow one the list comes first. */
+  private readonly wide = typeof matchMedia === 'function' && matchMedia('(min-width: 801px)').matches;
+  readonly activeId = computed(() => this.selectedId() ?? (this.wide ? this.groups()[0]?.items[0]?.surface.id ?? null : null));
+  readonly selected = computed(() => this.surfaces().find((s) => s.id === this.activeId()) ?? null);
 
   /** Surfaces by what they do; one the groups do not name still shows, in a last group. */
   readonly groups = computed(() => {

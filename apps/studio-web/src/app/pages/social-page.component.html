@@ -1,13 +1,8 @@
 <div class="au-page social-page">
   <app-social-nav />
-  <header class="au-page__header">
-    <div>
-      <h2 class="au-page__title">{{ channelLabel() | t }}</h2>
-      <p class="au-page__subtitle">{{ 'Publicaciones creadas desde tus artículos. Revisa el texto y la imagen, elige cuenta y fecha, y mide cómo funcionan.' | t }}</p>
-    </div>
-  </header>
+  <h2 class="visually-hidden">{{ channelLabel() | t }}</h2>
 
-  <nav class="au-tabs social-channels" [attr.aria-label]="'Canales de redes' | t">
+  <nav class="au-tabs au-tabs--sub social-channels" [attr.aria-label]="'Canales de redes' | t">
     @for (section of channels; track section.id) {
       <a class="au-tab" routerLink="/studio/social" [queryParams]="{ tab: section.id, post: null }" queryParamsHandling="merge"
         [class.is-active]="channel() === section.id" [attr.aria-current]="channel() === section.id ? 'page' : null">{{ section.label | t }}</a>
@@ -139,11 +134,6 @@
                 <p class="social-note social-note--danger">{{ 'La generación falló. Regenera la publicación, si quieres con una indicación para el modelo.' | t }}</p>
               } @else if (isDraft(post) && channel() === 'x' && !channelAccounts().length) {
                 <p class="social-note">{{ 'Al aprobarla podrás publicarla gratis en X: se abre con el texto ya escrito y tú pulsas «Postear».' | t }}</p>
-              } @else if (isDraft(post) && !channelAccounts().length) {
-                <p class="social-note">
-                  No hay ninguna cuenta de {{ channelLabel() | t }} conectada para este sitio. Puedes aprobar, pero no se programará hasta que
-                  <a routerLink="/studio/connections">{{ 'conectes una' | t }}</a>.
-                </p>
               }
 
               <div class="soc-post__body">
@@ -226,38 +216,6 @@
                     }
                   </section>
 
-                  @if (post.contentType === 'instagram_carousel') {
-                    <section class="soc-section" aria-labelledby="soc-slides-title">
-                      <h3 id="soc-slides-title" class="soc-section__title">{{ 'Diapositivas' | t }}</h3>
-                      <p class="au-hint">{{ 'Al guardar se vuelven a dibujar las imágenes. La diapositiva final, con la marca y el enlace, se añade sola.' | t }}</p>
-                      <ol class="soc-slides">
-                        @for (slide of slideDrafts(); track $index) {
-                          <li class="soc-slide">
-                            <div class="soc-slide__head">
-                              <span class="au-muted">{{ $index + 1 }}</span>
-                              @if (canEditMedia(post)) {
-                                <span class="soc-slide__tools">
-                                  <button class="au-btn au-btn--ghost au-btn--sm soc-icon-btn" type="button" [attr.aria-label]="'Subir diapositiva ' + ($index + 1)" [disabled]="$first" (click)="moveSlide($index, -1)"><app-icon name="arrow-up"></app-icon></button>
-                                  <button class="au-btn au-btn--ghost au-btn--sm soc-icon-btn" type="button" [attr.aria-label]="'Bajar diapositiva ' + ($index + 1)" [disabled]="$last" (click)="moveSlide($index, 1)"><app-icon name="arrow-down"></app-icon></button>
-                                  <button class="au-btn au-btn--ghost au-btn--sm soc-icon-btn" type="button" [attr.aria-label]="'Quitar diapositiva ' + ($index + 1)" [disabled]="slideDrafts().length < 2" (click)="removeSlide($index)"><app-icon name="trash"></app-icon></button>
-                                </span>
-                              }
-                            </div>
-                            <input class="au-input" maxlength="60" [attr.aria-label]="'Título de la diapositiva ' + ($index + 1)" [ngModel]="slide.headline" (ngModelChange)="setSlide($index, 'headline', $event)" [readOnly]="!canEditMedia(post)" />
-                            <textarea class="au-textarea" rows="2" maxlength="180" [attr.aria-label]="'Texto de la diapositiva ' + ($index + 1)" [ngModel]="slide.body" (ngModelChange)="setSlide($index, 'body', $event)" [readOnly]="!canEditMedia(post)"></textarea>
-                          </li>
-                        }
-                      </ol>
-                      @if (canEditMedia(post)) {
-                        <div class="soc-inline">
-                          @if (slideDrafts().length < 9) {
-                            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="addSlide()"><app-icon name="plus"></app-icon>{{ 'Añadir diapositiva' | t }}</button>
-                          }
-                          <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy() || !slidesDirty()" (click)="saveSlides(post)">{{ 'Guardar diapositivas' | t }}</button>
-                        </div>
-                      }
-                    </section>
-                  }
 
                   <section class="soc-section" aria-labelledby="soc-image-title">
                     <h3 id="soc-image-title" class="soc-section__title">{{ post.contentType === 'instagram_carousel' ? ('Fondo de las diapositivas' | t) : ('Imagen' | t) }}</h3>
@@ -370,11 +328,43 @@
                       </div>
                     }
                   </section>
-
-                  <app-post-engine [post]="post" [siteId]="siteId()" [canManage]="canManage()" [rewritable]="isDraft(post) || post.generationStatus === 'failed'"
-                    (changed)="loadPosts()" (dirty)="engineDirty.set($event)" />
                 </div>
               </div>
+                  @if (post.contentType === 'instagram_carousel') {
+                    <section class="soc-section" aria-labelledby="soc-slides-title">
+                      <h3 id="soc-slides-title" class="soc-section__title">{{ 'Diapositivas' | t }}</h3>
+                      <p class="au-hint">{{ 'Al guardar se vuelven a dibujar las imágenes. La diapositiva final, con la marca y el enlace, se añade sola.' | t }}</p>
+                      <ol class="soc-slides">
+                        @for (slide of slideDrafts(); track $index) {
+                          <li class="soc-slide">
+                            <div class="soc-slide__head">
+                              <span class="au-muted">{{ $index + 1 }}</span>
+                              @if (canEditMedia(post)) {
+                                <span class="soc-slide__tools">
+                                  <button class="au-btn au-btn--ghost au-btn--sm soc-icon-btn" type="button" [attr.aria-label]="'Subir diapositiva ' + ($index + 1)" [disabled]="$first" (click)="moveSlide($index, -1)"><app-icon name="arrow-up"></app-icon></button>
+                                  <button class="au-btn au-btn--ghost au-btn--sm soc-icon-btn" type="button" [attr.aria-label]="'Bajar diapositiva ' + ($index + 1)" [disabled]="$last" (click)="moveSlide($index, 1)"><app-icon name="arrow-down"></app-icon></button>
+                                  <button class="au-btn au-btn--ghost au-btn--sm soc-icon-btn" type="button" [attr.aria-label]="'Quitar diapositiva ' + ($index + 1)" [disabled]="slideDrafts().length < 2" (click)="removeSlide($index)"><app-icon name="trash"></app-icon></button>
+                                </span>
+                              }
+                            </div>
+                            <input class="au-input" maxlength="60" [attr.aria-label]="'Título de la diapositiva ' + ($index + 1)" [ngModel]="slide.headline" (ngModelChange)="setSlide($index, 'headline', $event)" [readOnly]="!canEditMedia(post)" />
+                            <textarea class="au-textarea" rows="2" maxlength="180" [attr.aria-label]="'Texto de la diapositiva ' + ($index + 1)" [ngModel]="slide.body" (ngModelChange)="setSlide($index, 'body', $event)" [readOnly]="!canEditMedia(post)"></textarea>
+                          </li>
+                        }
+                      </ol>
+                      @if (canEditMedia(post)) {
+                        <div class="soc-inline">
+                          @if (slideDrafts().length < 9) {
+                            <button class="au-btn au-btn--ghost au-btn--sm" type="button" (click)="addSlide()"><app-icon name="plus"></app-icon>{{ 'Añadir diapositiva' | t }}</button>
+                          }
+                          <button class="au-btn au-btn--secondary au-btn--sm" type="button" [disabled]="busy() || !slidesDirty()" (click)="saveSlides(post)">{{ 'Guardar diapositivas' | t }}</button>
+                        </div>
+                      }
+                    </section>
+                  }
+
+              <app-post-engine [post]="post" [siteId]="siteId()" [canManage]="canManage()" [rewritable]="isDraft(post) || post.generationStatus === 'failed'"
+                    (changed)="loadPosts()" (dirty)="engineDirty.set($event)" />
             </article>
           }
         } @else {

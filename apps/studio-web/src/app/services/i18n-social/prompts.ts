@@ -172,7 +172,7 @@ export const SOCIAL_PROMPTS_EN: Record<string, string> = {
   'Últimos 30 días': 'Last 30 days',
   'Últimos 90 días': 'Last 90 days',
   'Agrupar por': 'Group by',
-  'Barras de': 'Bars of',
+  'Cifra que se dibuja en barras': 'Figure drawn as bars',
   'Aún no hay resultados en este periodo': 'No results in this period yet',
   'Aparecerán cuando haya publicaciones publicadas y leídas de la red.': 'They will appear once there are published posts read from the network.',
   'No se pudieron cargar los resultados.': 'The results could not be loaded.',
@@ -284,4 +284,5 @@ export const SOCIAL_PROMPTS_EN: Record<string, string> = {
   'Texto de la pieza Optimización de estrategia.': 'Text of the Strategy optimization piece.',
   'Zona horaria del sitio.': 'Time zone of the site.',
   'Lo que se puede mover.': 'What can be changed.',
+  'Los textos con los que Auctorio pide cada tarea a la IA. Las piezas sin etiqueta usan los de Auctorio. Puedes escribir los tuyos, probarlos sin coste y publicarlos para que se usen.': 'The texts Auctorio uses to ask the AI for each task. Pieces without a label use Auctorio\'s. You can write your own, test them at no cost and publish them to be used.',
 };
