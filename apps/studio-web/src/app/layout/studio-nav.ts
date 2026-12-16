@@ -14,12 +14,29 @@ export type StudioNavItem = {
   hint?: string;
   /** Sections of the page listed under the item. The first is the default. */
   sections?: StudioNavSection[];
+  /** The pages draw their own tabs, so the shell does not repeat the sections. */
+  ownTabs?: true;
+  /** Other pages that belong to this item and light it up. */
+  also?: readonly string[];
 };
-export type StudioNavSection = { id: string; label: string; queryParam?: 'view'; path?: string; aliases?: readonly string[] };
+export type StudioNavSection = { id: string; label: string; queryParam?: 'view'; path?: string; aliases?: readonly string[]; permissions?: readonly string[] };
 export const SOCIAL_SECTIONS = [
   { id: 'instagram', label: 'Instagram' },
   { id: 'x', label: 'X' },
-] satisfies Array<{ id: 'instagram' | 'x'; label: string }>;
+  { id: 'facebook', label: 'Facebook' },
+] satisfies Array<{ id: 'instagram' | 'x' | 'facebook'; label: string }>;
+
+/** Tabs of the social area, in order. Each page of the area shows them through <app-social-nav>. */
+export const SOCIAL_TABS = [
+  { id: 'overview', label: 'Resumen', path: '/studio/social/overview' },
+  { id: 'calendar', label: 'Calendario', path: '/studio/social/calendar' },
+  { id: 'posts', label: 'Publicaciones', path: '/studio/social' },
+  { id: 'strategy', label: 'Estrategia', path: '/studio/social/strategy' },
+  { id: 'automation', label: 'Automatización', path: '/studio/social/automation' },
+  { id: 'prompts', label: 'Prompts', path: '/studio/social/prompts', permissions: ['prompts.manage'] },
+  { id: 'analytics', label: 'Resultados', path: '/studio/social/analytics', permissions: ['analytics.read'] },
+  { id: 'settings', label: 'Conexiones y ajustes', path: '/studio/settings/social' },
+] as const satisfies readonly StudioNavSection[];
 
 export const SOCIAL_VIEWS = [
   { id: 'drafts', label: 'Borradores', queryParam: 'view' },
@@ -80,7 +97,10 @@ export const STUDIO_NAV: StudioNavGroup[] = [
     icon: 'content',
     items: [
       { label: 'Artículos', path: '/studio/content', icon: 'content', hint: 'Consulta, aprueba y publica los artículos de la web.' },
-      { label: 'Redes', path: '/studio/social', icon: 'share', sections: [...SOCIAL_VIEWS], hint: 'Consulta y programa publicaciones de Instagram y X.' },
+      {
+        label: 'Redes', path: '/studio/social', icon: 'share', ownTabs: true, also: ['/studio/settings/social'],
+        sections: SOCIAL_TABS.filter((tab) => tab.id !== 'settings'), hint: 'Planifica, escribe, publica y mide tus redes.',
+      },
       {
         label: 'Cola de revisión', path: '/studio/review-queue', icon: 'sparkles', hint: 'Artículos que esperan a una persona antes de publicarse.',
         sections: [{ id: 'pending', label: 'Pendientes' }, { id: 'history', label: 'Historial' }],
@@ -196,7 +216,6 @@ export const STUDIO_NAV: StudioNavGroup[] = [
         label: 'Herramientas del asistente', path: '/studio/competencies', icon: 'competency',
         sections: [{ id: 'tools', label: 'Competencias' }, { id: 'runs', label: 'Ejecuciones' }],
       },
-      { label: 'Ajustes de redes', path: '/studio/settings/social', icon: 'share', sidebar: false },
     ],
   },
   {
@@ -249,16 +268,22 @@ export function canSeeNavItem(item: StudioNavItem, permissions: readonly string[
 export function activeNavItem(url: string): { group: StudioNavGroup; item: StudioNavItem } | null {
   const path = url.split(/[?#]/, 1)[0];
   let best: { group: StudioNavGroup; item: StudioNavItem } | null = null;
+  let bestBase = '';
   for (const group of STUDIO_NAV) {
     for (const item of group.items) {
-      const base = item.path;
-      if ((path === base || path.startsWith(base + '/')) && (!best || base.length > best.item.path.length)) {
-        best = { group, item };
+      for (const base of [item.path, ...(item.also ?? [])]) {
+        if ((path === base || path.startsWith(base + '/')) && base.length > bestBase.length) {
+          best = { group, item };
+          bestBase = base;
+        }
       }
     }
   }
   return best;
 }
+
+/** True for the item's own page (or one of its `also` pages), not for its sub-pages. */
+export const isItemPage = (item: StudioNavItem, path: string) => path === item.path || !!item.also?.includes(path);
 
 export function sectionFor(path: string, tab: string | null | undefined, view?: string | null): string {
   const sections = STUDIO_NAV.flatMap((group) => group.items).find((item) => item.path === path)?.sections ?? [];

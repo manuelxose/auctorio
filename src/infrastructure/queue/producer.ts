@@ -57,7 +57,8 @@ export async function enqueuePublishingJob(jobId: string, data: Record<string, u
 
 export async function enqueueSocialJob(jobId: string, data: Record<string, unknown>) {
   const queue = getQueue(QUEUE_NAMES.social);
-  await queue.add("social", data, { jobId, ...retryOptions() });
+  // A publish job that ran twice could post twice: it runs once, and the publication ladder owns retries.
+  await queue.add("social", data, { jobId, ...retryOptions(), ...(data.kind === "publish" ? { attempts: 1 } : {}) });
 }
 
 export async function enqueueConnectionJob(jobId: string, data: Record<string, unknown>) {

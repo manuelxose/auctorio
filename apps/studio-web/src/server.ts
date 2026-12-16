@@ -2007,10 +2007,11 @@ app.get(`${studioBasePath}/api/sites`, (req, res) => {
 
 app.use(`${studioBasePath}/api/backend`, proxyToBackend());
 // Production nginx sends /assets/ to the API before it reaches here; without nginx (local dev) stream it from the API.
-app.use('/assets', (req, res) => {
+// X and Meta return to the social callback on this same origin; it carries no Studio session, only the OAuth state.
+app.use(['/assets', '/v2/social-connections/callback'], (req, res) => {
   const upstream = (backendBaseUrl.protocol === 'https:' ? https : http).get(new URL(req.originalUrl, backendBaseUrl), (reply) => {
     res.status(reply.statusCode ?? 502);
-    for (const header of ['content-type', 'content-length', 'cache-control', 'etag', 'last-modified']) {
+    for (const header of ['content-type', 'content-length', 'cache-control', 'etag', 'last-modified', 'location']) {
       const value = reply.headers[header];
       if (value) res.setHeader(header, value);
     }

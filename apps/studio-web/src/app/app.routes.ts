@@ -2,7 +2,7 @@ import { LOCALE_ID, inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { StudioI18nService } from './services/studio-i18n.service';
 import { studioLocale } from './services/studio-locale';
-import { studioAuthGuard, studioPermissionGuard } from './guards/studio-guards';
+import { socialStatsRedirectGuard, studioAuthGuard, studioPermissionGuard } from './guards/studio-guards';
 
 /**
  * Simplified product routes. Old editorial surface routes redirect to the
@@ -59,8 +59,40 @@ export const routes: Routes = [
       },
       {
         path: 'social',
+        canActivate: [socialStatsRedirectGuard],
+        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
         loadComponent: () => import('./pages/social-page.component').then((m) => m.SocialPageComponent),
         data: { studioMeta: { section: 'Publicaciones', title: 'Redes' } },
+      },
+      {
+        path: 'social/overview',
+        loadComponent: () => import('./pages/social/overview/social-overview-page.component').then((m) => m.SocialOverviewPageComponent),
+        data: { studioMeta: { section: 'Publicaciones', title: 'Redes: resumen' } },
+      },
+      {
+        path: 'social/calendar',
+        loadComponent: () => import('./pages/social/calendar/social-calendar-page.component').then((m) => m.SocialCalendarPageComponent),
+        data: { studioMeta: { section: 'Publicaciones', title: 'Redes: calendario' } },
+      },
+      {
+        path: 'social/strategy',
+        loadComponent: () => import('./pages/social/strategy/social-strategy-page.component').then((m) => m.SocialStrategyPageComponent),
+        data: { studioMeta: { section: 'Publicaciones', title: 'Redes: estrategia' } },
+      },
+      {
+        path: 'social/automation',
+        loadComponent: () => import('./pages/social/automation/social-automation-page.component').then((m) => m.SocialAutomationPageComponent),
+        data: { studioMeta: { section: 'Publicaciones', title: 'Redes: automatización' } },
+      },
+      {
+        path: 'social/prompts',
+        loadComponent: () => import('./pages/social/prompts/social-prompts-page.component').then((m) => m.SocialPromptsPageComponent),
+        data: { studioMeta: { section: 'Publicaciones', title: 'Redes: prompts' } },
+      },
+      {
+        path: 'social/analytics',
+        loadComponent: () => import('./pages/social/analytics/social-analytics-page.component').then((m) => m.SocialAnalyticsPageComponent),
+        data: { studioMeta: { section: 'Publicaciones', title: 'Redes: resultados' } },
       },
       {
         path: 'opportunities',

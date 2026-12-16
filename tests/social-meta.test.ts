@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildInstagramCarouselBodies, getSocialPublisher } from "../src/studio/social-publishers";
-import { buildSocialPrompt, parseGeneratedSocial, pickSocialCategory } from "../src/studio/social";
+import { parseGeneratedSocial, INTENT_HINTS } from "../src/studio/social";
+import { defaultSocialPrompt, renderSocialPrompt } from "../src/studio/social-prompts";
 import { renderSlideSvg, wrapText } from "../src/studio/social-slides";
 
 const urls = (n: number) => Array.from({ length: n }, (_, i) => `https://cdn.test/s${i + 1}.png`);
@@ -32,19 +33,13 @@ test("parse: carousel output keeps caption, hashtags and ordered slides", () => 
   assert.equal(caption.slides, undefined);
 });
 
-test("prompt: facebook and carousel prompts carry the category angle and brand voice", () => {
-  const context = { title: "T", excerpt: "E", bodyPlain: "B", siteName: "Guia", language: "es", articleUrl: null, category: "myths", brandVoice: "cercano" };
-  const fb = buildSocialPrompt("facebook", "facebook_post", context);
+test("prompt: facebook and carousel defaults keep the channel wording, the intent angle and the brand voice", () => {
+  const variables = { siteName: "Guia", language: "Spanish", brandVoice: "cercano", angle: INTENT_HINTS.informational, sourceMaterial: "B" };
+  const fb = renderSocialPrompt(defaultSocialPrompt("social_carousel", "facebook_post"), variables);
   assert.match(fb.systemPrompt, /Facebook/);
   assert.match(fb.systemPrompt, /cercano/);
   assert.match(fb.userPrompt, /Myths vs facts/);
-  assert.match(buildSocialPrompt("instagram", "instagram_carousel", context).userPrompt, /carousel of 4-7 slides/);
-});
-
-test("category pick is deterministic and limited to the site's categories", () => {
-  assert.equal(pickSocialCategory(["a", "b", "c"], "v1"), pickSocialCategory(["a", "b", "c"], "v1"));
-  assert.ok(["a", "b"].includes(pickSocialCategory(["a", "b"], "whatever")));
-  assert.equal(pickSocialCategory([], "v1"), "educational");
+  assert.match(renderSocialPrompt(defaultSocialPrompt("social_carousel", "instagram_carousel"), variables).userPrompt, /carousel of 4-7 slides/);
 });
 
 test("slides: wraps text, escapes XML, shows brand and page counter", () => {

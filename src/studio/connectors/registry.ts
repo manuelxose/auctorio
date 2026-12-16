@@ -1,5 +1,6 @@
+import { secretOf } from "../../infrastructure/ai/ai-settings";
 import { getEnv } from "../../shared/utils/env";
-import { isSocialIntegrationConfigured } from "../social-provider";
+import { getPlatformCapabilities } from "../social-capabilities";
 
 // ────────────────────────────────────────────────────────────── Types
 
@@ -72,22 +73,34 @@ export type ConnectorDescriptor = {
 
 // ────────────────────────────────────────────────────────────── Descriptors
 
-function socialOAuthAvailable(platform: "x" | "instagram"): boolean {
+export function socialOAuthAvailable(platform: "x" | "instagram" | "facebook"): boolean {
   const configured = getEnv("SOCIAL_PROVIDER", "").trim().toLowerCase();
-  if (configured === "ayrshare" || configured === "direct") {
-    return isSocialIntegrationConfigured(configured);
-  }
-  const anyProvider = isSocialIntegrationConfigured("ayrshare") || isSocialIntegrationConfigured("direct");
-  if (!anyProvider) {
-    return false;
-  }
-  if (platform === "instagram") {
-    return getEnv("AYRSHARE_API_KEY", "") !== "" || Boolean(getEnv("META_APP_ID", "") && getEnv("META_APP_SECRET", ""));
-  }
-  return getEnv("AYRSHARE_API_KEY", "") !== "" || Boolean(getEnv("X_CLIENT_ID", "") && getEnv("X_CLIENT_SECRET", ""));
+  const managed = getEnv("AYRSHARE_API_KEY", "").trim() !== "";
+  const ownApp = platform === "x"
+    ? Boolean(secretOf("X_CLIENT_ID") && secretOf("X_CLIENT_SECRET"))
+    : Boolean(secretOf("META_APP_ID") && secretOf("META_APP_SECRET"));
+  if (configured === "ayrshare") return managed;
+  if (configured === "direct") return ownApp;
+  return managed || ownApp;
 }
 
 const SOCIAL_OAUTH_FIELDS: ConfigSchemaField[] = [];
+
+// The descriptor is about the own-app OAuth connection, so it reads the "direct" column of the capability table.
+function socialConnectorCapabilities(platform: "x" | "instagram"): CapabilityId[] {
+  const { operations } = getPlatformCapabilities(platform, "direct");
+  const on = (operation: keyof typeof operations) => operations[operation] === "supported";
+  const flags: Array<[boolean, CapabilityId]> = [
+    [true, "discovery"],
+    [on("text"), "post_text"],
+    [on("image"), "post_media"],
+    [on("story"), "post_stories"],
+    [on("carousel"), "post_carousel"],
+    [on("thread"), "post_threads"],
+    [true, "status_check"],
+  ];
+  return flags.filter(([enabled]) => enabled).map(([, id]) => id);
+}
 
 function socialDescriptor(platform: "x" | "instagram"): ConnectorDescriptor {
   const label = platform === "x" ? "X (Twitter)" : "Instagram";
@@ -101,14 +114,12 @@ function socialDescriptor(platform: "x" | "instagram"): ConnectorDescriptor {
         id: "oauth",
         label: "OAuth authorization",
         description: "Authorize Auctorio to publish to your account. Tokens are encrypted at rest and never shown again.",
-        available: socialOAuthAvailable(platform),
+        // Read on each use: the keys can be saved from Studio while the server runs.
+        get available() { return socialOAuthAvailable(platform); },
         requiredFields: SOCIAL_OAUTH_FIELDS,
       },
     ],
-    capabilities:
-      platform === "x"
-        ? ["discovery", "post_text", "post_media", "post_threads", "status_check"]
-        : ["discovery", "post_text", "post_media", "post_stories", "post_carousel", "status_check"],
+    capabilities: socialConnectorCapabilities(platform),
     configSchemaVersion: 1,
     configSchema: {
       type: "object",

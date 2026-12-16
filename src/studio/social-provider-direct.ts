@@ -1,6 +1,7 @@
-import { getEnv, getNumberEnv } from "../shared/utils/env";
+import { getNumberEnv } from "../shared/utils/env";
 import { fetchWithTimeout } from "../shared/utils/http";
 import { pkceChallenge } from "../shared/utils/crypto";
+import { secretOf } from "../infrastructure/ai/ai-settings";
 import type {
   SocialExchangeInput,
   SocialExchangeResult,
@@ -13,7 +14,8 @@ import type {
   SocialSessionRequest,
   SocialSessionResult,
 } from "./social-provider";
-import { validateFacebookPayload, validateInstagramPayload, validateXPayload } from "./social-provider";
+import { throwIfRateLimited, validateFacebookPayload, validateInstagramPayload, validateXPayload } from "./social-provider";
+import { connectionCapabilities, unsupportedPublishReason } from "./social-capabilities";
 import { getSocialPublisher, publishXPosts } from "./social-publishers";
 import { parseInstagramInsights, parseXMetrics } from "./social-metrics-parse";
 
@@ -33,7 +35,11 @@ const X_SCOPES = ["tweet.read", "tweet.write", "media.write", "users.read", "off
 
 const META_GRAPH_BASE = "https://graph.facebook.com/v21.0";
 const META_DIALOG_URL = "https://www.facebook.com/v21.0/dialog/oauth";
-const META_SCOPES = "instagram_basic,instagram_content_publish,pages_show_list,pages_read_engagement,pages_manage_posts,business_management";
+// Meta rejects the whole dialog when one scope is missing from the app, so each network asks only for its own.
+const META_SCOPES = {
+  instagram: "instagram_basic,instagram_content_publish,instagram_manage_insights,pages_show_list,pages_read_engagement,business_management",
+  facebook: "instagram_basic,pages_show_list,pages_read_engagement,pages_manage_posts,business_management",
+};
 
 type XTokenSet = {
   accessToken: string;
@@ -55,6 +61,30 @@ function basicAuth(clientId: string, clientSecret: string): string {
   return `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString("base64")}`;
 }
 
+/** Asks the network whether an app's keys are valid, without any account: "rejected" only when the network itself says so. */
+export async function checkSocialAppKeys(platform: "x" | "instagram", clientId: string, clientSecret: string): Promise<"ok" | "rejected" | "unreachable"> {
+  try {
+    if (platform === "x") {
+      // X has no key check: a made-up refresh token fails as invalid_client with wrong keys and as invalid_request with good ones.
+      const response = await fetchWithTimeout(X_TOKEN_URL, {
+        method: "POST",
+        headers: { authorization: basicAuth(clientId, clientSecret), "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: "key-check", client_id: clientId }),
+        timeoutMs: 15_000,
+      });
+      const payload = await response.text();
+      if (response.status === 401 || /invalid_client|unauthorized_client/.test(payload)) return "rejected";
+      return response.status >= 500 || response.status === 429 ? "unreachable" : "ok";
+    }
+    const query = new URLSearchParams({ client_id: clientId, client_secret: clientSecret, grant_type: "client_credentials" });
+    const response = await fetchWithTimeout(`${META_GRAPH_BASE}/oauth/access_token?${query}`, { timeoutMs: 15_000 });
+    if (response.ok) return "ok";
+    return response.status >= 500 || response.status === 429 ? "unreachable" : "rejected";
+  } catch {
+    return "unreachable";
+  }
+}
+
 export class DirectSocialProvider implements SocialIntegrationProvider {
   readonly name = "direct";
 
@@ -63,11 +93,11 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
   }
 
   private xConfigured(): boolean {
-    return Boolean(getEnv("X_CLIENT_ID", "") && getEnv("X_CLIENT_SECRET", ""));
+    return Boolean(secretOf("X_CLIENT_ID") && secretOf("X_CLIENT_SECRET"));
   }
 
   private metaConfigured(): boolean {
-    return Boolean(getEnv("META_APP_ID", "") && getEnv("META_APP_SECRET", ""));
+    return Boolean(secretOf("META_APP_ID") && secretOf("META_APP_SECRET"));
   }
 
   // ── Sessions
@@ -79,7 +109,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
       }
       const url = new URL(X_AUTHORIZE_URL);
       url.searchParams.set("response_type", "code");
-      url.searchParams.set("client_id", getEnv("X_CLIENT_ID", ""));
+      url.searchParams.set("client_id", secretOf("X_CLIENT_ID"));
       url.searchParams.set("redirect_uri", request.redirectUri);
       url.searchParams.set("scope", X_SCOPES);
       url.searchParams.set("state", request.state);
@@ -91,9 +121,9 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
       throw new Error("meta_oauth_not_configured (META_APP_ID and META_APP_SECRET are required)");
     }
     const url = new URL(META_DIALOG_URL);
-    url.searchParams.set("client_id", getEnv("META_APP_ID", ""));
+    url.searchParams.set("client_id", secretOf("META_APP_ID"));
     url.searchParams.set("redirect_uri", request.redirectUri);
-    url.searchParams.set("scope", META_SCOPES);
+    url.searchParams.set("scope", META_SCOPES[request.platform]);
     url.searchParams.set("state", request.state);
     url.searchParams.set("response_type", "code");
     return { providerUrl: url.toString(), providerLinkToken: null };
@@ -122,7 +152,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
     const response = await fetchWithTimeout(X_TOKEN_URL, {
       method: "POST",
       headers: {
-        authorization: basicAuth(getEnv("X_CLIENT_ID", ""), getEnv("X_CLIENT_SECRET", "")),
+        authorization: basicAuth(secretOf("X_CLIENT_ID"), secretOf("X_CLIENT_SECRET")),
         "content-type": "application/x-www-form-urlencoded",
       },
       body,
@@ -152,7 +182,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
         username: me.username,
         displayName: me.name,
         avatarUrl: me.profile_image_url ?? null,
-        capabilities: { canPublish: true, canPostMedia: true, canPostStories: false, canPostCarousel: false, canPostThreads: true },
+        capabilities: connectionCapabilities("x", "direct"),
         metadata: { provider: "direct", scope: tokens.scope },
       },
       credentials: { provider: "direct", platform: "x", accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresAt: tokens.expiresAt },
@@ -185,19 +215,19 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
   private async exchangeMeta(input: SocialExchangeInput, platform: "instagram" | "facebook"): Promise<SocialExchangeResult> {
     const code = input.query.code?.trim();
     if (!code) {
-      throw new Error("instagram_oauth_missing_code");
+      throw new Error(`${platform}_oauth_missing_code`);
     }
-    const appId = getEnv("META_APP_ID", "");
-    const appSecret = getEnv("META_APP_SECRET", "");
+    const appId = secretOf("META_APP_ID");
+    const appSecret = secretOf("META_APP_SECRET");
     const tokenUrl = `${META_GRAPH_BASE}/oauth/access_token?client_id=${encodeURIComponent(appId)}&client_secret=${encodeURIComponent(appSecret)}&redirect_uri=${encodeURIComponent(input.context.redirectUri)}&code=${encodeURIComponent(code)}`;
     const response = await fetchWithTimeout(tokenUrl, { timeoutMs: getNumberEnv("SOCIAL_PROVIDER_TIMEOUT_MS", 30_000), retries: 1 });
     const payload = await response.text();
     if (!response.ok) {
-      throw new Error(`instagram_token_exchange_failed status=${response.status} body=${payload.slice(0, 200)}`);
+      throw new Error(`${platform}_token_exchange_failed status=${response.status} body=${payload.slice(0, 200)}`);
     }
     const parsed = JSON.parse(payload) as { access_token?: string; user_id?: string; expires_in?: number };
     if (!parsed.access_token) {
-      throw new Error("instagram_token_exchange_missing_access_token");
+      throw new Error(`${platform}_token_exchange_missing_access_token`);
     }
 
     // Long-lived user token.
@@ -219,7 +249,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
     }
 
     // Find the linked Instagram business account through the user's pages.
-    const pages = await this.metaPages(userToken);
+    const pages = await this.metaPages(userToken, platform);
     const business = pages.find((page) => page.instagramBusinessAccountId);
     const igUserId = business?.instagramBusinessAccountId ?? null;
     let igUsername: string | null = null;
@@ -231,7 +261,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
       // Prefer the Page linked to IG so both channels point at the same brand.
       const page = business ?? pages[0];
       if (!page) throw new Error("facebook_no_pages");
-      const fbCapabilities = { canPublish: true, canPostMedia: true, canPostStories: false, canPostCarousel: true, canPostThreads: false };
+      const fbCapabilities = connectionCapabilities("facebook", "direct");
       return {
         profile: {
           providerProfileId: page.id,
@@ -248,32 +278,28 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
       };
     }
 
-    const capabilities = {
-      canPublish: Boolean(business && igUserId),
-      canPostMedia: Boolean(business && igUserId),
-      canPostStories: Boolean(business && igUserId),
-      canPostCarousel: Boolean(business && igUserId),
-      canPostThreads: false,
-    };
+    // Without a professional account linked to a Page nothing can be published, so it must not look connected.
+    if (!business || !igUserId) throw new Error("instagram_professional_account_required");
+    const capabilities = connectionCapabilities("instagram", "direct");
 
     return {
       profile: {
-        providerProfileId: igUserId ?? parsed.user_id ?? "",
+        providerProfileId: igUserId,
         providerAccountId: parsed.user_id ?? null,
         platform: "instagram",
         username: igUsername,
-        displayName: business?.name ?? null,
+        displayName: business.name,
         avatarUrl: null,
         capabilities,
-        metadata: { provider: "direct", pageId: business?.id ?? null },
+        metadata: { provider: "direct", pageId: business.id },
       },
       credentials: {
         provider: "direct",
         platform: "instagram",
-        accessToken: business?.accessToken ?? userToken,
+        accessToken: business.accessToken,
         userToken,
         igUserId,
-        pageId: business?.id ?? null,
+        pageId: business.id,
         expiresAt,
       },
       metadata: {
@@ -285,7 +311,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
     };
   }
 
-  private async metaPages(userToken: string): Promise<Array<{ id: string; name: string | null; accessToken: string; instagramBusinessAccountId: string | null }>> {
+  private async metaPages(userToken: string, platform: "instagram" | "facebook"): Promise<Array<{ id: string; name: string | null; accessToken: string; instagramBusinessAccountId: string | null }>> {
     const url = `${META_GRAPH_BASE}/me/accounts?fields=id,name,access_token,instagram_business_account&limit=100`;
     const response = await fetchWithTimeout(url, {
       headers: { authorization: `Bearer ${userToken}` },
@@ -294,7 +320,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
     });
     const payload = await response.text();
     if (!response.ok) {
-      throw new Error(`instagram_pages_failed status=${response.status} body=${payload.slice(0, 200)}`);
+      throw new Error(`${platform}_pages_failed status=${response.status} body=${payload.slice(0, 200)}`);
     }
     const parsed = JSON.parse(payload) as { data?: Array<{ id?: string; name?: string; access_token?: string; instagram_business_account?: { id?: string } }> };
     return (parsed.data ?? []).map((page) => ({
@@ -339,8 +365,35 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
             username: me.username,
             displayName: me.name,
             avatarUrl: me.profile_image_url ?? null,
-            capabilities: { canPublish: true, canPostMedia: true, canPostStories: false, canPostCarousel: false, canPostThreads: true },
+            capabilities: connectionCapabilities("x", "direct"),
             metadata: { provider: "direct" },
+          },
+        };
+      }
+      if (account.platform === "facebook") {
+        const pageId = String(credentials.pageId ?? account.providerProfileId ?? "");
+        if (!pageId) {
+          return { state: "permissions_required", message: "The Facebook connection has no Page. Reconnect and pick a Page.", profile: null };
+        }
+        const pageUrl = `${META_GRAPH_BASE}/${encodeURIComponent(pageId)}?fields=id,name&access_token=${encodeURIComponent(token)}`;
+        const pageResponse = await fetchWithTimeout(pageUrl, { timeoutMs: 15_000, retries: 1 });
+        const pagePayload = await pageResponse.text();
+        if (!pageResponse.ok) {
+          return { state: "expired", message: "Facebook permissions expired. Reconnect to refresh them.", profile: null };
+        }
+        const page = JSON.parse(pagePayload) as { name?: string };
+        return {
+          state: "connected",
+          message: `Facebook Page verified: ${page.name ?? pageId}`,
+          profile: {
+            providerProfileId: pageId,
+            providerAccountId: account.providerAccountId,
+            platform: "facebook",
+            username: null,
+            displayName: page.name ?? null,
+            avatarUrl: null,
+            capabilities: connectionCapabilities("facebook", "direct"),
+            metadata: { provider: "direct", pageId },
           },
         };
       }
@@ -365,7 +418,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
           username: parsed.username ?? null,
           displayName: null,
           avatarUrl: null,
-          capabilities: { canPublish: true, canPostMedia: true, canPostStories: true, canPostCarousel: true, canPostThreads: false },
+          capabilities: connectionCapabilities("instagram", "direct"),
           metadata: { provider: "direct" },
         },
       };
@@ -387,17 +440,17 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
     const body = new URLSearchParams({
       grant_type: "refresh_token",
       refresh_token: refreshToken,
-      client_id: getEnv("X_CLIENT_ID", ""),
+      client_id: secretOf("X_CLIENT_ID"),
     });
     const response = await fetchWithTimeout(X_TOKEN_URL, {
       method: "POST",
       headers: {
-        authorization: basicAuth(getEnv("X_CLIENT_ID", ""), getEnv("X_CLIENT_SECRET", "")),
+        authorization: basicAuth(secretOf("X_CLIENT_ID"), secretOf("X_CLIENT_SECRET")),
         "content-type": "application/x-www-form-urlencoded",
       },
       body,
       timeoutMs: getNumberEnv("SOCIAL_PROVIDER_TIMEOUT_MS", 30_000),
-      retries: 1,
+      retries: 0, // the refresh token may already be spent
     });
     const payload = await response.text();
     if (!response.ok) {
@@ -420,7 +473,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
     if (platform !== "x") {
       return;
     }
-    const clientId = getEnv("X_CLIENT_ID", "");
+    const clientId = secretOf("X_CLIENT_ID");
     const token = String(credentials.accessToken ?? "");
     if (!clientId || !token) {
       return;
@@ -429,7 +482,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
     await fetchWithTimeout("https://api.x.com/2/oauth2/revoke", {
       method: "POST",
       headers: {
-        authorization: basicAuth(clientId, getEnv("X_CLIENT_SECRET", "")),
+        authorization: basicAuth(clientId, secretOf("X_CLIENT_SECRET")),
         "content-type": "application/x-www-form-urlencoded",
       },
       body: new URLSearchParams({ token, token_type_hint: "access_token" }),
@@ -441,11 +494,14 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
   // ── Publishing
 
   validateContent(payload: SocialPublishInput, platform: SocialPlatform): { valid: boolean; errors: string[] } {
-    const errors = platform === "x" ? validateXPayload(payload) : platform === "facebook" ? validateFacebookPayload(payload) : validateInstagramPayload(payload);
+    const unsupported = unsupportedPublishReason(platform, "direct", payload);
+    const errors = unsupported ? [unsupported] : platform === "x" ? validateXPayload(payload) : platform === "facebook" ? validateFacebookPayload(payload) : validateInstagramPayload(payload);
     return { valid: errors.length === 0, errors };
   }
 
   async publish(payload: SocialPublishInput, credentials: Record<string, unknown>, account: { providerProfileId: string | null; providerAccountId: string | null; platform: string }): Promise<SocialPublishResult> {
+    const unsupported = unsupportedPublishReason(account.platform as SocialPlatform, "direct", payload);
+    if (unsupported) throw new Error(unsupported);
     if (account.platform === "x") {
       return this.publishX(payload, credentials);
     }
@@ -478,6 +534,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
       timeoutMs: getNumberEnv("PUBLISH_TIMEOUT_MS", 30_000),
       retries: 0,
     });
+    throwIfRateLimited(response, "x");
     const responseBody = await response.text();
     if (!response.ok) {
       throw new Error(`x_media_upload_failed status=${response.status} body=${responseBody.slice(0, 200)}`);
@@ -510,6 +567,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
         timeoutMs: getNumberEnv("PUBLISH_TIMEOUT_MS", 30_000),
         retries: 1,
       });
+      throwIfRateLimited(response, "x");
       if (!response.ok && response.status !== 404) {
         const body = await response.text();
         throw new Error(`x_delete_failed status=${response.status} body=${body.slice(0, 300)}`);
@@ -521,9 +579,10 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
       `${META_GRAPH_BASE}/${encodeURIComponent(externalId)}?access_token=${encodeURIComponent(accessToken)}`,
       { method: "DELETE", timeoutMs: getNumberEnv("PUBLISH_TIMEOUT_MS", 30_000), retries: 1 },
     );
+    throwIfRateLimited(response, "meta");
     if (!response.ok) {
       const body = await response.text();
-      throw new Error(`instagram_delete_failed status=${response.status} body=${body.slice(0, 300)}`);
+      throw new Error(`${account.platform}_delete_failed status=${response.status} body=${body.slice(0, 300)}`);
     }
     return { externalId: null, externalUrl: null, responsePayload: { provider: "direct", deleted: true }, dryRun: false };
   }
@@ -538,6 +597,7 @@ export class DirectSocialProvider implements SocialIntegrationProvider {
         : null;
     if (!request) throw new Error(`social_metrics_unsupported_platform ${account.platform}`);
     const response = await fetchWithTimeout(request.url, { headers: request.headers, timeoutMs: getNumberEnv("PUBLISH_TIMEOUT_MS", 30_000), retries: 1 });
+    throwIfRateLimited(response, account.platform);
     const body = await response.text();
     if (!response.ok) throw new Error(`${account.platform}_metrics_failed status=${response.status} body=${body.slice(0, 200)}`);
     return account.platform === "x" ? parseXMetrics(JSON.parse(body)) : parseInstagramInsights(JSON.parse(body));

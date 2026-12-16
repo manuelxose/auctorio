@@ -1,6 +1,7 @@
 import { Prisma, type Notification, type NotificationSeverity } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { structuredEvent } from "../shared/utils/logger";
+import { publishEvent } from "./events";
 
 const prisma = getPrismaClient();
 
@@ -119,6 +120,7 @@ export async function notify(input: NotificationInput): Promise<NotificationView
         data: { ...data, readAt: null, lastSeenAt, ...(recurred ? { archivedAt: null } : {}) },
       });
       structuredEvent("notification.deduped", { notificationId: updated.id, dedupeKey: input.dedupeKey });
+      await publishEvent({ tenantId: updated.tenantId, siteId: updated.siteId, type: "notification.created", payload: { notificationId: updated.id } });
       return toView(updated);
     }
   }
@@ -132,6 +134,8 @@ export async function notify(input: NotificationInput): Promise<NotificationView
     category: created.category,
     severity: created.severity,
   });
+  // Live push to open Studio tabs (bell, inbox); never throws.
+  await publishEvent({ tenantId: created.tenantId, siteId: created.siteId, type: "notification.created", payload: { notificationId: created.id } });
   return toView(created);
 }
 
@@ -165,21 +169,30 @@ export async function listNotifications(
     category?: string;
     archived?: boolean;
     siteId?: string;
+    /** Categories this user switched off in their preferences are left out. */
+    userId?: string | null;
   } = {},
 ): Promise<{ items: NotificationView[]; page: number; pageSize: number; total: number; unread: number; counts: Record<string, number> }> {
   const page = input.page ?? 1;
   const pageSize = Math.min(input.pageSize ?? 20, 100);
-  const where: Prisma.NotificationWhereInput = {
+  const muted = input.userId
+    ? (await prisma.notificationPreference.findMany({ where: { tenantId, userId: input.userId, enabled: false }, select: { category: true } })).map((row) => row.category)
+    : [];
+  const base: Prisma.NotificationWhereInput = {
     tenantId,
-    ...(input.unreadOnly ? { readAt: null } : {}),
-    ...(input.category && input.category !== "all" ? { category: input.category } : {}),
-    ...(input.archived ? { archivedAt: { not: null } } : { archivedAt: null }),
     ...(input.siteId ? { siteId: input.siteId } : {}),
+    ...(muted.length ? { category: { notIn: muted } } : {}),
+  };
+  const where: Prisma.NotificationWhereInput = {
+    ...base,
+    ...(input.unreadOnly ? { readAt: null } : {}),
+    ...(input.category && input.category !== "all" ? { AND: [{ category: input.category }] } : {}),
+    ...(input.archived ? { archivedAt: { not: null } } : { archivedAt: null }),
   };
 
   const [total, unread, items, countsRows] = await prisma.$transaction([
     prisma.notification.count({ where }),
-    prisma.notification.count({ where: { tenantId, readAt: null, archivedAt: null, ...(input.siteId ? { siteId: input.siteId } : {}) } }),
+    prisma.notification.count({ where: { ...base, readAt: null, archivedAt: null } }),
     prisma.notification.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -188,7 +201,7 @@ export async function listNotifications(
     }),
     prisma.notification.groupBy({
       by: ["category"],
-      where: { tenantId, archivedAt: null, ...(input.siteId ? { siteId: input.siteId } : {}) },
+      where: { ...base, archivedAt: null },
       orderBy: { category: "asc" },
       _count: { _all: true },
     }),

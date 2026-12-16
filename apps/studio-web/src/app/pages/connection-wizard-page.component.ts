@@ -24,7 +24,9 @@ import type {
   InstallationDetailResponse,
   StudioSiteDetail,
   WebsiteDiscoveryResult,
+  SocialConnectionSession,
 } from '../models/studio.models';
+import { apiErrorMessage } from '../services/api-error';
 
 type Step = { id: number; label: string; state: 'done' | 'current' | 'todo' };
 
@@ -516,7 +518,7 @@ curl "{{ feedBase }}/v1/articles/ARTICLE_ID" \\
           <p class="au-panel__subtitle" *ngIf="socialConnectorReady">
             {{ 'Sign in to the account in the window that opens. This page updates on its own when it is done.' | t }}
           </p>
-          <app-social-setup-guide *ngIf="!socialConnectorReady" [platform]="installation?.kind === 'x' ? 'x' : 'instagram'"></app-social-setup-guide>
+          <app-social-setup-guide *ngIf="!socialConnectorReady" [platform]="installation?.kind === 'x' ? 'x' : 'instagram'" (configured)="reloadCapabilities()"></app-social-setup-guide>
           <p class="au-error" *ngIf="authError">{{ authError }}</p>
           <div class="au-form__actions">
             <button class="au-btn au-btn--primary" type="button" (click)="startSocialAuthorization()" [disabled]="!socialConnectorReady || authorizing">
@@ -659,6 +661,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
   authorizing = false;
   activating = false;
   socialAuthorized = false;
+  private authorizedAccountId: string | null = null;
   fatalError = '';
   discoveryError = '';
   methodError = '';
@@ -828,7 +831,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
     } as StrategyConfig;
     const fail = (err: { error?: { message?: string } }) => {
       this.profileSaving = false;
-      this.profileError = err?.error?.message || 'The profile could not be saved.';
+      this.profileError = apiErrorMessage(err, 'The profile could not be saved.');
     };
     const saveStrategy = () =>
       this.intelligence.saveStrategy(site.id, config, 'Confirmed in the connection wizard').subscribe({
@@ -928,6 +931,11 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
         this.fatalError = 'Connector capabilities could not be loaded. Try again.';
       },
     });
+  }
+
+  /** The network's app was just installed: the authorize button becomes available. */
+  reloadCapabilities(): void {
+    this.api.getConnectorCapabilities().subscribe({ next: (capabilities) => (this.capabilities = capabilities), error: () => undefined });
   }
 
   ngOnDestroy(): void {
@@ -1316,6 +1324,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
     }
     this.authorizing = true;
     this.authError = '';
+    this.authorizedAccountId = null;
     this.api.startInstallationSocialSession(this.installation.id).subscribe({
       next: (session) => {
         this.authorizing = false;
@@ -1325,7 +1334,7 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
           this.toast.info(tr('Open {url} to authorize.', { url: session.url }));
         }
         this.toast.info('Authorize the account in the opened window.');
-        this.watchForSocialCompletion();
+        this.watchForSocialCompletion(session);
       },
       error: (err) => {
         this.authorizing = false;
@@ -1334,30 +1343,30 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  private watchForSocialCompletion(): void {
-    let attempts = 0;
-    const timer = setInterval(() => {
-      attempts += 1;
+  /** Waits for the account this session authorizes (not one connected before) while the session is valid. */
+  private watchForSocialCompletion(session: SocialConnectionSession): void {
+    const expiresAt = Date.parse(session.expiresAt);
+    const startedAt = expiresAt - 15 * 60_000;
+    this.poll?.unsubscribe();
+    this.poll = interval(4000).subscribe(() => {
+      if (Date.now() > expiresAt) {
+        this.poll?.unsubscribe();
+        return;
+      }
       this.api.listSocialConnections().subscribe({
         next: (response) => {
           const connected = response.items.find(
-            (item) => item.connectionState === 'connected' && item.platform === this.installation?.kind,
+            (item) => item.connectionState === 'connected' && item.platform === this.installation?.kind && Date.parse(item.connectedAt ?? '') >= startedAt,
           );
-          if (connected) {
-            this.socialAuthorized = true;
-            this.toast.success('Account authorized.');
-            clearInterval(timer);
-          } else if (attempts >= 30) {
-            clearInterval(timer);
-          }
+          if (!connected || this.authorizedAccountId === connected.id) return;
+          this.poll?.unsubscribe();
+          this.authorizedAccountId = connected.id;
+          this.socialAuthorized = true;
+          this.toast.success('Account authorized.');
         },
-        error: () => {
-          if (attempts >= 30) {
-            clearInterval(timer);
-          }
-        },
+        error: () => undefined,
       });
-    }, 4000);
+    });
   }
 
   runVerification(): void {
@@ -1455,6 +1464,10 @@ export class ConnectionWizardPageComponent implements OnInit, OnDestroy {
     this.activating = true;
     this.activateError = '';
     const payload: { socialAccountId?: string } = {};
+    if (this.installation.kind !== 'website' && this.authorizedAccountId) {
+      this.doActivate({ socialAccountId: this.authorizedAccountId });
+      return;
+    }
     if (this.installation.kind !== 'website') {
       this.api.listSocialConnections().subscribe({
         next: (response) => {

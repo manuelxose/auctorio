@@ -70,3 +70,10 @@ export const studioPermissionGuard: CanActivateFn = async (
 
   return canSeeNavItem(item, appContext.permissions(), isPlatformAdmin) || router.createUrlTree(['/studio/overview']);
 };
+
+/** The statistics view of the publications page now lives in Resultados; its channel goes with it. */
+export const socialStatsRedirectGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
+  if (route.queryParamMap.get('view') !== 'stats') return true;
+  const channel = route.queryParamMap.get('tab');
+  return inject(Router).createUrlTree(['/studio/social/analytics'], { queryParams: channel ? { channel } : undefined });
+};

@@ -15,6 +15,13 @@ describe('socialPostState', () => {
     expect(socialPostState({ ...done, editorialStatus: 'approved', publication: { id: 'p', status: 'ready', scheduledFor: null } })).toBe('Listo para publicar a mano');
     expect(socialPostState({ generationStatus: 'processing', editorialStatus: 'draft', publication: null })).toBe('Generando');
   });
+
+  it('says Simulado, not Publicado, for a dry run that never reached the network', () => {
+    const published = (externalId: string) => ({ ...done, editorialStatus: 'approved' as const, publication: { id: 'p', status: 'published', scheduledFor: null, externalId } });
+    expect(socialPostState(published('dryrun-x-1a2b'))).toBe('Simulado');
+    expect(socialPostState(published('1789'))).toBe('Publicado');
+    expect(socialStateTone('Simulado')).toBe('neutral');
+  });
 });
 
 describe('socialStateTone and threadParts', () => {
@@ -63,7 +70,29 @@ describe('SocialPageComponent', () => {
 
     const settings = TestBed.runInInjectionContext(() => new SocialSettingsPageComponent());
     settings.ngOnInit();
-    settings.toggleDay(3);
-    expect(settings.settings()!.postDays).toEqual([1, 3]);
+    settings.save();
+    // The calendar and categories live in the strategy: saving must not send them.
+    expect(api.putSocialSettings).toHaveBeenCalledWith('site-1', jasmine.objectContaining({}));
+    const sent = api.putSocialSettings.calls.mostRecent().args[1] as Record<string, unknown>;
+    expect(['postDays', 'postTime', 'timezone', 'categories', 'workflow'].filter((key) => key in sent)).toEqual([]);
+  });
+
+  it('opens the Facebook tab, loads its posts and offers its format', () => {
+    const api = { listSiteSocial: jasmine.createSpy().and.returnValue(of({ items: [] })), listPublishingAccounts: jasmine.createSpy().and.returnValue(of({ items: [] })) };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ tab: 'facebook' })) } },
+        { provide: StudioApiService, useValue: api },
+        { provide: AppContextService, useValue: { activeSite: () => ({ id: 'site-1' }) } },
+        { provide: ToastService, useValue: jasmine.createSpyObj('ToastService', ['success', 'error', 'info']) },
+      ],
+    });
+    const page = TestBed.runInInjectionContext(() => new SocialPageComponent());
+    page.ngOnInit();
+    expect(page.channels.map(({ id }) => id)).toEqual(['instagram', 'x', 'facebook']);
+    expect(page.channel()).toBe('facebook');
+    expect(page.channelLabel()).toBe('Facebook');
+    expect(api.listSiteSocial).toHaveBeenCalledWith('site-1', 'facebook', null);
+    expect(page.templates().map(({ format }) => format)).toEqual(['facebook_post']);
   });
 });

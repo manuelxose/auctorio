@@ -6,7 +6,11 @@ import { QUEUE_NAMES } from "../queue/queues";
 import { getRedisConnectionOptions } from "../queue/redis";
 import { findPublishedArticleUrl, runSocialGenerationJob, type SocialGenerationJobData } from "../../studio/social";
 import { formatXThread, xArticleText } from "../../studio/social-x";
-import { failAttempt, startAttempt, succeedAttempt } from "../../studio/publication";
+import { claimAttempt, closeAttemptBlocked, failAttempt, failDeliveryUncertain, startAttempt, succeedAttempt } from "../../studio/publication";
+import { getPublicationReleaseReadiness, reportSocialReleaseBlocked } from "../../studio/release-readiness";
+import { recordDecision } from "../../studio/social-decisions";
+import { notifyOperators } from "../../studio/notifications";
+import type { DecisionReason } from "../../studio/social-types";
 import { buildDryRunResult, dryRunGate, getSocialPublisher, readSocialCredentials } from "../../studio/social-publishers";
 import { socialAssetUrlForVersion } from "../../studio/social";
 import { writeAudit } from "../../studio/audit";
@@ -14,12 +18,12 @@ import { structuredEvent } from "../../shared/utils/logger";
 import { completeOperationForJob, failOperationForJob } from "./operation-hooks";
 import { bullWorkerOptions, registerBullWorkerShutdown } from "./worker-runtime";
 import { getSocialIntegrationProvider, validateXPayload, type SocialPublishInput } from "../../studio/social-provider";
-import { resolveAccountCredentials, runConnectionHealthCheck } from "../../studio/social-connections";
+import { freshAccountCredentials, runConnectionHealthCheck } from "../../studio/social-connections";
 import { assertRedisConfigured } from "../queue/redis";
 
 const prisma = getPrismaClient();
 
-type SocialPublishJobData = {
+export type SocialPublishJobData = {
   kind: "publish";
   attemptId: string;
   publicationId: string;
@@ -67,8 +71,11 @@ async function buildPublishInput(publication: Awaited<ReturnType<typeof loadPubl
         }
         body = [text, ...replies.map((reply) => reply.body)].join("\n\n");
       }
-      const articleUrl = await findPublishedArticleUrl(publication.tenantId, publication.projectId);
-      if (!articleUrl) throw new Error("x_thread_requires_published_article");
+      // A post written without an article keeps its own text and the link it was written with.
+      const standalone = (await prisma.contentProject.findFirst({ where: { id: publication.projectId, tenantId: publication.tenantId }, select: { origin: true } }))?.origin === "social";
+      const sourceUrl = (social.metadata as { sourceUrl?: unknown } | null)?.sourceUrl;
+      const articleUrl = standalone ? (typeof sourceUrl === "string" && sourceUrl ? sourceUrl : null) : await findPublishedArticleUrl(publication.tenantId, publication.projectId);
+      if (!articleUrl && !standalone) throw new Error("x_thread_requires_published_article");
       thread = formatXThread(xArticleText(body, articleUrl));
       if (thread.length < 2) throw new Error("x_thread_requires_two_posts");
     }
@@ -90,6 +97,8 @@ async function buildPublishInput(publication: Awaited<ReturnType<typeof loadPubl
 type LoadedPublication = {
   id: string;
   tenantId: string;
+  siteId: string | null;
+  socialContentId: string | null;
   versionId: string;
   projectId: string;
   channel: string;
@@ -117,11 +126,58 @@ async function loadPublication(publicationId: string): Promise<LoadedPublication
   return publication as unknown as LoadedPublication;
 }
 
-async function processPublish(data: SocialPublishJobData) {
+/** The decision log of a delivery; it never blocks the delivery itself. */
+async function recordDelivery(publication: LoadedPublication, kind: "published" | "failed", summary: string, reasons: DecisionReason[]) {
+  if (!publication.siteId || publication.account.platform === "website") return;
+  await recordDecision({
+    tenantId: publication.tenantId,
+    siteId: publication.siteId,
+    channel: publication.account.platform,
+    kind,
+    summary,
+    snapshot: { reasons },
+    socialContentId: publication.socialContentId,
+    publicationId: publication.id,
+  }).catch((error) => structuredEvent("social.decision.failed", { publicationId: publication.id, error: error instanceof Error ? error.message : String(error) }, "warn"));
+}
+
+export async function processPublish(data: SocialPublishJobData) {
   const publication = await loadPublication(data.publicationId);
   const account = publication.account;
 
-  await startAttempt(publication.tenantId, data.attemptId);
+  const claim = await claimAttempt(publication.tenantId, data.attemptId);
+  if (claim === "missing") throw new UnrecoverableError("attempt_not_found");
+  // Already done, or the publication moved on (canceled, rescheduled, newer attempt): sending would be a second post.
+  if (claim === "finished" || claim === "stale") {
+    structuredEvent("social.publish.skipped", { attemptId: data.attemptId, publicationId: publication.id, reason: claim }, "warn");
+    return;
+  }
+  if (claim === "running") {
+    // A previous run began this attempt and never reported back: the post may exist. Do not send again.
+    await failDeliveryUncertain(publication.tenantId, data.attemptId);
+    await notifyOperators([publication.tenantId], {
+      category: "publication",
+      severity: "error",
+      siteId: publication.siteId,
+      title: "No se sabe si la publicación llegó a la red",
+      message: "Un proceso se detuvo mientras enviaba la publicación. Comprueba la red antes de reintentarla.",
+      entityType: "publication",
+      entityId: publication.id,
+      actionUrl: `/studio/results?id=${publication.id}`,
+      dedupeKey: `social.delivery_uncertain.${publication.id}`,
+      dedupeWindowMs: 24 * 3_600_000,
+    });
+    await recordDelivery(publication, "failed", "No se sabe si la red recibió la publicación: no se ha reenviado.", [{ factor: "delivery_uncertain", detail: "El intento ya estaba en curso cuando volvió a llegar el trabajo." }]);
+    throw new UnrecoverableError("delivery_uncertain");
+  }
+
+  // The gate runs again right before the network: a pause, a mode change or an account that expired while the job waited stops it.
+  const readiness = await getPublicationReleaseReadiness(publication.id);
+  if (!readiness.ready) {
+    await closeAttemptBlocked(publication.tenantId, data.attemptId, readiness.blockers);
+    await reportSocialReleaseBlocked(publication.id, readiness.blockers);
+    throw new UnrecoverableError(`release_blocked:${readiness.blockers.join(",")}`);
+  }
 
   const payload = await buildPublishInput(publication);
   if (account.platform === "x") {
@@ -132,7 +188,7 @@ async function processPublish(data: SocialPublishJobData) {
   let result;
   if (account.provider && account.provider !== "legacy") {
     const provider = getSocialIntegrationProvider(account.provider);
-    const credentials = resolveAccountCredentials(account as never);
+    const credentials = await freshAccountCredentials(account as never);
     const dryRun = dryRunGate(Boolean(credentials));
     if (dryRun.enabled || !credentials) {
       result = buildDryRunResult(account.platform, dryRunSeed);
@@ -174,6 +230,16 @@ async function processPublish(data: SocialPublishJobData) {
     externalUrl: result.externalUrl,
     responsePayload: result.responsePayload ?? undefined,
   });
+  // The row keeps the normal "published" status; the flag and the decision say nothing reached the network.
+  if (result.dryRun) {
+    await prisma.publication.update({ where: { id: publication.id }, data: { metadata: { simulated: true } } });
+  }
+  await recordDelivery(
+    publication,
+    "published",
+    result.dryRun ? "Simulado en modo de prueba: no se envió nada a la red." : `Publicado en ${account.platform}.`,
+    [{ factor: result.dryRun ? "simulated" : "delivered", detail: result.dryRun ? "PUBLISH_DRY_RUN activo o sin credenciales: respuesta simulada." : (result.externalUrl ?? result.externalId ?? "sin id") }],
+  );
 }
 
 async function processUnpublish(data: SocialUnpublishJobData) {
@@ -198,7 +264,7 @@ async function processUnpublish(data: SocialUnpublishJobData) {
   let result;
   if (account.provider && account.provider !== "legacy") {
     const provider = getSocialIntegrationProvider(account.provider);
-    const credentials = resolveAccountCredentials(account as never);
+    const credentials = await freshAccountCredentials(account as never);
     const dryRun = dryRunGate(Boolean(credentials));
     if (dryRun.enabled || !credentials) {
       result = buildDryRunResult(account.platform, `delete:${publication.externalId}`);
@@ -241,6 +307,32 @@ async function processUnpublish(data: SocialUnpublishJobData) {
   });
 }
 
+/** A failed publish job closes its attempt once: one the processor already closed (gate, uncertain delivery) is left alone. */
+export async function handleSocialJobFailure(data: { kind: string; attemptId?: string } | undefined, err: Error) {
+  if (data && data.kind !== "generate" && data.attemptId) {
+    const attempt = await prisma.publicationAttempt.findFirst({ where: { id: data.attemptId } });
+    if (attempt && (attempt.status === "queued" || attempt.status === "running")) {
+      await failAttempt(attempt.tenantId, data.attemptId, err);
+      if (data.kind === "publish") {
+        const publication = await prisma.publication.findUnique({ where: { id: attempt.publicationId }, include: { account: true } });
+        if (publication?.siteId && publication.account && publication.account.platform !== "website") {
+          await recordDecision({
+            tenantId: publication.tenantId,
+            siteId: publication.siteId,
+            channel: publication.account.platform,
+            kind: "failed",
+            summary: "La publicación falló al enviarse.",
+            snapshot: { reasons: [{ factor: "error", detail: err.message.slice(0, 300) }] },
+            socialContentId: publication.socialContentId,
+            publicationId: publication.id,
+          }).catch(() => undefined);
+        }
+      }
+    }
+    structuredEvent("social.publish.failed", { attemptId: data.attemptId, error: err.message }, "error");
+  }
+}
+
 export async function runSocialWorker() {
   assertRedisConfigured();
 
@@ -273,14 +365,7 @@ export async function runSocialWorker() {
 
   worker.on("failed", async (job, err) => {
     await failOperationForJob(job?.data, err);
-    const data = job?.data as SocialJobData | undefined;
-    if (data && data.kind !== "generate" && data.attemptId) {
-      const attempt = await prisma.publicationAttempt.findFirst({ where: { id: data.attemptId } });
-      if (attempt) {
-        await failAttempt(attempt.tenantId, data.attemptId, err);
-      }
-      structuredEvent("social.publish.failed", { attemptId: data.attemptId, error: err.message }, "error");
-    }
+    await handleSocialJobFailure(job?.data as SocialJobData | undefined, err);
   });
 
   worker.on("completed", async (job) => {

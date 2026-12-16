@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient, type StudioPromptSurface } from "@prisma/client";
 import { buildImagePrompt, buildTextPrompt, type ImagePromptInput, type TextPromptInput } from "../application/services/prompt";
 import { SOURCE_DATA_RULES, wrapUntrustedContent } from "./prompt-injection";
+import { PromptRuleError, assertValidSocialTemplate, isSocialSurface } from "./social-prompts";
 import type {
   AssignStudioPromptInput,
   CreateStudioPromptPresetInput,
@@ -835,6 +836,12 @@ export async function getStudioPromptPresetDetail(
   return mapPromptPresetDetail(preset, await buildPromptPreview(prisma, preset, undefined, projectId));
 }
 
+async function assertSiteInTenant(prisma: PrismaClient, tenantId: string, siteId?: string | null): Promise<void> {
+  if (siteId && !(await prisma.site.findFirst({ where: { id: siteId, tenantId }, select: { id: true } }))) {
+    throw new PromptRuleError(404, "El sitio no existe en este workspace.");
+  }
+}
+
 async function ensureUniquePromptKey(
   prisma: PrismaClient,
   tenantId: string,
@@ -872,6 +879,8 @@ export async function createStudioPromptPreset(
   actorUserId: string | null,
   input: CreateStudioPromptPresetInput,
 ): Promise<StudioPromptPresetDetail> {
+  await assertSiteInTenant(prisma, tenantId, input.siteId);
+  if (isSocialSurface(input.surface)) assertValidSocialTemplate(input.surface, input);
   const preset = await prisma.studioPromptPreset.create({
     data: {
       tenantId,
@@ -938,6 +947,7 @@ export async function createStudioPromptVersion(
   if (!preset) {
     return null;
   }
+  if (isSocialSurface(preset.surface)) assertValidSocialTemplate(preset.surface, input);
 
   const version = await prisma.studioPromptVersion.create({
     data: {
@@ -975,10 +985,22 @@ export async function updateStudioPromptVersion(
         tenantId,
       },
     },
+    include: { preset: { select: { surface: true } } },
   });
 
   if (!version) {
     return null;
+  }
+  // An approved version is what posts were written with: it never changes. Editing creates the next version.
+  const touchesText = input.systemTemplate !== undefined || input.userTemplate !== undefined || input.variablesJson !== undefined || input.notes !== undefined;
+  if (version.status === "approved" && (touchesText || (input.status !== undefined && input.status !== "deprecated"))) {
+    throw new PromptRuleError(409, "Una versión aprobada no se puede editar. Crea una versión nueva a partir de ella.");
+  }
+  if (isSocialSurface(version.preset.surface) && input.status !== "deprecated") {
+    assertValidSocialTemplate(version.preset.surface, {
+      systemTemplate: input.systemTemplate === undefined ? version.systemTemplate : input.systemTemplate,
+      userTemplate: input.userTemplate ?? version.userTemplate,
+    });
   }
 
   const updated = await prisma.studioPromptVersion.update({
@@ -1026,6 +1048,7 @@ export async function assignStudioPromptVersion(
   actorUserId: string | null,
   input: AssignStudioPromptInput,
 ): Promise<StudioPromptAssignmentSummary | null> {
+  await assertSiteInTenant(prisma, tenantId, input.siteId);
   const version = await prisma.studioPromptVersion.findFirst({
     where: {
       id: input.versionId,
@@ -1073,4 +1096,60 @@ export async function assignStudioPromptVersion(
   });
 
   return mapPromptAssignmentSummary(assignment);
+}
+
+/** A copy with a new key and a draft v1 holding the latest text of the original. */
+export async function duplicateStudioPromptPreset(
+  prisma: PrismaClient,
+  tenantId: string,
+  actorUserId: string | null,
+  presetId: string,
+): Promise<StudioPromptPresetDetail | null> {
+  const source = await prisma.studioPromptPreset.findFirst({
+    where: { id: presetId, tenantId },
+    include: { versions: { orderBy: { versionNumber: "desc" }, take: 1 } },
+  });
+  const latest = source?.versions[0];
+  if (!source || !latest) return null;
+  return createStudioPromptPreset(prisma, tenantId, actorUserId, {
+    name: `${source.name} (copia)`.slice(0, 120),
+    surface: source.surface,
+    scope: source.scope,
+    siteId: source.siteId,
+    description: source.description,
+    systemTemplate: latest.systemTemplate,
+    userTemplate: latest.userTemplate,
+    variablesJson: readJsonObject(latest.variablesJson) ?? undefined,
+    notes: `Copia de ${source.name} v${latest.versionNumber}.`,
+  });
+}
+
+/** Restoring never rewrites history: the old text becomes the next version, already approved. */
+export async function restoreStudioPromptVersion(
+  prisma: PrismaClient,
+  tenantId: string,
+  presetId: string,
+  versionId: string,
+  actorUserId: string | null,
+): Promise<StudioPromptVersionSummary | null> {
+  const old = await prisma.studioPromptVersion.findFirst({ where: { id: versionId, presetId, preset: { tenantId } }, include: { preset: { select: { surface: true } } } });
+  if (!old) return null;
+  if (isSocialSurface(old.preset.surface)) assertValidSocialTemplate(old.preset.surface, old);
+  const latest = await prisma.studioPromptVersion.findFirst({ where: { presetId }, orderBy: { versionNumber: "desc" }, select: { versionNumber: true } });
+  const restored = await prisma.studioPromptVersion.create({
+    data: {
+      presetId,
+      versionNumber: (latest?.versionNumber ?? 0) + 1,
+      status: "approved",
+      systemTemplate: old.systemTemplate,
+      userTemplate: old.userTemplate,
+      variablesJson: toNullableJsonInput(readJsonObject(old.variablesJson)),
+      notes: `Restaurada desde la versión ${old.versionNumber}.`,
+      createdByUserId: actorUserId ?? undefined,
+      approvedByUserId: actorUserId ?? undefined,
+      approvedAt: new Date(),
+    },
+    include: { createdByUser: true, approvedByUser: true },
+  });
+  return mapPromptVersionSummary(restored);
 }

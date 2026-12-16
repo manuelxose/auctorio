@@ -10,9 +10,6 @@
 .social-format > span { display: grid; gap: 2px; }
 .social-format strong { font-weight: 500; }
 .social-format:hover:not(:disabled) { background: var(--au-surface-hover); }
-.social-figures { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 12px 0 8px; }
-.social-figures div { display: grid; gap: 2px; }
-.social-figures dt { color: var(--au-muted); font-size: var(--au-fs-body-sm); }
 .social-flat .au-table-wrap--scrollable { max-height: none; }
 
 /* Dialogs */

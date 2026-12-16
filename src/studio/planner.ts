@@ -23,6 +23,7 @@ import { NEW_CONTENT } from "./plan-slots";
 import { ensureMonthlyPlan } from "./autopilot-plan";
 import { bulkApproveEditorialPlanItems } from "./editorial-plan";
 import { startProductionForPlanItem, startProductionForProject } from "./production/pipeline";
+import { runSocialAutopilotTick } from "./social-autopilot";
 
 const prisma = getPrismaClient();
 
@@ -397,7 +398,9 @@ async function progressAutoProjects(policy: AutomationPolicy, tenantId: string):
   const projects = await prisma.contentProject.findMany({
     where: {
       tenantId,
+      // Posts without an article (origin "social") never go through the article pipeline or to the website.
       origin: "auto",
+      NOT: { origin: "social" },
       deletedAt: null,
       updatedAt: { gte: new Date(Date.now() - 3 * 24 * 3_600_000) },
       ...(policy.siteId ? { siteId: policy.siteId } : {}),
@@ -680,6 +683,7 @@ export async function ensureAutoPublications(
   versionId: string,
 ): Promise<number> {
   if (!policy.siteId) return 0;
+  if ((await prisma.contentProject.findFirst({ where: { id: projectId, tenantId }, select: { origin: true } }))?.origin === "social") return 0;
   const existing = await prisma.publication.findFirst({
     where: { tenantId, projectId, versionId, channel: "website", status: { not: "deleted" } },
     select: { id: true },
@@ -687,7 +691,7 @@ export async function ensureAutoPublications(
   if (existing) return 0;
 
   // The plan item's own time wins; an article finished after it goes out now, not on the next calendar slot.
-  const planned = await prisma.editorialPlanItem.findFirst({ where: { tenantId, projectId, scheduledFor: { not: null } }, select: { scheduledFor: true } });
+  const planned = await prisma.editorialPlanItem.findFirst({ where: { tenantId, projectId, channel: "website", scheduledFor: { not: null } }, select: { scheduledFor: true } });
   const scheduledFor = planned?.scheduledFor
     ? new Date(Math.max(planned.scheduledFor.getTime(), Date.now() + 2 * 60_000))
     : await nextFreeSlot(policy, tenantId, startOfLocalDay(policy));
@@ -863,6 +867,13 @@ export async function runAutomationTick(): Promise<AutomationTickResult> {
     result.socialJobsCreated += progress.socialJobsCreated;
     result.publicationsCreated += progress.publicationsCreated;
     result.approvals += progress.approvals;
+  }
+
+  // Runs for every site, not only those with an enabled article policy: a channel can be set on its own.
+  try {
+    result.socialJobsCreated += (await runSocialAutopilotTick()).started;
+  } catch (error) {
+    structuredEvent("planner.social_tick_failed", { error: error instanceof Error ? error.message : String(error) }, "error");
   }
 
   return result;

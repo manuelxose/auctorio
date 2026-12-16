@@ -176,7 +176,8 @@ export async function runAutomationWatchdogTick(): Promise<WatchdogTickResult> {
   const heartbeat = await listWorkerHeartbeats();
   const heartbeatMs = Math.max(15_000, getNumberEnv("WORKER_HEARTBEAT_INTERVAL_MS", 15_000));
   const staleAfterMs = Math.max(60_000, heartbeatMs * 4);
-  const requiredWorkers = ["api", "automation", "scheduler", "publishing", "text", "image", "social", "discovery"];
+  // The names the processes register under (runIntervalWorker / registerBullWorkerShutdown).
+  const requiredWorkers = ["control", "scheduler", "publishing", "text", "image", "social", "discovery", "scraping", "connection"];
   const staleWorkers = heartbeat.filter(
     (worker) =>
       requiredWorkers.includes(worker.name) &&

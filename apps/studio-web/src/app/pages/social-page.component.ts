@@ -1,5 +1,5 @@
 import { TPipe } from '../services/studio-i18n.service';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, HostListener, OnInit, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -8,13 +8,20 @@ import type { Observable, Subscription } from 'rxjs';
 import { SocialCarouselComponent, type SocialSlide } from '../components/social-carousel.component';
 import { AppIconComponent } from '../components/ui/app-icon.component';
 import { SOCIAL_SECTIONS, SOCIAL_VIEWS } from '../layout/studio-nav';
-import type { PublishingAccount, SiteSocialMetrics, SiteSocialPost, StudioMediaItem, StudioProjectSummary } from '../models/studio.models';
+import type { PublishingAccount, SiteSocialPost, StudioMediaItem, StudioProjectSummary } from '../models/studio.models';
 import { AppContextService } from '../services/app-context.service';
 import { StudioApiService } from '../services/studio-api.service';
 import { ToastService } from '../services/toast.service';
+import { SocialNavComponent } from '../components/social/social-nav.component';
+import { PostEngineComponent } from '../components/social/post-engine.component';
+import { ConfirmService } from '../services/confirm.service';
+import { apiErrorMessage } from '../services/api-error';
+
+/** Prefix the delivery layer gives the id of a publication it only pretended to make. */
+const DRY_RUN_PREFIX = 'dryrun-';
 
 /** The state a post shows in the queue, from its review and its delivery record. */
-export function socialPostState(post: Pick<SiteSocialPost, 'generationStatus' | 'editorialStatus' | 'publication'>): string {
+export function socialPostState(post: Pick<SiteSocialPost, 'generationStatus' | 'editorialStatus' | 'publication' | 'manualPosts'>): string {
   if (post.generationStatus === 'failed') return 'Error';
   if (post.generationStatus !== 'done') return 'Generando';
   if (post.editorialStatus === 'rejected') return 'Rechazado';
@@ -22,19 +29,20 @@ export function socialPostState(post: Pick<SiteSocialPost, 'generationStatus' | 
   switch (post.publication?.status) {
     case 'scheduled': return 'Programado';
     case 'ready': return 'Listo para publicar a mano';
-    case 'published': return 'Publicado';
+    case 'published': return post.publication?.externalId?.startsWith(DRY_RUN_PREFIX) ? 'Simulado' : 'Publicado';
     case 'canceled': return 'Cancelado';
     case 'unpublished': return 'Retirado';
     case 'failed': return 'Falló la publicación';
     case 'queued':
     case 'publishing': return 'Publicando';
-    default: return 'Aprobado · conecta una cuenta para programarlo';
+    default: return post.manualPosts ? 'Listo para publicar a mano' : 'Aprobado · conecta una cuenta para programarlo';
   }
 }
 
 /** Badge tone for a queue state. */
 export function socialStateTone(state: string): 'success' | 'warning' | 'danger' | 'brand' | 'neutral' {
   if (state === 'Publicado') return 'success';
+  if (state === 'Simulado') return 'neutral';
   if (state === 'Programado' || state === 'Publicando') return 'brand';
   if (state === 'Error' || state === 'Falló la publicación' || state.startsWith('Aprobado ·')) return 'danger';
   if (state === 'Pendiente de aprobación' || state === 'Listo para publicar a mano') return 'warning';
@@ -49,8 +57,8 @@ const FILTERS = [
 ] as const;
 type Filter = typeof FILTERS[number]['id'];
 type View = 'posts' | typeof SOCIAL_VIEWS[number]['id'];
-type Dialog = 'rename' | 'delete' | 'regenerate' | 'unpublish' | 'media';
-type TemplateFormat = 'instagram_carousel' | 'instagram_story' | 'x_post' | 'x_thread';
+type Dialog = 'rename' | 'delete' | 'unpublish' | 'media';
+type TemplateFormat = 'instagram_carousel' | 'instagram_story' | 'x_post' | 'x_thread' | 'facebook_post';
 type SlideDraft = { headline: string; body: string };
 
 export function editSocialHashtags(body: string, tags: string[], tag: string, remove: boolean) {
@@ -87,20 +95,10 @@ const FORMAT_LABELS: Record<SiteSocialPost['contentType'], string> = {
   instagram_story: 'Historia', facebook_post: 'Post', social_post: 'Post',
 };
 
-const METRIC_FIGURES = [
-  { id: 'impressions', label: 'Impresiones' },
-  { id: 'reach', label: 'Alcance' },
-  { id: 'likes', label: 'Me gusta' },
-  { id: 'comments', label: 'Comentarios' },
-  { id: 'shares', label: 'Compartidos' },
-  { id: 'saves', label: 'Guardados' },
-  { id: 'clicks', label: 'Clics' },
-] as const;
-
 @Component({
   selector: 'app-social-page',
   standalone: true,
-  imports: [TPipe, DatePipe, DecimalPipe, FormsModule, RouterLink, SocialCarouselComponent, AppIconComponent],
+  imports: [TPipe, DatePipe, FormsModule, RouterLink, SocialCarouselComponent, AppIconComponent, SocialNavComponent, PostEngineComponent],
   templateUrl: './social-page.component.html',
   styleUrls: ['./social-page.component.css', './social-page-panels.css'],
 })
@@ -108,6 +106,7 @@ export class SocialPageComponent implements OnInit {
   private readonly api = inject(StudioApiService);
   private readonly appContext = inject(AppContextService);
   private readonly toast = inject(ToastService);
+  private readonly confirm = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
@@ -134,19 +133,22 @@ export class SocialPageComponent implements OnInit {
   readonly accounts = signal<PublishingAccount[]>([]);
   readonly library = signal<StudioMediaItem[]>([]);
   readonly loadingLibrary = signal(false);
-  readonly metrics = signal<SiteSocialMetrics | null>(null);
-  readonly loadingMetrics = signal(false);
-  readonly metricsError = signal(false);
+  /** True while the post's own choices hold edits that were not saved. */
+  readonly engineDirty = signal(false);
+  readonly siteId = computed(() => this.appContext.activeSite()?.id ?? '');
+  readonly canManage = computed(() => this.appContext.can('projects.manage'));
   readonly browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   readonly templates = computed(() => this.channel() === 'instagram'
     ? [
         { format: 'instagram_carousel', label: 'Carrusel informativo', description: 'Una secuencia de imágenes y un texto.' },
         { format: 'instagram_story', label: 'Historia destacada', description: 'Contenido breve para Stories.' },
       ] as const
-    : [
-        { format: 'x_post', label: 'Post de X', description: 'Un texto breve a partir del artículo.' },
-        { format: 'x_thread', label: 'Hilo de X', description: 'Desarrolla el artículo en cinco posts.' },
-      ] as const);
+    : this.channel() === 'facebook'
+      ? [{ format: 'facebook_post', label: 'Post de Facebook', description: 'Un texto a partir del artículo, con su enlace.' }] as const
+      : [
+          { format: 'x_post', label: 'Post de X', description: 'Un texto breve a partir del artículo.' },
+          { format: 'x_thread', label: 'Hilo de X', description: 'Desarrolla el artículo en cinco posts.' },
+        ] as const);
   readonly channelLabel = computed(() => this.channels.find(({ id }) => id === this.channel())?.label ?? '');
   readonly visiblePosts = computed(() => this.posts()
     .filter((post) => matchesFilter(post, this.view() === 'drafts' ? 'review' : this.filter())));
@@ -185,15 +187,6 @@ export class SocialPageComponent implements OnInit {
       published: posts.filter((post) => matchesFilter(post, 'published')).length,
     };
   });
-  /** X does not publish reach or clicks; Instagram does not report clicks per post. */
-  readonly metricFigures = computed(() => METRIC_FIGURES.filter(({ id }) => id !== 'clicks' && (this.channel() !== 'x' || id !== 'reach')));
-  readonly metricsHours = computed(() => Math.round((this.metrics()?.intervalMs ?? 6 * 3_600_000) / 3_600_000));
-  readonly hasSimulated = computed(() => this.metrics()?.posts.some(({ simulated }) => simulated) ?? false);
-  readonly engagementRate = computed(() => {
-    const totals = this.metrics()?.totals;
-    if (!totals?.impressions) return null;
-    return (totals.likes + totals.comments + totals.shares + totals.saves) / totals.impressions;
-  });
   readonly state = socialPostState;
   readonly tone = socialStateTone;
 
@@ -209,7 +202,6 @@ export class SocialPageComponent implements OnInit {
       this.view.set(view);
       this.filter.set('all');
       if (view === 'templates') this.loadTemplateSources();
-      if (view === 'stats') this.loadMetrics();
       if (reload) {
         this.selectedPostId.set(null);
         this.posts.set([]);
@@ -234,16 +226,16 @@ export class SocialPageComponent implements OnInit {
     return Boolean((post.metadata as { imageAssetId?: string } | null)?.imageAssetId);
   }
 
-  formatLabel(contentType: string): string {
-    return FORMAT_LABELS[contentType as SiteSocialPost['contentType']] ?? 'Post';
-  }
-
   /** Who the preview shows as author: the delivery account, the chosen one, else the site. */
   accountLabel(post: SiteSocialPost): string {
     return post.publication?.account?.displayName
       ?? this.channelAccounts().find(({ id }) => id === this.accountId())?.displayName
       ?? this.appContext.activeSite()?.name
       ?? this.channelLabel();
+  }
+
+  isSimulated(post: SiteSocialPost): boolean {
+    return post.publication?.externalId?.startsWith(DRY_RUN_PREFIX) ?? false;
   }
 
   isThread(post: SiteSocialPost): boolean {
@@ -277,7 +269,13 @@ export class SocialPageComponent implements OnInit {
       .then((navigated) => { if (navigated) this.filter.set(filter); });
   }
 
-  select(post: SiteSocialPost): void {
+  async select(post: SiteSocialPost): Promise<void> {
+    if (post.id !== this.selected()?.id && this.engineDirty() && !(await this.confirm.confirm({
+      title: 'Hay cambios sin guardar',
+      message: 'Si cambias de publicación se pierden los ajustes que no has guardado.',
+      confirmLabel: 'Descartar cambios',
+    }))) return;
+    this.engineDirty.set(false);
     if (this.view() !== 'drafts' && this.view() !== 'posts') this.showPosts();
     this.menuOpen.set(false);
     this.selectedPostId.set(post.id);
@@ -314,7 +312,7 @@ export class SocialPageComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.toast.error(err?.error?.message ?? 'No se pudo aprobar el post.');
+        this.toast.error(apiErrorMessage(err, 'No se pudo aprobar el post.'));
       },
     });
   }
@@ -391,7 +389,7 @@ export class SocialPageComponent implements OnInit {
         return;
       }
       this.filter.set('all');
-      this.select({ ...post, id: copy.id });
+      void this.select({ ...post, id: copy.id });
     });
   }
 
@@ -408,9 +406,6 @@ export class SocialPageComponent implements OnInit {
       case 'rename':
         if (!text.trim()) return;
         this.save(this.api.updateSocial(post.id, { title: text.trim() }), 'Título actualizado.', done);
-        break;
-      case 'regenerate':
-        this.save(this.api.regenerateSocial(post.id, text.trim() || undefined), 'Generación en cola.', done);
         break;
       case 'unpublish':
         if (post.publication) this.save(this.api.unpublishPublication(post.publication.id), 'Retirada en cola.', done);
@@ -431,6 +426,24 @@ export class SocialPageComponent implements OnInit {
       return;
     }
     this.save(this.api.scheduleSocial(post.id, date.toISOString(), this.accountId() || undefined), 'Publicación programada.');
+  }
+
+  /** X's own composer with the text already written: free, no API. */
+  xComposeUrl(text: string): string {
+    return `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+  }
+
+  async copyText(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast.success('Texto copiado.');
+    } catch {
+      this.toast.error('Selecciona el texto y cópialo.');
+    }
+  }
+
+  markPublished(post: SiteSocialPost): void {
+    this.save(this.api.markSocialPublished(post.id), 'Marcada como publicada.');
   }
 
   publishNow(id: string): void {
@@ -495,32 +508,6 @@ export class SocialPageComponent implements OnInit {
     });
   }
 
-  loadMetrics(): void {
-    const siteId = this.appContext.activeSite()?.id;
-    if (!siteId) return;
-    this.loadingMetrics.set(true);
-    this.metricsError.set(false);
-    this.api.getSocialMetrics(siteId, this.channel()).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next: (report) => {
-        this.metrics.set(report);
-        this.loadingMetrics.set(false);
-      },
-      error: () => {
-        this.metricsError.set(true);
-        this.loadingMetrics.set(false);
-      },
-    });
-  }
-
-  syncMetrics(): void {
-    const siteId = this.appContext.activeSite()?.id;
-    if (!siteId) return;
-    this.save(this.api.syncSocialMetrics(siteId), 'Métricas leídas de la red.', ({ failed }) => {
-      if (failed) this.toast.error(`No se pudieron leer ${failed} publicaciones. Revisa el motivo en la tabla.`);
-      this.loadMetrics();
-    });
-  }
-
   private save<T>(request: Observable<T>, message: string, after?: (value: T) => void): void {
     if (this.busy()) return;
     const channel = this.channel();
@@ -537,7 +524,7 @@ export class SocialPageComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.toast.error(err?.error?.message ?? 'No se pudo guardar el cambio.');
+        this.toast.error(apiErrorMessage(err, 'No se pudo guardar el cambio.'));
       },
     });
   }

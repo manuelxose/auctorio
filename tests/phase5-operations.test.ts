@@ -20,6 +20,7 @@ import { inlineImageHash } from "../src/studio/inline-images";
 import { retryImageGeneration } from "../src/studio/orchestration";
 import { getPublicationReleaseReadiness } from "../src/studio/release-readiness";
 import { notify } from "../src/studio/notifications";
+import { closeEventPublisher } from "../src/studio/events";
 import { getRedisConnectionOptions } from "../src/infrastructure/queue/redis";
 import { closeProducerQueues } from "../src/infrastructure/queue/producer";
 import { recordWorkerHeartbeat, listWorkerHeartbeats, markWorkerStopped } from "../src/studio/worker-health";
@@ -132,6 +133,7 @@ async function removeFixtureSocialJobs(tenantId: string) {
 // test process alive; close them so `node --test` can exit cleanly.
 after(async () => {
   await closeProducerQueues();
+  await closeEventPublisher();
 });
 
 test("an image retry keeps the site's image style, and a body image its section", async () => {
@@ -268,7 +270,7 @@ test("automatic releases are blocked before queueing when autopilot readiness is
   const fixture = await createSchedulerFixture();
   try {
     const publication = await createPublication(fixture, { manualOverride: false });
-    await assert.rejects(() => enqueuePublication(publication.id), /release_blocked:automation_policy_missing/);
+    await assert.rejects(() => enqueuePublication(publication.id), /release_blocked:channel_manual/);
     const after = await prisma.publication.findUniqueOrThrow({ where: { id: publication.id } });
     assert.equal(after.status, "scheduled");
     assert.equal(await prisma.publicationAttempt.count({ where: { publicationId: publication.id } }), 0);
@@ -381,9 +383,10 @@ test("publish-now readiness evaluates the explicit human release, not the autopi
   try {
     const publication = await createPublication(fixture, { manualOverride: false });
     const automatic = await getPublicationReleaseReadiness(publication.id);
-    assert.ok(automatic.blockers.includes("automation_policy_missing"));
+    // Social follows the channel policy: a site with no automation policy is manual, so nothing goes out by itself.
+    assert.ok(automatic.blockers.includes("channel_manual"));
     const manual = await getPublicationReleaseReadiness(publication.id, { manual: true });
-    assert.ok(!manual.blockers.includes("automation_policy_missing"));
+    assert.ok(!manual.blockers.includes("channel_manual"));
     assert.deepEqual(manual.blockers, [], "connected account with credentials is releasable by a human");
   } finally {
     await cleanupFixture(fixture.tenantId);

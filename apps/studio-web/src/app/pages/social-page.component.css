@@ -10,7 +10,7 @@
 .social-filter.is-active { color: var(--au-text); border-bottom-color: var(--au-text); }
 .social-filter:focus-visible { outline: 2px solid var(--au-brand); outline-offset: 2px; }
 .social-filter__label { font-size: var(--au-fs-body-sm); }
-.social-filter__value, .social-figures dd { margin: 0; font-family: var(--au-font-display, inherit); font-size: 26px; font-weight: 500; line-height: 1.1; color: var(--au-text); font-variant-numeric: tabular-nums; }
+.social-filter__value { margin: 0; font-family: var(--au-font-display, inherit); font-size: 26px; font-weight: 500; line-height: 1.1; color: var(--au-text); font-variant-numeric: tabular-nums; }
 
 /* List | editor */
 .social-workspace { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 32px; align-items: start; }
@@ -50,7 +50,10 @@
 .social-note--danger { border-left-color: var(--au-danger); color: var(--au-danger); }
 .social-error { color: var(--au-danger); font-size: var(--au-fs-body-sm); }
 
-.soc-post__body { display: grid; grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); gap: 40px; align-items: start; padding-top: 24px; }
+.soc-post { display: grid; min-width: 0; }
+.soc-post__body, .soc-post > .soc-section { order: 2; }
+.soc-post > .soc-section { margin-top: 28px; }
+.soc-post__body { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 32px; align-items: start; padding-top: 24px; }
 .soc-preview { position: sticky; top: 16px; }
 
 /* The network preview: the one filled surface on the page */
@@ -73,7 +76,8 @@
 .soc-section__title { margin: 0; font-size: var(--au-fs-body); font-weight: 500; }
 .soc-section .au-btn { justify-self: start; }
 .soc-count { display: flex; justify-content: space-between; align-items: center; margin: 0; color: var(--au-muted); font-size: var(--au-fs-caption); font-variant-numeric: tabular-nums; }
-.soc-parts, .soc-slides { display: grid; gap: 14px; }
+.soc-parts { display: grid; gap: 14px; }
+.soc-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 20px; }
 .soc-parts li { display: grid; gap: 4px; }
 .soc-slide { display: grid; gap: 6px; padding-left: 12px; border-left: 2px solid var(--au-border); }
 .soc-slide__head { display: flex; justify-content: space-between; align-items: center; min-height: 32px; font-variant-numeric: tabular-nums; }

@@ -13,9 +13,12 @@ import {
   type SocialPublishResult,
   type SocialSessionRequest,
   type SocialSessionResult,
+  throwIfRateLimited,
+  validateFacebookPayload,
   validateInstagramPayload,
   validateXPayload,
 } from "./social-provider";
+import { connectionCapabilities, unsupportedPublishReason } from "./social-capabilities";
 import { parseAyrshareAnalytics } from "./social-metrics-parse";
 
 // Ayrshare managed social infrastructure provider.
@@ -56,6 +59,7 @@ export class AyrshareSocialProvider implements SocialIntegrationProvider {
       timeoutMs: getNumberEnv("SOCIAL_PROVIDER_TIMEOUT_MS", 30_000),
       retries: 1,
     });
+    throwIfRateLimited(response, "ayrshare");
     const text = await response.text();
     let parsed: Record<string, unknown>;
     try {
@@ -145,25 +149,9 @@ export class AyrshareSocialProvider implements SocialIntegrationProvider {
   }
 
   private profileCapabilities(platform: SocialPlatform, metadata: Record<string, unknown>): SocialProfile["capabilities"] {
-    if (platform === "instagram") {
-      // Ayrshare exposes whether the IG account can publish through the
-      // linked Facebook Page; conservative defaults unless metadata says otherwise.
-      const canPublish = metadata.instagramPublishEnabled !== false;
-      return {
-        canPublish,
-        canPostMedia: true,
-        canPostStories: canPublish,
-        canPostCarousel: true,
-        canPostThreads: false,
-      };
-    }
-    return {
-      canPublish: true,
-      canPostMedia: true,
-      canPostStories: false,
-      canPostCarousel: false,
-      canPostThreads: true,
-    };
+    const capabilities = connectionCapabilities(platform, "ayrshare");
+    // Ayrshare says whether the IG account can publish through its linked Page; assume yes unless it says otherwise.
+    return platform === "instagram" && metadata.instagramPublishEnabled === false ? { ...capabilities, canPublish: false } : capabilities;
   }
 
   async getConnectionStatus(
@@ -229,7 +217,8 @@ export class AyrshareSocialProvider implements SocialIntegrationProvider {
   // ── Publishing
 
   validateContent(payload: SocialPublishInput, platform: SocialPlatform): { valid: boolean; errors: string[] } {
-    const errors = platform === "x" ? validateXPayload(payload) : validateInstagramPayload(payload);
+    const unsupported = unsupportedPublishReason(platform, "ayrshare", payload);
+    const errors = unsupported ? [unsupported] : platform === "x" ? validateXPayload(payload) : platform === "facebook" ? validateFacebookPayload(payload) : validateInstagramPayload(payload);
     return { valid: errors.length === 0, errors };
   }
 
@@ -247,13 +236,15 @@ export class AyrshareSocialProvider implements SocialIntegrationProvider {
     }
     return {
       post: payload.text,
-      platforms: ["instagram"],
+      platforms: [PLATFORM_MAP[platform]],
       profileKeys: profileKey ? [profileKey] : undefined,
       mediaUrls: payload.mediaUrls.length ? payload.mediaUrls : undefined,
     };
   }
 
   async publish(payload: SocialPublishInput, credentials: Record<string, unknown>, account: { providerProfileId: string | null; providerAccountId: string | null; platform: string }): Promise<SocialPublishResult> {
+    const unsupported = unsupportedPublishReason(account.platform as SocialPlatform, "ayrshare", payload);
+    if (unsupported) throw new Error(unsupported);
     const profileKey = account.providerProfileId ?? String(credentials.profileKey ?? "");
     const body = AyrshareSocialProvider.publishBody(payload, account.platform as SocialPlatform, profileKey || null);
     const result = await this.request<{ id?: string; postUrl?: string; errors?: unknown }>("/post", { method: "POST", body });

@@ -2,6 +2,10 @@ import type { PublicationChannel } from "@prisma/client";
 import { getPrismaClient } from "../infrastructure/db/prisma";
 import { getBooleanEnv, getEnv, isProductionEnv } from "../shared/utils/env";
 import { normalizeAutomationMode } from "./automation-mode";
+import { recordDecision } from "./social-decisions";
+import { getPostBlockers, isEmergencyStopped } from "./social-policy";
+import { SOCIAL_BLOCKERS, type BlockerCode } from "./social-types";
+import { notifyOperators } from "./notifications";
 import { listWorkerHeartbeats } from "./worker-health";
 
 const prisma = getPrismaClient();
@@ -31,8 +35,17 @@ export async function getPublicationReleaseReadiness(
     throw new Error("publication_not_found");
   }
 
-  const blockers: string[] = [];
   const manualOverride = options.manual ?? publication.manualOverride;
+
+  if (publication.channel !== "website") {
+    // Social follows the channel policy, not the website's autopilot flags: the codes are the SOCIAL_BLOCKERS ones.
+    const blockers = (await getPostBlockers(publicationId, new Date(), { manual: manualOverride })).map((item) => item.code as string);
+    return { ready: blockers.length === 0, blockers, channel: publication.channel, mode: null };
+  }
+
+  const blockers: string[] = [];
+  // The emergency stop also stops a person's "publish now".
+  if (await isEmergencyStopped(publication.tenantId, publication.siteId)) blockers.push("emergency_stop");
   const policy = await prisma.automationPolicy.findFirst({
     where: { tenantId: publication.tenantId, siteId: publication.siteId },
   });
@@ -53,21 +66,9 @@ export async function getPublicationReleaseReadiness(
     blockers.push("version_not_approved");
   }
 
-  if (publication.channel === "website") {
-    if (!publication.site) blockers.push("website_destination_missing");
-    else if (!publication.site.publishingCredentialsRef || !getEnv(publication.site.publishingCredentialsRef, "").trim()) {
-      blockers.push("website_credentials_missing");
-    }
-  } else {
-    const account = publication.account;
-    if (!account) blockers.push("social_account_missing");
-    else {
-      if (!account.enabled || account.status !== "active") blockers.push("social_account_inactive");
-      if (account.connectionStatus && account.connectionStatus !== "connected") blockers.push("social_connection_unhealthy");
-      const hasManagedCredential = account.provider === "ayrshare" && Boolean(account.providerProfileId);
-      const hasDirectCredential = Boolean(account.credentialsCiphertext) || Boolean(account.credentialsRef && getEnv(account.credentialsRef, "").trim());
-      if (!hasManagedCredential && !hasDirectCredential) blockers.push("social_credentials_missing");
-    }
+  if (!publication.site) blockers.push("website_destination_missing");
+  else if (!publication.site.publishingCredentialsRef || !getEnv(publication.site.publishingCredentialsRef, "").trim()) {
+    blockers.push("website_credentials_missing");
   }
 
   // Dry-run is useful for manual development, never as an automatic release.
@@ -79,16 +80,45 @@ export async function getPublicationReleaseReadiness(
   // consumer. The scheduler itself is intentionally excluded: this check is
   // executed by it before enqueueing.
   if (!manualOverride && isProductionEnv()) {
-    const required = publication.channel === "website" ? ["publishing"] : ["social"];
     const heartbeats = await listWorkerHeartbeats();
-    for (const worker of required) {
-      if (!heartbeats.some((row) => row.name === worker && row.status === "running" && !row.stale)) {
-        blockers.push(`worker_${worker}_unhealthy`);
-      }
+    if (!heartbeats.some((row) => row.name === "publishing" && row.status === "running" && !row.stale)) {
+      blockers.push("worker_publishing_unhealthy");
     }
   }
 
   return { ready: blockers.length === 0, blockers, channel: publication.channel, mode };
+}
+
+/**
+ * A social post the gate stopped: say why, once per post and cause. Used by the scheduler and by the worker,
+ * which both leave the row in "ready" with failureReason release_blocked.
+ */
+export async function reportSocialReleaseBlocked(publicationId: string, codes: string[]): Promise<void> {
+  const publication = await prisma.publication.findUnique({ where: { id: publicationId }, select: { id: true, tenantId: true, siteId: true, channel: true, socialContentId: true } });
+  if (!publication || publication.channel === "website" || !publication.siteId) return;
+  const reasons = codes.map((code) => ({ factor: code, detail: SOCIAL_BLOCKERS[code as BlockerCode]?.message ?? code }));
+  await recordDecision({
+    tenantId: publication.tenantId,
+    siteId: publication.siteId,
+    channel: publication.channel,
+    kind: "blocked",
+    summary: `Publicación detenida antes de enviarse: ${reasons.map((reason) => reason.detail).join(" ")}`,
+    snapshot: { reasons },
+    socialContentId: publication.socialContentId,
+    publicationId: publication.id,
+  });
+  await notifyOperators([publication.tenantId], {
+    category: "publication",
+    severity: "warning",
+    siteId: publication.siteId,
+    title: "Publicación en redes detenida",
+    message: reasons.map((reason) => reason.detail).join(" "),
+    entityType: "publication",
+    entityId: publication.id,
+    actionUrl: `/studio/results?id=${publication.id}`,
+    dedupeKey: `social.release_blocked.${publication.id}.${[...codes].sort().join("+")}`,
+    dedupeWindowMs: 24 * 3_600_000,
+  });
 }
 
 export async function assertPublicationReleaseReady(publicationId: string): Promise<void> {

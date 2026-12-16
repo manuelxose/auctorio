@@ -13,7 +13,12 @@ import { listStudioRoles, resolveTenantBySlug } from "../src/studio/auth";
  * The password is passed as an argument and is never written to disk.
  */
 async function main(): Promise<void> {
-  const [email, password, slug = "guiaprogramaciontv"] = process.argv.slice(2);
+  // No arguments: provisions the dev auto-login account from .env (scripts/dev.ps1 does this on every start).
+  const [
+    email = process.env.STUDIO_DEV_AUTOLOGIN_EMAIL,
+    password = process.env.STUDIO_DEV_AUTOLOGIN_PASSWORD,
+    slug = process.env.STUDIO_DEV_AUTOLOGIN_TENANT || "guiaprogramaciontv",
+  ] = process.argv.slice(2);
   if (!email || !password) {
     throw new Error("Usage: ts-node scripts/qa-visual-login.ts <email> <password> [tenant-slug]");
   }

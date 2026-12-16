@@ -15,7 +15,7 @@ import { AppIconComponent } from '../components/ui/app-icon.component';
 import { AppPopoverComponent } from '../components/ui/app-popover.component';
 import { CopilotPanelComponent } from '../components/copilot/copilot-panel.component';
 import { CommandPaletteComponent } from './command-palette.component';
-import { STUDIO_NAV, activeNavItem, adminItems, canSeeNavItem, sectionFor, type StudioNavGroup, type StudioNavItem } from './studio-nav';
+import { STUDIO_NAV, activeNavItem, adminItems, canSeeNavItem, isItemPage, sectionFor, type StudioNavGroup, type StudioNavItem } from './studio-nav';
 import type { StudioNotification, StudioSession, StudioSite } from '../models/studio.models';
 
 const COLLAPSE_KEY = 'auctorio.studio.sidebar.collapsed';
@@ -40,7 +40,7 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
       [class.au-shell--admin]="adminMode()"
       [class.au-shell--solo]="solo()"
       *ngIf="!loading; else bootState"
-      [class.is-collapsed]="collapsed()"
+      [class.is-collapsed]="collapsed() && !isPhone()"
       [class.has-copilot]="copilot.open()"
       [class.is-drawer-open]="drawerOpen()"
     >
@@ -169,16 +169,6 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
           >
             <app-icon name="message"></app-icon>
           </button>
-          <a
-            class="au-icon-button au-top__jobs"
-            routerLink="/studio/activity"
-            [attr.aria-label]="jobsLabel"
-            [title]="jobsLabel"
-          >
-            <app-icon name="activity"></app-icon>
-            <span class="au-top__count" *ngIf="activeJobs > 0" aria-hidden="true">{{ activeJobs > 99 ? '99+' : activeJobs }}</span>
-            <span class="au-top__flag" *ngIf="failedJobs > 0 && activeJobs === 0" aria-hidden="true"></span>
-          </a>
           <button
             class="au-icon-button au-top__jobs"
             type="button"
@@ -198,6 +188,11 @@ const ROLE_LABEL: Record<string, string> = { admin: 'Administrador', editor: 'Ed
                 {{ 'Notificaciones' | t }}
                 <a class="au-link au-link--sm" routerLink="/studio/notifications" (click)="bellMenu.hide()">{{ 'Ver todas' | t }}</a>
               </div>
+              <!-- Background jobs live here too: one alert entry point in the header -->
+              <a class="au-menu__item" routerLink="/studio/activity" (click)="bellMenu.hide()">
+                <app-icon name="activity"></app-icon>{{ jobsLabel }}
+              </a>
+              <div class="au-menu__sep" role="separator"></div>
               <button
                 class="au-menu__item"
                 type="button"
@@ -516,9 +511,10 @@ export class AppShellComponent implements OnInit, OnDestroy {
   }
 
   toolLink(item: StudioNavItem): UrlTree {
-    const first = this.workspaceArea() ? item.sections?.[0] : undefined;
+    const first = item.sections?.[0];
+    // A routed first section (Redes opens its summary) applies everywhere; a tab only in the workspace areas.
     return this.router.createUrlTree([first?.path ?? item.path], {
-      queryParams: first && !first.path ? { tab: first.id } : undefined,
+      queryParams: first && !first.path && this.workspaceArea() ? { tab: first.id } : undefined,
     });
   }
 
@@ -541,7 +537,10 @@ export class AppShellComponent implements OnInit, OnDestroy {
 
   readonly activeSection = signal('');
   usesAdvancedReference = () => this.activeArea().id === 'advanced' || this.referenceTools.has(this.activePath());
-  activeSections = () => this.sidebarItems().find((item) => item.path === this.activePath())?.sections ?? null;
+  activeSections = () => {
+    const item = this.sidebarItems().find((entry) => entry.path === this.activePath());
+    return item?.ownTabs ? null : item?.sections ?? null;
+  };
 
   readonly shortcut = this.isMac() ? '⌘K' : 'Ctrl K';
   readonly copilotShortcut = this.isMac() ? '⌘J' : 'Ctrl J';
@@ -589,9 +588,9 @@ export class AppShellComponent implements OnInit, OnDestroy {
         const match = activeNavItem(url);
         if (match) this.activeArea.set(match.group);
         const routedSection = match?.item.sections?.find((section) => section.path === url);
-        const toolPath = url === '/studio/settings/social' ? '/studio/connections' : (match?.item.path ?? '');
+        const toolPath = match?.item.path ?? '';
         this.activeToolPath.set(toolPath);
-        this.activePath.set(routedSection || url === toolPath || url === '/studio/settings/social' ? toolPath : '');
+        this.activePath.set(routedSection || (match && isItemPage(match.item, url)) ? toolPath : '');
         const params = this.router.parseUrl(this.router.url).queryParamMap;
         this.activeSection.set(routedSection?.id ?? (toolPath ? sectionFor(toolPath, params.get('tab'), params.get('view')) : ''));
         this.positionInk();
@@ -616,7 +615,7 @@ export class AppShellComponent implements OnInit, OnDestroy {
     if (!isPlatformBrowser(this.platformId)) return;
     const stored = localStorage.getItem(COLLAPSE_KEY);
     this.collapsed.set(stored === '1');
-    this.phoneQuery = window.matchMedia('(max-width: 860px)');
+    this.phoneQuery = window.matchMedia('(max-width: 1199px)');
     this.isPhone.set(this.phoneQuery.matches);
     this.phoneQuery.addEventListener('change', this.onPhoneChange);
     // The assistant opens only when the person left it open; it never takes the width by default.
